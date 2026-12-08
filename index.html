@@ -373,7 +373,12 @@ async function boot(){
     await liff.init({liffId:CFG.LIFF_ID});
     if(invite||adminInvite||!S.token){
       if(!liff.isLoggedIn()){setMode("login");return}
-      const r=await api("login",{idToken:liff.getIDToken(),invite,adminInvite});
+      let r;
+      try{r=await api("login",{idToken:liff.getIDToken(),invite,adminInvite})}
+      catch(e1){if(!(invite||adminInvite)||!/連結/.test(e1.message))throw e1;
+        r=await api("login",{idToken:liff.getIDToken()});
+        history.replaceState(null,"",location.pathname);
+        if(!r.isMember&&!r.isAdmin)throw e1}
       S.token=r.token;ls.set("mdor-token",r.token);
       if(invite||adminInvite)history.replaceState(null,"",location.pathname);
       if(r.bound==="admin"){setMode("msg",t("adminOk"),t("adminOkSub"),`<a class="btn p" href="admin.html" style="text-decoration:none">${t("toAdmin")}</a>`);return}
