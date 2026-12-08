@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mdor 訂貨後台</title>
+<link rel="icon" href="assets/logo-white.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1f1f1f;--sub:#545454;--mute:#8b8b8b;--line:#e6e6e6;--soft:#f5f6f6;--t:#2098A6;--td:#167884;--tl:#e3f3f5;--g:#C39714;--gl:#fbf3dc;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soft);color:var(--ink);font:500 14px/1.55 "Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:900;line-height:1.3}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{position:sticky;top:0;z-index:20;background:var(--t);color:#fff;height:56px;display:flex;align-items:center;gap:14px;padding:0 18px}
+.top img{height:30px}
+.top .tt{font-size:15px;font-weight:700;padding-left:14px;border-left:1px solid #ffffff60}
+.top .me{margin-left:auto;font-size:13px;display:flex;align-items:center;gap:10px}
+.top .me button{color:#fff;border:1px solid #ffffff80;border-radius:4px;padding:4px 10px;font-size:12px}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 56px)}
+.side{background:#fff;border-right:1px solid var(--line);padding:14px 10px}
+.side button{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:10px 12px;border-radius:4px;font-size:14px;font-weight:700;color:var(--sub);min-height:42px}
+.side button svg{width:19px;flex:none}
+.side button.on{background:var(--tl);color:var(--td)}
+.side button .c{margin-left:auto;background:var(--g);color:#fff;font-size:11px;border-radius:9px;padding:0 7px;line-height:18px}
+.main{padding:22px 24px 60px;max-width:1280px;width:100%}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ph h1{font-size:22px}
+.ph p{margin:4px 0 0;color:var(--mute);font-size:13px}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;position:sticky;top:56px;z-index:10}.side button{flex:none;width:auto;padding:8px 12px}.side button svg{display:none}.main{padding:16px 14px 60px}}
+.center{max-width:440px;margin:70px auto;background:#fff;padding:32px 28px;border:1px solid var(--line);border-radius:6px;text-align:center}
+.center h1{font-size:22px;margin-bottom:8px}
+.center p{color:var(--sub);margin:0 0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:4px;font-weight:700;font-size:14px;min-height:40px;padding:0 16px;white-space:nowrap}
+.btn.p{background:var(--t);color:#fff}.btn.o{border:1.5px solid var(--t);color:var(--td);background:#fff}.btn.g{background:var(--g);color:#fff}
+.btn.r{color:var(--red);border:1.5px solid #e8c2bd;background:#fff}.btn.r.sure{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.line{background:#06C755;color:#fff;width:100%;min-height:50px;font-size:16px}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.spin{width:34px;height:34px;border:3px solid var(--tl);border-top-color:var(--t);border-radius:50%;margin:30px auto;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font-weight:700;font-size:13px;color:var(--sub)}
+.chip b{margin-left:6px;color:var(--mute)}
+.chip.on{background:var(--t);border-color:var(--t);color:#fff}.chip.on b{color:#fff}
+.chip.hot b{color:var(--g)}.chip.on.hot b{color:#fff}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.in{border:1px solid #d4d4d4;border-radius:4px;padding:8px 12px;background:#fff;font-size:14px;min-height:40px}
+.in:focus{border-color:var(--t);outline:0}
+.tools .in{flex:1;min-width:200px}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px}
+.card h3{font-size:15px;padding:14px 16px 0}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mute);font-weight:700;text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafafa}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:end}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:3px;white-space:nowrap}
+.s-待付款{background:var(--gl);color:#8a6a0a}.s-待對帳,.s-待確認{background:#fde9e4;color:#a13a24}.s-待出貨{background:var(--tl);color:var(--td)}.s-已出貨,.s-可取貨{background:#e8f0fb;color:#2c5aa0}.s-已完成,.s-已取消{background:#efefef;color:var(--mute)}
+.m{font-size:12px;color:var(--mute)}
+.warn{color:var(--red);font-weight:700;font-size:12px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:3px;padding:0 6px;color:var(--sub);white-space:nowrap;margin:1px 2px}
+.empty{padding:50px 0;text-align:center;color:var(--mute)}
+@media(max-width:700px){table.stack thead{display:none}table.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}table.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}table.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:12px}table.stack td:empty{display:none}}
+.dw-bg{position:fixed;inset:0;background:#0006;z-index:30}
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;z-index:31;overflow-y:auto;box-shadow:-8px 0 30px #0002}
+.dw-h{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:10px;z-index:2}
+.dw-h h2{font-size:18px}
+.dw-h .x{margin-left:auto;font-size:22px;width:36px;height:36px;color:var(--sub)}
+.sec{padding:16px 18px;border-bottom:8px solid var(--soft)}
+.sec h3{font-size:14px;margin-bottom:10px}
+.kv{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 12px;font-size:14px}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border:0}
+.li img{width:44px;height:44px;object-fit:contain;border:1px solid var(--line);grid-row:span 2}
+.sum div{display:flex;justify-content:space-between;padding:3px 0}
+.sum .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:17px;font-weight:900}
+.shot{width:150px;border:1px solid var(--line);display:block;cursor:zoom-in}
+.pay{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:start}
+.match{display:inline-block;margin-top:6px;font-weight:700;font-size:13px;padding:3px 10px;border-radius:3px}
+.match.ok{background:#e5f4ea;color:#1e7a3c}.match.bad{background:#fde9e4;color:var(--red)}
+.act{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{padding:5px 0;color:var(--sub);display:flex;gap:10px}.log li span{color:var(--mute);white-space:nowrap}
+.note{width:100%;min-height:64px;resize:vertical}
+.hint{font-size:12px;color:var(--mute);margin-top:6px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:16px;align-items:end}
+.form label{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.form label .in{width:100%;margin-top:4px}
+.form .full{grid-column:1/-1}
+.sw{position:relative;display:inline-block;width:42px;height:24px;flex:none;vertical-align:middle}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:#cfcfcf;border-radius:12px;transition:.15s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+i{background:var(--red)}.sw input:checked+i::after{left:21px}
+.sw.t input:checked+i{background:var(--t)}
+.pimg{width:44px;height:44px;object-fit:contain;border:1px solid var(--line);background:#fff}
+.price{width:96px;text-align:end}
+.link{display:flex;gap:8px;align-items:center;background:var(--tl);padding:8px 10px;border-radius:4px;margin-top:6px;font-size:12px;word-break:break-all}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpis div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.kpis span{display:block;font-size:12px;color:var(--mute)}.kpis b{font-size:24px;font-weight:900}.kpis small{display:block;font-size:12px;color:var(--mute)}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--t)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.promo{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}
+.promo img{width:72px;height:72px;object-fit:contain;border:1px solid var(--line)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:500;margin-top:6px;max-height:160px;overflow:auto;border:1px solid var(--line);padding:8px;border-radius:4px}
+.checks label{font-weight:500;font-size:13px;display:flex;gap:4px;align-items:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:6px;font-size:14px;z-index:50;max-width:90vw}
+.zoom{position:fixed;inset:0;background:#000c;z-index:40;display:grid;place-items:center;padding:20px;cursor:zoom-out}.zoom img{max-width:100%;max-height:100%;background:#fff}
+.busy{position:fixed;inset:0;background:#ffffff80;z-index:45;display:grid;place-items:center}
+textarea.in{width:100%;min-height:160px;font-family:inherit}
+</style>
+</head>
+<body>
+<header class="top"><img src="assets/logo-white.webp" alt="Mdor SKINCARE"><span class="tt">訂貨後台</span><span class="me" id="me"></span></header>
+<div id="center"><div class="center"><div class="spin"></div><p>載入中…</p></div></div>
+<div class="shell" id="shell" hidden><nav class="side" id="side"></nav><main class="main" id="main"></main></div>
+<div id="dwv"></div><div id="toastv"></div>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const CFG=window.MDOR_CONFIG||{};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nt=n=>"NT$"+Number(n||0).toLocaleString("en-US");
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const S={token:ls.get("mdor-token"),me:null,v:"orders",f:"todo",q:"",orders:null,open:null,detail:null,sure:null,stores:null,products:null,promos:null,admins:null,rp:"month",acc:"members",add:null,busy:false};
+const toast=m=>{$("toastv").innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toastv").innerHTML="",3000)};
+const busy=on=>{S.busy=on;let b=document.querySelector(".busy");if(on&&!b){b=document.createElement("div");b.className="busy";b.innerHTML='<div class="spin"></div>';document.body.appendChild(b)}if(!on&&b)b.remove()};
+async function api(action,data={}){
+  if(!CFG.API_URL)throw new Error("系統尚未設定 API 網址（config.js）");
+  let r;try{r=await fetch(CFG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token:S.token,...data})})}catch(e){throw new Error("網路連線不穩，請稍後再試")}
+  const j=await r.json().catch(()=>({ok:false,error:"伺服器回應異常"}));
+  if(!j.ok){if(j.code==="AUTH"){S.token=null;ls.set("mdor-token",null);setTimeout(()=>location.reload(),1200)}throw new Error(j.error)}
+  return j.data;
+}
+const TIERS=["加盟","經銷","特約經銷"],ZR={"加盟":"6折","經銷":"7折","特約經銷":"65折"};
+const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
+const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["rep","訂貨報表"],["adm","後台管理員"]];
+const imgSrc=s=>esc(s||"assets/logo-white.webp");
+const stB=o=>`<span class="st s-${esc(o.status)}">${esc(o.status)}</span>`;
+function payHint(o,days){if(o.status!=="待付款")return"";const d=Math.floor((Date.now()-o.ts)/864e5);return d>=(days||3)-1?`<div class="warn">第 ${d+1} 天未匯款，即將自動取消</div>`:`<div class="m">下單第 ${d+1} 天</div>`}
+const todo=o=>["待對帳","待確認","待出貨"].includes(o.status);
+
+/* ---------- orders ---------- */
+const FILT=[["todo","待處理",todo,1],["待付款","待付款"],["待對帳","待對帳",null,1],["待確認","待確認",null,1],["待出貨","待出貨",null,1],["ship","已出貨／可取貨",o=>o.status==="已出貨"||o.status==="可取貨"],["已完成","已完成"],["已取消","已取消"],["all","全部",()=>true]].map(([k,l,fn,hot])=>[k,l,fn||(o=>o.status===k),hot]);
+function vOrders(){
+  if(!S.orders)return `<div class="spin"></div>`;
+  const f=FILT.find(x=>x[0]===S.f),kw=S.q.trim().toLowerCase();
+  const list=S.orders.filter(f[2]).filter(o=>!kw||o.id.toLowerCase().includes(kw)||o.storeName.toLowerCase().includes(kw)||(o.by||"").toLowerCase().includes(kw));
+  return `<div class="ph"><div><h1>訂單管理</h1><p>待對帳：核對轉帳截圖後確認收款｜待確認：取貨付款與自取訂單，確認後店家就不能再修改</p></div><button class="btn o" data-reload="1">重新整理</button></div>
+  <div class="chips">${FILT.map(([k,l,fn,hot])=>{const n=S.orders.filter(fn).length;return `<button class="chip ${S.f===k?"on":""} ${hot&&n?"hot":""}" data-f="${esc(k)}">${l}<b>${n}</b></button>`}).join("")}</div>
+  <div class="tools"><input class="in" id="q" type="search" placeholder="搜尋單號、分店或下單人" value="${esc(S.q)}"></div>
+  <div class="card">${list.length?`<table class="stack"><thead><tr><th>單號</th><th>分店</th><th>出貨方式</th><th class="r">應付金額</th><th>狀態</th><th>下單時間</th></tr></thead><tbody>
+  ${list.map(o=>`<tr class="click" data-open="${esc(o.id)}"><td data-l="單號"><b class="num">${esc(o.id)}</b>${o.edited?' <span class="tag">已修改</span>':""}</td><td data-l="分店">${esc(o.storeName)}<div class="m">${esc(o.by)}｜${esc(o.tier)}</div></td><td data-l="出貨方式">${esc(o.method)}${o.merge?'<div class="m">合併 '+esc(o.merge)+'</div>':""}</td><td data-l="應付金額" class="r num">${nt(o.total)}</td><td data-l="狀態">${stB(o)}${payHint(o,S.me.rule.days)}</td><td data-l="下單時間" class="m">${esc(o.created.slice(5).replace("-","/"))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">這個分類目前沒有訂單</div>`}</div>`;
+}
+function vDrawer(){
+  const o=S.detail;if(!o)return `<div class="dw-bg" data-close="1"></div><aside class="dw"><div class="spin"></div></aside>`;
+  const sure=S.sure===o.id,cx=`<button class="btn r ${sure?"sure":""}" data-do="cancel">${sure?"確定取消？再按一次":"取消訂單"}</button>`;
+  let act="";
+  if(o.status==="待對帳"){const ok=Number(o.payAmt)===o.total;act=`<div class="act"><button class="btn p" data-do="paid">確認收款</button><button class="btn o" data-do="reject">資料有誤，退回</button>${cx}</div><input class="in" id="rjr" style="width:100%;margin-top:8px" placeholder="退回原因（按「退回」時會用 LINE 傳給店家，可留空）"><div class="hint">${ok?"回報金額與應付金額相符。":"店家回報金額與應付金額不同，請先跟店家確認。"}確認收款後，店家就不能再修改。「退回」會讓訂單回到待付款，並用 LINE 通知店家重新回報。</div>`}
+  else if(o.status==="待確認")act=`<div class="act"><button class="btn p" data-do="confirm">確認訂單</button>${cx}</div><div class="hint">${o.method==="自取"?"自取：店家到總部取貨時現場付款。":"超商取貨付款：店家取貨時付款。"}確認後店家就不能再修改。</div>`;
+  else if(o.status==="待出貨"&&o.method==="自取")act=`<div class="act"><button class="btn g" data-do="ready">通知可取貨</button>${cx}</div><div class="hint">會用 LINE 通知店家「貨已備好，可以到總部取貨」。</div>`;
+  else if(o.status==="待出貨")act=`<label class="m" for="trk">物流單號（${o.method==="大榮宅配"?"大榮貨運":"超商交貨便／店到店"}）</label><div class="act" style="margin-top:6px"><input class="in" id="trk" style="flex:1;min-width:180px" placeholder="輸入物流單號"><button class="btn g" data-do="ship">標記已出貨</button></div><div class="act" style="margin-top:10px">${cx}</div><div class="hint">出貨後會用 LINE 通知店家，並附上物流單號。</div><div class="warn" id="terr"></div>`;
+  else if(o.status==="已出貨")act=`<div class="act"><button class="btn o" data-do="done">標記完成</button></div><div class="hint">店家收到貨（超商取貨付款則是已付款）後標記完成。</div>`;
+  else if(o.status==="可取貨")act=`<div class="act"><button class="btn o" data-do="done">已取貨付款，完成</button></div>`;
+  else if(o.status==="待付款")act=`${payHint(o,S.me.rule.days)}<div class="act" style="margin-top:8px">${cx}</div><div class="hint">店家還沒匯款，店家可以自行修改或取消；超過 ${S.me.rule.days} 天未匯款會自動取消。</div>`;
+  else act=`<div class="m">這張訂單${esc(o.status)}，不需要處理。</div>`;
+  const ok=Number(o.payAmt)===o.total;
+  return `<div class="dw-bg" data-close="1"></div><aside class="dw" role="dialog" aria-label="訂單 ${esc(o.id)}">
+  <div class="dw-h"><h2 class="num">${esc(o.id)}</h2>${stB(o)}<button class="x" data-close="1" aria-label="關閉">×</button></div>
+  <div class="sec"><h3>要做的事</h3>${act}</div>
+  <div class="sec"><h3>店家與出貨</h3><dl class="kv"><dt>分店</dt><dd><b>${esc(o.store.name)}</b>　${esc(o.tier)}（${ZR[o.tier]||""}）</dd><dt>下單人</dt><dd>${esc(o.by)}</dd><dt>聯絡</dt><dd>${o.members.map(m=>esc(m.name)+" "+esc(m.phone)).join("<br>")||"—"}${o.store.tel?"<br>分店 "+esc(o.store.tel):""}</dd><dt>出貨方式</dt><dd>${esc(o.method)}</dd>
+  <dt>${o.method==="自取"?"取貨地點":o.cvs?"取貨門市":"收件地址"}</dt><dd>${o.method==="自取"?"總部自取":esc(o.cvs||o.store.addr||"（未填）")}</dd>${o.track?`<dt>物流單號</dt><dd><b>${esc(o.track)}</b></dd>`:""}${o.merge?`<dt>合併出貨</dt><dd>與 ${esc(o.merge)} 一起出貨</dd>`:""}<dt>下單時間</dt><dd>${esc(o.created)}</dd></dl></div>
+  ${prepay(o.method)?`<div class="sec"><h3>匯款資訊</h3>${o.last5?`<div class="pay">${o.shotData?`<button data-zoom="1" title="點擊放大"><img class="shot" src="${o.shotData}" alt="轉帳截圖"></button>`:'<div class="m">（截圖讀取失敗）</div>'}<dl class="kv" style="grid-template-columns:6em 1fr"><dt>帳號末五碼</dt><dd><b class="num">${esc(o.last5)}</b></dd><dt>回報金額</dt><dd class="num">${nt(o.payAmt)}</dd><dt>應付金額</dt><dd class="num">${nt(o.total)}</dd><dt>匯款日期</dt><dd>${esc(o.payDate)}</dd></dl></div><span class="match ${ok?"ok":"bad"}">${ok?"✓ 金額相符":"⚠ 金額不符，差 "+nt(Math.abs(o.total-o.payAmt))}</span>`:`<div class="m">店家尚未回報匯款</div>`}</div>`:""}
+  <div class="sec"><h3>訂購明細</h3>${o.lines.map(l=>`<div class="li"><img src="${imgSrc(l.img)}" alt=""><b>${esc(l.name)}</b><span class="num">${nt(l.price*l.q)}</span><span class="m">${esc(l.code)}　${l.promo?"特惠價":"原價"} ${nt(l.price)} × ${l.q}</span><span></span></div>`).join("")}
+  <div class="sum" style="margin-top:8px">${o.A?`<div><span>商品原價合計</span><span class="num">${nt(o.A)}</span></div><div style="color:var(--g)"><span>${esc(o.tier)}折扣</span><span class="num">−${nt(o.D)}</span></div>`:""}${o.Sp?`<div><span>特惠商品</span><span class="num">${nt(o.Sp)}</span></div>`:""}<div><span>運費</span><span class="num">${o.ship?nt(o.ship):"免運"}</span></div><div class="tot"><span>應付金額</span><span class="num">${nt(o.total)}</span></div></div></div>
+  <div class="sec"><h3>內部備註</h3><textarea class="in note" id="note" placeholder="只有總部看得到，例如：已電話確認金額">${esc(o.note)}</textarea><div class="act" style="margin-top:8px"><button class="btn o sm" data-do="note">儲存備註</button></div></div>
+  <div class="sec" style="border:0"><h3>處理紀錄</h3><ul class="log">${o.logs.map(l=>`<li><span>${esc(l.time)}</span>${esc(l.who)}：${esc(l.what)}</li>`).join("")}</ul></div></aside>`;
+}
+
+/* ---------- accounts ---------- */
+function vAcc(){
+  if(!S.stores)return `<div class="spin"></div>`;
+  const {stores,members}=S.stores,sn=id=>(stores.find(s=>s.id===id)||{}).name||id;
+  const tabs=`<div class="chips"><button class="chip ${S.acc==="members"?"on":""}" data-acc="members">人員與 LINE 綁定<b>${members.filter(m=>m.active).length}</b></button><button class="chip ${S.acc==="stores"?"on":""}" data-acc="stores">分店<b>${stores.length}</b></button><button class="chip ${S.acc==="import"?"on":""}" data-acc="import">批次匯入</button></div>`;
+  if(S.acc==="import")return `<div class="ph"><div><h1>批次匯入帳號</h1><p>從 Excel 或 Google 試算表複製資料，貼到下面，一列一個人</p></div></div>${tabs}
+  <div class="card" style="padding:16px"><p class="m" style="margin-top:0">欄位順序：<b>分店名稱｜代表人｜手機｜身分｜收件地址｜分店電話</b>（不要包含標題列；身分空白會當作「加盟」）。同一家店有兩位代表人就貼兩列；同一位代表人管理兩家店也貼兩列，系統會自動合併成同一個人。</p>
+  <textarea class="in" id="imp" placeholder="土城海山店	李氏金竹	0975-878-935	加盟	新北市土城區…	02-22658258"></textarea>
+  <div class="act" style="margin-top:12px"><button class="btn p" data-import="1">匯入</button><span class="m" id="impn"></span></div></div>`;
+  if(S.acc==="stores")return `<div class="ph"><div><h1>分店</h1><p>身分決定折數：加盟 6 折、經銷 7 折、特約經銷 65 折</p></div><button class="btn p" data-add="store">＋ 新增分店</button></div>${tabs}
+  ${S.add==="store"?`<div class="card" style="margin-bottom:14px"><form class="form" id="stf"><label>分店名稱<input class="in" name="name" required></label><label>身分<select class="in" name="tier">${TIERS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>分店電話<input class="in" name="tel"></label><label class="full">收件地址<input class="in" name="addr"></label><div class="act full"><button class="btn p">建立</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  <div class="card"><table class="stack"><thead><tr><th>分店</th><th>身分</th><th>收件地址</th><th>超商門市</th><th>代表人</th></tr></thead><tbody>
+  ${stores.map(s=>`<tr><td data-l="分店"><b>${esc(s.name)}</b>${s.tel?`<div class="m">${esc(s.tel)}</div>`:""}</td><td data-l="身分"><select class="in" style="min-height:34px;padding:4px 8px" data-tier="${esc(s.id)}">${TIERS.map(k=>`<option ${s.tier===k?"selected":""}>${k}</option>`).join("")}</select></td><td data-l="收件地址"><input class="in" style="width:100%" data-addr="${esc(s.id)}" value="${esc(s.addr)}"></td><td data-l="超商門市" class="m">${esc(s.cvs||"—")}</td><td data-l="代表人">${members.filter(m=>m.stores.includes(s.id)&&m.active).map(m=>`<span class="tag">${esc(m.name)}</span>`).join("")||'<span class="m">—</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="ph"><div><h1>人員與 LINE 綁定</h1><p>產生專屬邀請連結，用官方帳號私訊給店家；店家點連結用 LINE 登入即完成綁定（連結 7 天內有效、限用一次）</p></div><button class="btn p" data-add="member">＋ 新增人員</button></div>${tabs}
+  ${S.add==="member"?`<div class="card" style="margin-bottom:14px"><form class="form" id="mbf"><label>姓名<input class="in" name="name" required></label><label>手機<input class="in" name="phone" inputmode="tel"></label><label class="full">負責分店（可複選）<div class="checks">${stores.map(s=>`<label><input type="checkbox" name="st" value="${esc(s.id)}">${esc(s.name)}</label>`).join("")}</div></label><div class="act full"><button class="btn p">建立並產生邀請連結</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  <div class="card"><table class="stack"><thead><tr><th>姓名／手機</th><th>負責分店</th><th>LINE 綁定</th><th></th></tr></thead><tbody>
+  ${members.filter(m=>m.active).map(m=>{const link=m.invite?S.stores.liff+"?invite="+m.invite:"";return `<tr><td data-l="姓名"><b>${esc(m.name)}</b><div class="m">${esc(m.phone)}</div></td><td data-l="分店">${m.stores.map(id=>`<span class="tag">${esc(sn(id))}</span>`).join("")}</td>
+  <td data-l="LINE">${m.bound?`<span class="st s-待出貨">已綁定</span> <span class="m">${esc(m.lineName)}</span>`:link?`<span class="st s-待付款">邀請中</span><div class="link"><span style="flex:1">${esc(link)}</span><button class="btn o sm" data-cp="${esc(link)}">複製</button></div><div class="m">${esc(m.inviteExp)} 前有效${m.inviteExp&&m.inviteExp<today()?'，<b class="warn">已過期</b>':""}</div>`:`<span class="st s-已完成">未綁定</span>`}</td>
+  <td data-l="" class="r">${m.bound?`<button class="btn r sm ${S.sure===m.id?"sure":""}" data-unbind="${esc(m.id)}">${S.sure===m.id?"確定解除？":"解除綁定"}</button>`:`<button class="btn o sm" data-inv="${esc(m.id)}">${link?"重新產生連結":"產生邀請連結"}</button>`}</td></tr>`}).join("")||`<tr><td class="empty">還沒有人員，請先到「批次匯入」</td></tr>`}</tbody></table></div>
+  <p class="m" style="margin-top:10px">店家換手機或換 LINE 帳號時：先「解除綁定」，再產生新的邀請連結傳給店家。</p>`;
+}
+
+/* ---------- products ---------- */
+function vProd(){
+  if(!S.products)return `<div class="spin"></div>`;
+  return `<div class="ph"><div><h1>商品管理</h1><p>價格為原價，店家結帳時依身分自動打折；缺貨開關打開後店家就不能下單；改價只影響之後的新訂單</p></div><button class="btn p" data-add="prod">＋ 新增商品</button></div>
+  ${S.add==="prod"?`<div class="card" style="margin-bottom:14px"><form class="form" id="prf"><label>貨號<input class="in" name="code" required></label><label>品名<input class="in" name="name" required></label><label>類別<select class="in" name="cat"><option>保養品</option><option>SPA品項</option></select></label><label>原價<input class="in" name="price" inputmode="numeric" required></label><label>單位<input class="in" name="unit" value="瓶"></label><label>產品照<input class="in" type="file" accept="image/*" name="pic"></label><div class="act full"><button class="btn p">新增</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  <div class="card"><table class="stack"><thead><tr><th></th><th>貨號／品名</th><th>類別</th><th class="r">原價</th><th>缺貨</th><th>上架</th><th>換照片</th></tr></thead><tbody>
+  ${S.products.map(p=>`<tr><td data-l=""><img class="pimg" src="${imgSrc(p.img)}" alt=""></td><td data-l="品名"><b>${esc(p.name)}</b><div class="m">${esc(p.code)}｜每${esc(p.unit)}</div></td><td data-l="類別">${esc(p.cat)}</td>
+  <td data-l="原價" class="r"><input class="in price num" data-price="${esc(p.code)}" value="${p.price}" inputmode="numeric" aria-label="${esc(p.name)} 原價"></td>
+  <td data-l="缺貨"><label class="sw"><input type="checkbox" data-out="${esc(p.code)}" ${p.out?"checked":""} aria-label="${esc(p.name)} 暫時缺貨"><i></i></label></td>
+  <td data-l="上架"><label class="sw t"><input type="checkbox" data-on="${esc(p.code)}" ${p.on?"checked":""} aria-label="${esc(p.name)} 上架"><i></i></label></td>
+  <td data-l="換照片"><input type="file" accept="image/*" data-pic="${esc(p.code)}" style="max-width:180px;font-size:12px"></td></tr>`).join("")}</tbody></table></div>`;
+}
+
+/* ---------- promos ---------- */
+function pst(p){const d=today();return !p.on?["已結束","s-已取消"]:d<p.start?["未開始","s-待付款"]:d>p.end?["已結束","s-已取消"]:p.total&&p.sold>=p.total?["已售完","s-已取消"]:["進行中","s-待出貨"]}
+function vPromo(){
+  if(!S.promos||!S.products)return `<div class="spin"></div>`;
+  return `<div class="ph"><div><h1>特惠活動</h1><p>到開始日自動上架、結束日後自動下架；特惠價預設不套用身分折扣</p></div><button class="btn p" data-add="promo">＋ 新增特惠</button></div>
+  ${S.add==="promo"?`<div class="card" style="margin-bottom:14px"><form class="form" id="pmf"><label class="full">活動名稱<input class="in" name="name" required placeholder="例：HA.極光精華水 冬季特惠"></label><label>商品<select class="in" name="base">${S.products.map(p=>`<option value="${esc(p.code)}">${esc(p.code)}　${esc(p.name)}（原價 ${p.price}）</option>`).join("")}</select></label><label>特惠價<input class="in" name="price" inputmode="numeric" required></label><label>開始日<input class="in" type="date" name="start" value="${today()}" required></label><label>結束日<input class="in" type="date" name="end" required></label><label>每家限購（留空＝不限）<input class="in" name="limit" inputmode="numeric"></label><label>總數量（留空＝不限）<input class="in" name="total" inputmode="numeric"></label><label style="display:flex;gap:10px;align-items:center">套用身分折扣 <span class="sw t"><input type="checkbox" name="disc"><i></i></span></label><div class="act full"><button class="btn p">建立特惠</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  <div class="card">${S.promos.length?S.promos.map(p=>{const [l,c]=pst(p);return `<div class="promo"><img src="${imgSrc(p.img)}" alt=""><div><b>${esc(p.name)}</b> <span class="st ${c}">${l}</span>
+  <div class="m">${esc(p.base)}｜原價 ${nt(p.orig)} → <b style="color:var(--g)">${nt(p.price)}</b>｜${p.disc?"套用身分折扣":"不套用身分折扣"}</div>
+  <div class="m">${esc(p.start.replaceAll("-","/"))} ～ ${esc(p.end.replaceAll("-","/"))}｜每家限購 ${p.limit||"不限"}｜${p.total?`總數 ${p.total}，已售 ${p.sold}，剩 ${Math.max(0,p.total-p.sold)}`:`已售 ${p.sold}`}</div></div>
+  ${l==="進行中"||l==="未開始"?`<button class="btn r sm ${S.sure===p.id?"sure":""}" data-endp="${esc(p.id)}">${S.sure===p.id?"確定結束？":"提前結束"}</button>`:"<span></span>"}</div>`}).join(""):`<div class="empty">還沒有特惠活動</div>`}</div>`;
+}
+
+/* ---------- report ---------- */
+function vRep(){
+  if(!S.orders||!S.products)return `<div class="spin"></div>`;
+  const d=today(),ym=d.slice(0,7),ly=new Date(+d.slice(0,4),+d.slice(5,7)-2,1),lym=ly.getFullYear()+"-"+String(ly.getMonth()+1).padStart(2,"0");
+  const inR=o=>o.status!=="已取消"&&(S.rp==="month"?o.created.startsWith(ym):S.rp==="last"?o.created.startsWith(lym):o.created.startsWith(d.slice(0,4)));
+  const L=S.orders.filter(inR),tot=L.reduce((a,o)=>a+o.total,0);
+  const by={};for(const o of L){by[o.storeId]=by[o.storeId]||{name:o.storeName,tier:o.tier,n:0,amt:0};by[o.storeId].n++;by[o.storeId].amt+=o.total}
+  const rows=Object.values(by).sort((a,b)=>b.amt-a.amt),mx=Math.max(1,...rows.map(r=>r.amt));
+  const pm={};S.products.forEach(p=>pm[p.code]=p);const prm={};(S.promos||[]).forEach(p=>prm[p.code]=p);
+  const pq={};for(const o of L)for(const k in o.items){const base=prm[k]?prm[k].base:k;pq[base]=(pq[base]||0)+o.items[k]}
+  const top=Object.entries(pq).sort((a,b)=>b[1]-a[1]).slice(0,10),mq=Math.max(1,...top.map(r=>r[1]));
+  S.tsv=["分店\t身分\t訂單數\t訂貨金額",...rows.map(r=>`${r.name}\t${r.tier}\t${r.n}\t${r.amt}`),"","品項\t貨號\t數量",...top.map(([k,q])=>`${(pm[k]||{}).name||k}\t${k}\t${q}`)].join("\n");
+  const lbl={month:ym.replace("-"," 年 ")+" 月",last:lym.replace("-"," 年 ")+" 月",year:d.slice(0,4)+" 全年"}[S.rp];
+  return `<div class="ph"><div><h1>訂貨報表</h1><p>${lbl}（不含已取消訂單）</p></div><div class="act"><select class="in" id="rp"><option value="month" ${S.rp==="month"?"selected":""}>本月</option><option value="last" ${S.rp==="last"?"selected":""}>上個月</option><option value="year" ${S.rp==="year"?"selected":""}>今年</option></select><button class="btn o" data-cp="__tsv">複製表格（可貼到 Excel）</button></div></div>
+  <div class="kpis"><div><span>訂貨總額</span><b class="num">${nt(tot)}</b></div><div><span>訂單數</span><b class="num">${L.length}</b></div><div><span>下單分店數</span><b class="num">${rows.length}</b>${S.stores?`<small>共 ${S.stores.stores.length} 家</small>`:""}</div><div><span>平均每張訂單</span><b class="num">${nt(L.length?Math.round(tot/L.length):0)}</b></div></div>
+  <div class="grid2"><div class="card"><h3>各分店訂貨</h3><table class="stack" style="margin-top:6px"><thead><tr><th>分店</th><th class="r">訂單</th><th class="r">金額</th><th style="width:30%"></th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="分店"><b>${esc(r.name)}</b> <span class="tag">${esc(r.tier)}</span></td><td data-l="訂單" class="r num">${r.n}</td><td data-l="金額" class="r num">${nt(r.amt)}</td><td data-l=""><div class="bar"><i style="width:${r.amt/mx*100}%"></i></div></td></tr>`).join("")||`<tr><td class="empty" colspan="4">這段期間沒有訂單</td></tr>`}</tbody></table></div>
+  <div class="card"><h3>熱銷品項（數量）</h3><table style="margin-top:6px"><tbody>${top.map(([k,q])=>`<tr><td style="width:52px"><img class="pimg" src="${imgSrc((pm[k]||{}).img)}" alt=""></td><td><b>${esc((pm[k]||{}).name||k)}</b><div class="bar" style="margin-top:6px"><i style="width:${q/mq*100}%;background:var(--g)"></i></div></td><td class="r num">${q}</td></tr>`).join("")||`<tr><td class="empty">—</td></tr>`}</tbody></table></div></div>`;
+}
+
+/* ---------- admins ---------- */
+function vAdm(){
+  if(!S.admins)return `<div class="spin"></div>`;
+  return `<div class="ph"><div><h1>後台管理員</h1><p>同事各自用 LINE 登入；所有管理員權限相同，系統會記錄是誰按了確認收款、出貨</p></div><button class="btn p" data-add="adm">＋ 新增管理員</button></div>
+  ${S.add==="adm"?`<div class="card" style="margin-bottom:14px"><form class="form" id="admf"><label>同事姓名<input class="in" name="name" required></label><div class="act"><button class="btn p">產生管理員開通連結</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  <div class="card"><table class="stack"><thead><tr><th>姓名</th><th>LINE</th><th>狀態</th><th></th></tr></thead><tbody>
+  ${S.admins.map(a=>`<tr><td data-l="姓名"><b>${esc(a.name)}</b>${a.me?' <span class="tag">我</span>':""}</td><td data-l="LINE">${esc(a.lineName||"—")}</td><td data-l="狀態">${a.bound?`<span class="st s-待出貨">可使用</span>`:a.link?`<span class="st s-待付款">等待開通</span><div class="link"><span style="flex:1">${esc(a.link)}</span><button class="btn o sm" data-cp="${esc(a.link)}">複製</button></div><div class="m">${esc(a.exp)} 前有效，請同事用手機 LINE 打開</div>`:"—"}</td>
+  <td class="r" data-l="">${a.me?"":`<button class="btn r sm ${S.sure===a.id?"sure":""}" data-rmadm="${esc(a.id)}">${S.sure===a.id?"確定移除？":"移除"}</button>`}</td></tr>`).join("")}</tbody></table></div>
+  <p class="m" style="margin-top:10px">同事離職時按「移除」，他的 LINE 就無法再登入後台。</p>`;
+}
+
+/* ---------- render & data ---------- */
+function render(){
+  if(!S.me)return;
+  $("center").hidden=true;$("shell").hidden=false;
+  $("me").innerHTML=`${esc(S.me.name)}<button data-logout="1">登出</button>`;
+  const n=S.orders?S.orders.filter(todo).length:0;
+  $("side").innerHTML=NAV.map(([k,l])=>`<button class="${S.v===k?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
+  const keep=document.activeElement&&document.activeElement.id==="q";
+  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,adm:vAdm}[S.v]();
+  if(keep){const q=$("q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+  $("dwv").innerHTML=S.v==="orders"&&S.open?vDrawer():"";
+  document.body.style.overflow=S.open&&S.v==="orders"?"hidden":"";
+}
+const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],adm:["admins"]};
+const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins")};
+async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
+async function go(v,force){S.v=v;S.open=null;S.sure=null;S.add=null;render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
+async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
+function compress(file,max=1400){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.85))};img.onerror=rej;img.src=url})}
+
+function screen(title,sub,extra=""){$("shell").hidden=true;$("center").hidden=false;$("center").innerHTML=`<div class="center"><h1>${esc(title)}</h1><p>${esc(sub)}</p>${extra}</div>`}
+const lineBtn=`<button class="btn line" id="loginB"><svg width="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6c1.4-1.6 2-3.1 2-4.8 0-4.4-4.5-8-10-8z"/></svg>使用 LINE 登入</button>`;
+async function boot(){
+  if(!CFG.API_URL){screen("尚未完成設定","config.js 裡還沒有填入 API 網址。");return}
+  try{
+    if(!S.token){
+      await liff.init({liffId:CFG.LIFF_ID});
+      if(!liff.isLoggedIn()){screen("總部訂貨後台","請用已開通管理員權限的 LINE 帳號登入",lineBtn);return}
+      const r=await api("login",{idToken:liff.getIDToken()});S.token=r.token;ls.set("mdor-token",r.token);
+    }
+    S.me=await api("adminBoot");
+    render();await go("orders");
+  }catch(e){
+    if(/權限/.test(e.message))screen("沒有後台權限","這個 LINE 帳號還沒有開通管理員權限，請向 Carol 索取管理員開通連結。");
+    else screen("無法載入",e.message,`<button class="btn o" onclick="location.reload()">重新整理</button>`);
+  }
+}
+
+document.addEventListener("input",e=>{if(e.target.id==="q"&&!e.isComposing){S.q=e.target.value;render()}});
+document.addEventListener("compositionend",e=>{if(e.target.id==="q"){S.q=e.target.value;render()}});
+document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
+  if(D.out!==undefined)run(async()=>{S.products=await api("adminSaveProduct",{product:{code:D.out,out:x.checked}});toast(x.checked?"已標示暫時缺貨，店家無法下單":"已恢復供貨")});
+  if(D.on!==undefined)run(async()=>{S.products=await api("adminSaveProduct",{product:{code:D.on,on:x.checked}});toast(x.checked?"已上架":"已下架，店家看不到這個商品")});
+  if(D.price!==undefined){const v=parseInt(x.value.replace(/\D/g,""),10);if(v>0)run(async()=>{S.products=await api("adminSaveProduct",{product:{code:D.price,price:v}});toast("原價已更新，之後的新訂單套用")})}
+  if(D.pic!==undefined&&x.files[0])run(async()=>{const im=await compress(x.files[0],900);S.products=await api("adminSaveProduct",{product:{code:D.pic,image:im}});toast("產品照已更新")});
+  if(D.tier)run(async()=>{const s=S.stores.stores.find(y=>y.id===D.tier);await api("adminSaveStore",{store:{...s,tier:x.value}});S.stores=await api("adminStores");toast(`${s.name} 身分改為 ${x.value}（${ZR[x.value]}），之後的新訂單套用`)});
+  if(D.addr)run(async()=>{const s=S.stores.stores.find(y=>y.id===D.addr);await api("adminSaveStore",{store:{...s,addr:x.value}});S.stores=await api("adminStores");toast("收件地址已更新")});
+  if(x.id==="rp"){S.rp=x.value;render()}
+});
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+  if(f.id==="stf")run(async()=>{await api("adminSaveStore",{store:{name:d.name,tier:d.tier,tel:d.tel,addr:d.addr}});S.stores=await api("adminStores");S.add=null;toast("分店已建立")});
+  if(f.id==="mbf")run(async()=>{const st=[...f.querySelectorAll("input[name=st]:checked")].map(i=>i.value);await api("adminSaveMember",{member:{name:d.name,phone:d.phone,stores:st}});S.stores=await api("adminStores");S.add=null;toast("已建立，邀請連結已產生，請複製後私訊給店家")});
+  if(f.id==="prf")run(async()=>{const file=f.pic.files[0];const im=file?await compress(file,900):undefined;S.products=await api("adminSaveProduct",{product:{code:d.code,name:d.name,cat:d.cat,price:parseInt(d.price.replace(/\D/g,""),10),unit:d.unit,image:im}});S.add=null;toast("商品已新增")});
+  if(f.id==="pmf")run(async()=>{S.promos=await api("adminSavePromo",{promo:{name:d.name,base:d.base,price:d.price,start:d.start,end:d.end,limit:d.limit,total:d.total,disc:!!d.disc}});S.add=null;toast("特惠已建立，到開始日會自動上架")});
+  if(f.id==="admf")run(async()=>{S.admins=await api("adminAddAdmin",{name:d.name});S.add=null;toast("已產生管理員開通連結，複製後私訊給同事")});
+});
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-unzoom]")){$("toastv").innerHTML="";return}
+  const b=e.target.closest("button,[data-open],[data-close]");if(!b||S.busy)return;const D=b.dataset;
+  if(b.id==="loginB"){liff.login({redirectUri:location.href});return}
+  if(D.logout){ls.set("mdor-token",null);try{liff.logout()}catch(_){}location.reload();return}
+  if(D.v){go(D.v);window.scrollTo(0,0);return}
+  if(D.reload){run(async()=>{await load(["orders"],true)});return}
+  if(D.f){S.f=D.f;render();return}
+  if(D.acc){S.acc=D.acc;S.add=null;render();return}
+  if(D.add!==undefined){S.add=S.add===D.add?null:D.add||null;render();return}
+  if(D.open){S.open=D.open;S.detail=null;S.sure=null;render();api("adminOrder",{orderId:D.open}).then(o=>{if(S.open===o.id){S.detail=o;render()}}).catch(err=>{toast(err.message);S.open=null;render()});return}
+  if(D.close){S.open=null;S.detail=null;S.sure=null;render();return}
+  if(D.zoom){$("toastv").innerHTML=`<div class="zoom" data-unzoom="1"><img src="${S.detail.shotData}" alt="轉帳截圖"></div>`;return}
+  if(D.cp){const v=D.cp==="__tsv"?S.tsv:D.cp;try{navigator.clipboard.writeText(v).then(()=>toast("已複製"),()=>toast("無法自動複製，請手動選取"))}catch(_){toast("無法自動複製，請手動選取")}return}
+  if(D.import){const raw=$("imp").value.trim();if(!raw){toast("請先貼上資料");return}
+    const rows=raw.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(r=>r[0]&&r[1]&&!/分店名稱/.test(r[0]));
+    run(async()=>{const r=await api("adminImport",{rows});S.stores=await api("adminStores");S.acc="members";toast(`匯入完成：新增 ${r.stores} 家分店、${r.members} 位人員`)});return}
+  if(D.inv){run(async()=>{const r=await api("adminInvite",{memberId:D.inv});S.stores=await api("adminStores");toast("邀請連結已產生（7 天內有效，限用一次）")});return}
+  if(D.unbind){if(S.sure!==D.unbind){S.sure=D.unbind;render();return}run(async()=>{await api("adminUnbind",{memberId:D.unbind});S.stores=await api("adminStores");S.sure=null;toast("已解除綁定，請產生新的邀請連結")});return}
+  if(D.endp){if(S.sure!==D.endp){S.sure=D.endp;render();return}run(async()=>{S.promos=await api("adminEndPromo",{id:D.endp});S.sure=null;toast("特惠已結束，店家頁面已下架")});return}
+  if(D.rmadm){if(S.sure!==D.rmadm){S.sure=D.rmadm;render();return}run(async()=>{S.admins=await api("adminRemoveAdmin",{id:D.rmadm});S.sure=null;toast("已移除後台權限")});return}
+  if(D.do){const o=S.detail;if(!o)return;const act=D.do,p={orderId:o.id,act};
+    if(act==="cancel"&&S.sure!==o.id){S.sure=o.id;render();return}
+    if(act==="ship"){p.track=$("trk").value.trim();if(!p.track){$("terr").textContent="請先輸入物流單號";$("trk").focus();return}}
+    if(act==="reject")p.reason=($("rjr")||{}).value||"";
+    if(act==="note")p.note=$("note").value;
+    run(async()=>{const n=await api("adminAction",p);S.detail=n;S.sure=null;const i=S.orders.findIndex(x=>x.id===n.id);if(i>=0)S.orders[i]=Object.assign(S.orders[i],{status:n.status,track:n.track});
+      toast({paid:"已確認收款，移到待出貨",confirm:"已確認訂單",ready:"已用 LINE 通知店家可以取貨",ship:"已出貨，並用 LINE 通知店家",done:"已完成",cancel:"訂單已取消",note:"備註已儲存",reject:"已退回待付款，並通知店家"}[act])});return}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.open){S.open=null;S.detail=null;render()}});
+boot();
+}
+</script>
+</body>
+</html>

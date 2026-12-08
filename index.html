@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mdor 加盟訂貨</title>
+<link rel="icon" href="assets/logo-white.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Sans:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1f1f1f;--sub:#545454;--mute:#8b8b8b;--line:#e8e8e8;--soft:#f5f6f6;--t:#2098A6;--td:#167884;--tl:#e3f3f5;--g:#C39714;--gl:#fbf3dc;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:700 15px/1.55 "Noto Sans TC","Noto Sans",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3{margin:0;font-weight:900;line-height:1.3}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;padding:0}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--g);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px;width:100%;flex:1}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:900}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{position:sticky;top:0;z-index:6;background:var(--t);color:#fff;padding-top:env(safe-area-inset-top)}
+.top .in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;min-height:56px}
+.logo{height:32px;width:auto;display:block}
+.lang{display:flex;border:1px solid #ffffff80;border-radius:4px;overflow:hidden}
+.lang button{min-height:30px;padding:0 10px;font-size:12px;color:#fff}
+.lang button.on{background:#fff;color:var(--td)}
+.store{background:#fff;border-bottom:1px solid var(--line)}
+.store .in{max-width:560px;margin:0 auto;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--sub)}
+.store b{color:var(--ink);font-size:14px}
+.tier{color:var(--td);border:1px solid var(--t);border-radius:3px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.sw{color:var(--td);font-size:13px;min-height:32px;text-decoration:underline}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:4px;font-weight:900;font-size:16px;min-height:52px}
+.btn.p{background:var(--t);color:#fff}
+.btn.line{background:#06C755;color:#fff}
+.btn.o{border:1.5px solid var(--t);color:var(--td);width:auto;padding:0 28px;margin:0 auto}
+.btn.r{border:1.5px solid #e8c2bd;color:var(--red);background:#fff;width:auto;padding:0 18px;min-height:44px;font-size:15px}
+.btn.r.sure{background:var(--red);color:#fff;border-color:var(--red)}
+.btn[disabled]{opacity:.5;cursor:wait}
+.center{padding:60px 0 20px;text-align:center}
+.center h1{font-size:24px;margin-bottom:10px}
+.center p{color:var(--sub);font-weight:500;margin:0 auto 26px;max-width:28em;text-wrap:balance}
+.spin{width:34px;height:34px;border:3px solid var(--tl);border-top-color:var(--t);border-radius:50%;margin:30px auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.notice{background:var(--soft);border-left:3px solid var(--g);padding:12px 14px;font-size:14px;margin:14px 0;font-weight:500}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:8px 0}
+.ok{background:var(--tl);color:var(--td);padding:12px 14px;font-size:14px;margin:6px 0 4px}
+.picker button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;text-align:start;font-size:16px}
+
+.promo{margin:16px -16px 0;background:var(--soft);padding:18px 16px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.promo img{width:120px;height:120px;object-fit:contain;background:#fff;display:block}
+.promo .k{display:inline-block;font-size:12px;color:#fff;background:var(--g);padding:1px 8px;border-radius:2px;margin-bottom:6px}
+.promo h2{font-size:17px}
+.promo s{color:var(--mute);font-weight:500;font-size:13px}
+.promo .pp{font-size:22px;margin-left:6px}
+.promo .m{font-size:12.5px;color:var(--sub);font-weight:500;margin:2px 0 8px}
+.search{position:relative;margin:16px 0 0}
+.search input{width:100%;font-size:16px;font-weight:500;background:var(--soft);border:0;border-radius:4px;padding:12px 14px 12px 40px}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;color:var(--mute)}
+.tabs{display:flex;margin:12px -16px 16px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:none;font-size:15px;color:var(--mute);min-height:46px;padding:0 14px;position:relative}
+.tabs button.on{color:var(--ink);font-weight:900}
+.tabs button.on::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;background:var(--t)}
+.tabs small{font-size:11px;margin-left:3px;color:var(--mute);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+.card{display:flex;flex-direction:column}
+.ph{aspect-ratio:1;background:#fff;position:relative;border-bottom:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.ph .out{position:absolute;inset:0;display:grid;place-items:center;background:#ffffffb3;font-size:13px;color:var(--sub)}
+.ph .out span{background:#fff;border:1px solid var(--line);padding:3px 12px}
+.cd{font-size:11.5px;color:var(--mute);font-weight:500;letter-spacing:.04em;margin-top:10px}
+.nm{font-size:15px;line-height:1.4;margin:2px 0 4px}
+.pr{font-size:17px;margin-bottom:10px}
+.pr small{font-size:11px;color:var(--mute);font-weight:500;margin-right:4px}
+.addb{margin-top:auto;width:100%;border:1.5px solid var(--t);color:var(--td);border-radius:4px;font-size:14px;font-weight:900;min-height:40px;background:#fff}
+.addb[disabled]{border-color:var(--line);color:var(--mute);cursor:not-allowed}
+.qty{margin-top:auto;display:grid;grid-template-columns:40px 1fr 40px;align-items:center;border:1.5px solid var(--t);border-radius:4px;background:#fff}
+.qty button{min-height:38px;font-size:18px;font-weight:900;color:var(--td)}
+.qty button[disabled]{color:var(--line)}
+.qty b{text-align:center;font-size:15px}
+.qty.sm{width:118px;grid-template-columns:34px 1fr 34px}.qty.sm button{min-height:32px}
+.empty-s{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px 0;font-weight:500}
+
+.ttl{font-size:20px;padding:20px 0 6px}
+.blk{border-top:8px solid var(--soft);margin:0 -16px;padding:14px 16px}
+.blk h3{font-size:15px;margin-bottom:6px}
+.li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.li:last-child{border:0}
+.li img{width:56px;height:56px;object-fit:contain;grid-row:span 2;background:#fff;border:1px solid var(--line)}
+.li .r{text-align:end;justify-self:end}
+.meta{font-size:12.5px;color:var(--mute);font-weight:500}
+.sum div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:15px}
+.sum span:first-child{font-weight:500;color:var(--sub)}
+.sum .off span{color:var(--g)!important}
+.sum .tot{border-top:1px solid var(--line);margin-top:8px;padding-top:14px;align-items:baseline}
+.sum .tot span:first-child{color:var(--ink);font-weight:900}
+.sum .tot .num{font-size:26px}
+.free{font-size:13px;margin-top:10px;color:var(--td)}
+.bar{height:4px;background:var(--line);margin-top:6px}.bar i{display:block;height:100%;background:var(--g)}
+.meth{display:grid;gap:8px}
+.meth label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 10px;align-items:start;border:1.5px solid var(--line);border-radius:6px;padding:12px 14px;cursor:pointer}
+.meth label.on{border-color:var(--t);background:#f6fbfc}
+.meth input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--t)}
+.meth small{grid-column:2;font-size:12.5px;color:var(--mute);font-weight:500}
+.f{display:block;margin:10px 0 14px}
+.f>span{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+.f>span em{color:var(--red);font-style:normal}
+.f input{width:100%;font-size:16px;font-weight:500;padding:12px 14px;border:1px solid #d6d6d6;border-radius:4px;background:#fff}
+.f input:focus{border-color:var(--t);outline:0}
+.empty{text-align:center;color:var(--mute);padding:90px 0 60px;font-weight:500}
+.empty p{margin:0 0 18px}
+.bk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;background:var(--soft);padding:14px;margin:8px 0 4px}
+.bk dt{color:var(--mute);font-size:13px;font-weight:500}.bk dd{margin:0}
+.cp{min-height:28px;padding:0 10px;margin-left:8px;border:1px solid var(--t);border-radius:3px;font-size:12px;color:var(--td)}
+.up{display:grid;place-items:center;gap:6px;min-height:130px;border:1.5px dashed #c9c9c9;border-radius:4px;color:var(--sub);font-size:14px;cursor:pointer;text-align:center;padding:12px;background:#fff;position:relative}
+.up svg{width:28px;color:var(--t)}
+.up img{max-height:220px;max-width:100%;object-fit:contain}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.up.bad{border-color:var(--red)}
+.steps{list-style:none;margin:10px 0 4px;padding:0}
+.steps li{position:relative;padding:0 0 16px 28px;color:var(--mute);font-size:14px;font-weight:500}
+.steps li::before{content:"";position:absolute;left:3px;top:5px;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.steps li::after{content:"";position:absolute;left:9px;top:19px;bottom:1px;width:2px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps li.d{color:var(--ink);font-weight:700}.steps li.d::before{background:var(--t);border-color:var(--t)}.steps li.d::after{background:var(--t)}
+.steps li.n::before{border-color:var(--g)}
+.st{font-size:12px;font-weight:900;padding:2px 8px;border-radius:2px;white-space:nowrap;background:#fbf3dc;color:#8a6a0a}
+.st.t{background:#e3f3f5;color:var(--td)}.st.done{background:var(--soft);color:var(--mute)}
+.ord{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.ordb{display:block;width:100%;text-align:start}
+.ord .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ord .ft{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;gap:8px}
+.th{display:flex;gap:6px;margin:10px 0 6px;align-items:center}.th img{width:44px;height:44px;object-fit:contain;border:1px solid var(--line);background:#fff}.th span{font-size:12px;color:var(--mute)}
+.re{border:1.5px solid var(--t);color:var(--td);border-radius:4px;font-size:13px;font-weight:900;min-height:36px;padding:0 12px;white-space:nowrap;margin-bottom:2px}
+.mh{font-size:13px;color:var(--mute);background:var(--soft);margin:0 -16px;padding:6px 16px;font-weight:700}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);margin:8px 0 6px}.kpi div{padding:12px 10px;border-left:1px solid var(--line)}.kpi div:first-child{border:0}.kpi span{display:block;font-size:12px;color:var(--mute);font-weight:500}.kpi b{font-size:17px}
+.back{color:var(--td);font-size:14px;margin-top:6px}
+.shot{max-width:140px;max-height:180px;border:1px solid var(--line);display:block;margin-top:8px}
+.editbar{position:sticky;top:56px;z-index:4;margin:0 -16px;background:#fbf3dc;color:#7a5c08;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 8px 4px 16px;font-size:14px}
+.editbar button{min-height:36px;padding:0 12px;font-size:13px;text-decoration:underline;color:#7a5c08}
+.acts{display:flex;gap:10px;align-items:center;margin:6px 0 4px;flex-wrap:wrap}.acts .btn{margin:0;min-height:44px;font-size:15px}
+
+.foot{background:var(--soft);margin-top:48px;padding:0 0 calc(var(--pb,0px) + env(safe-area-inset-bottom));text-align:center;font-size:12px;line-height:1.9;color:var(--sub);font-weight:500}
+.foot .in{max-width:560px;margin:0 auto;padding:22px 16px 18px}
+.fband{background:var(--t);line-height:0;padding:14px 0}
+.fband img{display:block;width:56%;max-width:220px;height:auto;margin:0 auto}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding-bottom:env(safe-area-inset-bottom);background:#fff}
+.cbar{background:var(--t);color:#fff}
+.cbar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;font-size:14px}
+.cbar button{background:#fff;color:var(--td);border-radius:4px;padding:0 18px;min-height:40px;font-weight:900;font-size:14px}
+.nav{border-top:1px solid var(--line)}
+.nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);min-height:56px;position:relative}
+.nav button.on{color:var(--t)}
+.nav svg{width:23px;height:23px}
+.nav .bd{position:absolute;top:5px;left:calc(50% + 6px);background:var(--g);color:#fff;font-size:10px;line-height:16px;border-radius:8px;padding:0 5px;font-style:normal;font-weight:900}
+.toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:6px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
+.busy{position:fixed;inset:0;background:#ffffffa0;z-index:40;display:grid;place-items:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><img class="logo" src="assets/logo-white.webp" alt="Mdor SKINCARE"><div class="lang"><button id="lz">中文</button><button id="lv">Tiếng Việt</button></div></div></header>
+<div class="store" id="storebar" hidden><div class="in"><span><b id="sn"></b>　<span id="un"></span></span><span style="display:flex;gap:10px;align-items:center"><button class="sw" id="swb" hidden></button><span class="tier" id="tr"></span></span></div></div>
+<main class="wrap" id="app"><div class="spin"></div></main>
+<footer class="foot" id="foot"><div class="in">
+  <div>© 美迪兒肌膚生技有限公司 Mdor Biotech CO., LTD.</div>
+  <div>統編：83117097｜服務電話：02-2265-8258</div>
+  <div>新北市土城區中華路一段36號9樓</div>
+  <div id="fh"></div>
+</div><div class="fband"><img src="assets/banner-white.webp" alt="Mdor SKINCARE 美迪兒肌膚生技有限公司 Mdor Biotech CO., LTD."></div></footer>
+<div class="dock" id="dock" hidden>
+  <div class="cbar" id="cbar" hidden><div class="in"><span id="cbt"></span><button data-v="cart" id="cbb"></button></div></div>
+  <nav class="nav"><div class="in">
+    <button data-v="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16l-1.2 10.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg><span data-t="shop"></span></button>
+    <button data-v="cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h2l2.2 10.5h11L20.5 7.5H6.2"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg><span data-t="cart"></span><i class="bd" id="bd" hidden></i></button>
+    <button data-v="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg><span data-t="orders"></span></button>
+  </div></nav>
+</div>
+<div id="toastv"></div>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const CFG=window.MDOR_CONFIG||{};
+const T={zh:{hours:"客服時間：週一～週五 9:00–18:00（例假日休息）",login:"加盟經銷訂貨平台",loginSub:"請點選總部私訊給您的專屬連結，以 LINE 帳號登入。綁定後，之後從官方帳號選單「我要訂貨」即可直接進入。",line:"使用 LINE 登入",loading:"載入中…",notBound:"此 LINE 帳號尚未開通訂貨權限，請聯絡總部取得專屬邀請連結。",adminOk:"管理員帳號開通完成",adminOkSub:"之後請用電腦或手機開啟後台網址，以同一個 LINE 帳號登入。",toAdmin:"前往總部後台",bound:"綁定完成，歡迎使用 Mdor 訂貨！",pickStore:"請選擇這次要幫哪家分店訂貨",switch:"切換分店",shop:"商品",cart:"購物車",orders:"訂單",all:"全部",cat_保養品:"保養品","cat_SPA品項":"SPA 品項",out:"暫時缺貨",add:"加入購物車",promo:"本期特惠",until:"活動至 {d}",limit:"每家限購 {n}",left:"剩餘 {n} 組",lim:"已達限購",search:"搜尋品名或貨號",noFound:"找不到符合的商品",orig:"原價",emptyCart:"購物車目前是空的",goShop:"前往選購",items:"訂購明細",unit:"原價 {p} × {q}",punit:"特惠價 {p} × {q}",subO:"商品原價合計",disc:"{t}折扣（{r}折）",promoSub:"特惠商品",ship:"運費",freeShip:"免運",pay:"應付金額",more:"再買 NT${n} 即可免運",gotFree:"已達免運門檻",merged:"與尚未出貨的 {id} 合併出貨，免運",pickFree:"自取免運",submit:"確認送出訂單",saveEdit:"確認修改訂單",cbar:"已選 {n} 件｜原價 {p}",toCart:"前往結帳",method:"出貨方式",m_大榮宅配:"大榮貨運宅配","m_超商純取貨":"超商純取貨（7-11／全家）","m_超商取貨付款":"超商取貨付款（7-11／全家）",m_自取:"到總部自取",md_大榮宅配:"寄到：{a}｜先匯款再出貨",md_超商純取貨:"先匯款再出貨",md_超商取貨付款:"到門市取貨時付款",md_自取:"到總部取貨時現場付款｜免運",cvs:"取貨門市",cvsPh:"例：7-ELEVEN 海山門市（店號 123456）",needCvs:"請填寫取貨門市",needMethod:"請選擇出貨方式",placed:"訂單已送出！",placedPay:"訂單已送出，匯款後請上傳轉帳截圖並回報末五碼。",edited:"訂單已修改，金額已重新計算",ordersT:"歷史訂單",bankT:"匯款資訊",acctName:"戶名",bankL:"銀行",acct:"帳號",amount:"應匯金額",copy:"複製",copied:"已複製",report:"回報匯款",last5:"帳號末五碼",amt:"匯款金額",date:"匯款日期",shot:"轉帳截圖",req:"必填",upT:"點此上傳轉帳截圖",upS:"支援手機截圖或照片",reup:"點選可重新上傳",send:"送出回報",need5:"請輸入帳號末五碼（5 位數字）",needShot:"請上傳轉帳截圖",reported:"已回報匯款：末五碼 {c}｜NT${a}｜{d}",reportedOk:"已回報匯款，總部對帳後會安排出貨",track:"物流單號",noOrders:"目前還沒有訂單",progress:"訂單進度",payBy:"請在下單後 {n} 天內匯款，逾期訂單會自動取消",payLast:"今天是最後一天，請盡快匯款，否則訂單會自動取消",back:"← 歷史訂單",pcs:"共 {n} 件",shipTo:"訂購分店",again:"再訂一次",reAdd:"已將這張訂單的商品加入購物車",reAddSkip:"已加入購物車（缺貨或已結束的特惠品項已略過）",kMon:"本月訂貨",kYear:"{y} 年累計",kCnt:"訂單數",of_all:"全部",of_act:"進行中",of_done:"已完成",editOrder:"修改訂單",cancelOrder:"取消訂單",cancelSure:"確定取消？再按一次",canceledMsg:"此訂單已取消",editing:"正在修改訂單 {id}",discard:"放棄修改",editT:"修改訂單",editTag:"已修改",locked:"訂單已確認，如需調整請聯絡總部：{p}",retry:"重新整理",err:"發生錯誤",net:"網路連線不穩，請稍後再試",cfg:"系統尚未完成設定（缺少 API 網址），請聯絡總部。",
+ st:{"待付款":"待付款","待對帳":"待對帳","待確認":"待確認","待出貨":"待出貨","已出貨":"已出貨","可取貨":"可取貨","已完成":"已完成","已取消":"已取消"},
+ stP:["已下單","已回報匯款","總部已確認收款","已出貨","訂單完成"],stC:["已下單","總部已確認","已出貨","取貨付款完成"],stK:["已下單","總部已確認","可以取貨","取貨付款完成"],tier:{"加盟":"加盟","經銷":"經銷","特約經銷":"特約經銷"}},
+vi:{hours:"Giờ CSKH: Thứ 2 – Thứ 6, 9:00–18:00 (nghỉ cuối tuần, ngày lễ)",login:"Nền tảng đặt hàng nhượng quyền",loginSub:"Vui lòng mở liên kết riêng do tổng công ty gửi và đăng nhập bằng LINE. Lần sau chỉ cần bấm “Đặt hàng” trong menu tài khoản chính thức.",line:"Đăng nhập bằng LINE",loading:"Đang tải…",notBound:"Tài khoản LINE này chưa được kích hoạt, vui lòng liên hệ tổng công ty để nhận liên kết mời.",adminOk:"Đã kích hoạt tài khoản quản trị",adminOkSub:"Hãy mở trang quản trị và đăng nhập bằng cùng tài khoản LINE.",toAdmin:"Đến trang quản trị",bound:"Liên kết thành công, chào mừng bạn!",pickStore:"Vui lòng chọn cửa hàng đặt hàng lần này",switch:"Đổi cửa hàng",shop:"Sản phẩm",cart:"Giỏ hàng",orders:"Đơn hàng",all:"Tất cả",cat_保養品:"Dưỡng da","cat_SPA品項":"Sản phẩm SPA",out:"Tạm hết hàng",add:"Thêm vào giỏ",promo:"Ưu đãi kỳ này",until:"Đến {d}",limit:"Mỗi cửa hàng tối đa {n}",left:"Còn {n} bộ",lim:"Đã đạt giới hạn",search:"Tìm tên hoặc mã sản phẩm",noFound:"Không tìm thấy sản phẩm phù hợp",orig:"Giá gốc",emptyCart:"Giỏ hàng đang trống",goShop:"Chọn sản phẩm",items:"Chi tiết đơn hàng",unit:"Giá gốc {p} × {q}",punit:"Giá ưu đãi {p} × {q}",subO:"Tổng giá gốc",disc:"Chiết khấu {t} (giảm {p}%)",promoSub:"Sản phẩm ưu đãi",ship:"Phí vận chuyển",freeShip:"Miễn phí",pay:"Tổng thanh toán",more:"Mua thêm NT${n} để được miễn phí vận chuyển",gotFree:"Đã đủ điều kiện miễn phí vận chuyển",merged:"Giao chung với đơn chưa giao {id}, miễn phí vận chuyển",pickFree:"Tự nhận hàng, miễn phí",submit:"Xác nhận gửi đơn",saveEdit:"Xác nhận sửa đơn",cbar:"Đã chọn {n}｜Giá gốc {p}",toCart:"Thanh toán",method:"Hình thức giao hàng",m_大榮宅配:"Giao tận nơi (Đại Vinh)","m_超商純取貨":"Nhận tại cửa hàng tiện lợi (7-11 / FamilyMart)","m_超商取貨付款":"Nhận và trả tiền tại cửa hàng tiện lợi",m_自取:"Tự nhận tại tổng công ty",md_大榮宅配:"Giao đến: {a}｜Chuyển khoản trước",md_超商純取貨:"Chuyển khoản trước rồi giao",md_超商取貨付款:"Thanh toán khi nhận hàng",md_自取:"Thanh toán khi nhận tại tổng công ty｜Miễn phí",cvs:"Cửa hàng nhận hàng",cvsPh:"VD: 7-ELEVEN 海山門市（店號 123456）",needCvs:"Vui lòng nhập cửa hàng nhận hàng",needMethod:"Vui lòng chọn hình thức giao hàng",placed:"Đã gửi đơn hàng!",placedPay:"Đã gửi đơn hàng. Sau khi chuyển khoản, vui lòng tải ảnh chụp và báo 5 số cuối.",edited:"Đã sửa đơn hàng, số tiền đã được tính lại",ordersT:"Lịch sử đơn hàng",bankT:"Thông tin chuyển khoản",acctName:"Tên tài khoản",bankL:"Ngân hàng",acct:"Số tài khoản",amount:"Số tiền cần chuyển",copy:"Sao chép",copied:"Đã sao chép",report:"Báo đã chuyển khoản",last5:"5 số cuối tài khoản",amt:"Số tiền đã chuyển",date:"Ngày chuyển",shot:"Ảnh chụp chuyển khoản",req:"bắt buộc",upT:"Bấm để tải ảnh chụp chuyển khoản",upS:"Ảnh chụp màn hình hoặc ảnh từ điện thoại",reup:"Bấm để tải lại",send:"Gửi",need5:"Vui lòng nhập 5 số cuối tài khoản",needShot:"Vui lòng tải ảnh chụp chuyển khoản",reported:"Đã báo chuyển khoản: 5 số cuối {c}｜NT${a}｜{d}",reportedOk:"Đã báo chuyển khoản, tổng công ty sẽ giao hàng sau khi đối soát",track:"Mã vận đơn",noOrders:"Chưa có đơn hàng",progress:"Tiến độ đơn hàng",payBy:"Vui lòng chuyển khoản trong {n} ngày, quá hạn đơn sẽ tự động hủy",payLast:"Hôm nay là ngày cuối, vui lòng chuyển khoản ngay để không bị hủy đơn",back:"← Lịch sử đơn hàng",pcs:"{n} sản phẩm",shipTo:"Cửa hàng đặt",again:"Đặt lại",reAdd:"Đã thêm sản phẩm của đơn này vào giỏ hàng",reAddSkip:"Đã thêm vào giỏ (bỏ qua sản phẩm hết hàng hoặc ưu đãi đã kết thúc)",kMon:"Tháng này",kYear:"Năm {y}",kCnt:"Số đơn",of_all:"Tất cả",of_act:"Đang xử lý",of_done:"Hoàn tất",editOrder:"Sửa đơn hàng",cancelOrder:"Hủy đơn hàng",cancelSure:"Bấm lần nữa để xác nhận hủy",canceledMsg:"Đơn hàng này đã bị hủy",editing:"Đang sửa đơn {id}",discard:"Bỏ sửa",editT:"Sửa đơn hàng",editTag:"Đã sửa",locked:"Đơn đã được xác nhận. Nếu cần điều chỉnh, vui lòng liên hệ tổng công ty: {p}",retry:"Tải lại",err:"Có lỗi xảy ra",net:"Mạng không ổn định, vui lòng thử lại",cfg:"Hệ thống chưa cài đặt xong, vui lòng liên hệ tổng công ty.",
+ st:{"待付款":"Chờ thanh toán","待對帳":"Chờ đối soát","待確認":"Chờ xác nhận","待出貨":"Chờ giao hàng","已出貨":"Đã giao hàng","可取貨":"Có thể nhận hàng","已完成":"Hoàn tất","已取消":"Đã hủy"},
+ stP:["Đã đặt hàng","Đã báo chuyển khoản","Đã xác nhận nhận tiền","Đã giao hàng","Hoàn tất"],stC:["Đã đặt hàng","Tổng công ty đã xác nhận","Đã giao hàng","Đã nhận và thanh toán"],stK:["Đã đặt hàng","Tổng công ty đã xác nhận","Có thể nhận hàng","Đã nhận và thanh toán"],tier:{"加盟":"Nhượng quyền","經銷":"Đại lý","特約經銷":"Đại lý đặc biệt"}}};
+const METHODS=["大榮宅配","超商純取貨","超商取貨付款","自取"];
+const S={lang:"zh",token:null,me:null,store:null,cat:null,orders:[],view:"shop",c:"all",q:"",cart:{},method:"",cvs:"",edit:null,detail:null,of:"all",msg:"",cc:null,shot:null,busy:false};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+S.lang=ls.get("mdor-lang")==="vi"?"vi":"zh";S.token=ls.get("mdor-token");
+const $=id=>document.getElementById(id),app=$("app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const t=(k,v={})=>{let s=T[S.lang][k];if(s==null)s=T.zh[k]??k;for(const x in v)s=s.replaceAll("{"+x+"}",v[x]);return s};
+const nt=n=>"NT$"+Number(n||0).toLocaleString("en-US");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const toast=m=>{$("toastv").innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toastv").innerHTML="",2800)};
+const busy=on=>{S.busy=on;let b=document.querySelector(".busy");if(on&&!b){b=document.createElement("div");b.className="busy";b.innerHTML='<div class="spin"></div>';document.body.appendChild(b)}if(!on&&b)b.remove()};
+
+async function api(action,data={}){
+  if(!CFG.API_URL)throw new Error(t("cfg"));
+  let r;try{r=await fetch(CFG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token:S.token,...data})})}catch(e){throw new Error(t("net"))}
+  let j;try{j=await r.json()}catch(e){throw new Error(t("net"))}
+  if(!j.ok){if(j.code==="AUTH"){S.token=null;ls.set("mdor-token",null);setTimeout(()=>location.reload(),1200)}throw new Error(j.error||t("err"))}
+  return j.data;
+}
+
+/* ---------- pricing (mirrors server; server is final) ---------- */
+const zr=tier=>String(Math.round((S.cat?.rate||.6)*100)).replace(/0$/,""),vp=()=>100-Math.round((S.cat?.rate||.6)*100);
+const prodOf=code=>S.cat.products.find(p=>p.code===code);
+const promoOf=code=>S.cat.promos.find(p=>p.code===code);
+const editOrd=()=>S.edit&&S.orders.find(o=>o.id===S.edit);
+const mineOf=code=>S.orders.reduce((a,o)=>a+(o.status==="已取消"||o.id===S.edit?0:(o.items[code]||0)),0);
+const leftOf=p=>p.left==null?Infinity:p.left+(editOrd()?.items[p.code]||0);
+const fullP=p=>{const q=S.cart[p.code]||0;return (p.limit&&q+mineOf(p.code)>=p.limit)||q>=leftOf(p)};
+function calc(cart,method){
+  const r=S.cat.rate;let A=0,D=0,Sp=0;const lines=[];
+  for(const code in cart){const q=cart[code];if(!q)continue;const pr=promoOf(code),p=prodOf(code);
+    if(pr){const u=pr.disc?Math.round(pr.price*r):pr.price;Sp+=u*q;lines.push({code,name:pr.name,price:pr.price,q,promo:1,amt:u*q,img:pr.img})}
+    else if(p){const u=Math.round(p.price*r);A+=p.price*q;D+=(p.price-u)*q;lines.push({code,name:p.name,price:p.price,q,amt:p.price*q,img:p.img})}}
+  const base=A-D+Sp,R=S.cat.rule;let ship=method==="自取"||base>=R.threshold||!lines.length?0:R.fee,merge="";
+  if(ship){const pd=S.cat.pending.filter(o=>o.id!==S.edit&&o.method!=="自取");if(pd.length&&(pd.some(o=>o.ship===0)||pd.reduce((a,o)=>a+o.base,0)+base>=R.threshold)){ship=0;merge=pd.map(o=>o.id).sort().pop()}}
+  return{lines,A,D,Sp,base,ship,merge,total:base+ship};
+}
+const cartCount=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
+const cartOrig=()=>Object.entries(S.cart).reduce((a,[k,q])=>{const p=promoOf(k)||prodOf(k);return a+(p?p.price*q:0)},0);
+function setQty(code,d){const pr=promoOf(code);let q=(S.cart[code]||0)+d;if(q<0)q=0;
+  if(pr){if(pr.limit)q=Math.min(q,pr.limit-mineOf(code));q=Math.max(0,Math.min(q,leftOf(pr)))}
+  if(q)S.cart[code]=q;else delete S.cart[code];render()}
+const qty=(code,q,max,sm)=>`<div class="qty ${sm?"sm":""}"><button data-q="${esc(code)}" data-d="-1" aria-label="−">−</button><b>${q}</b><button data-q="${esc(code)}" data-d="1" aria-label="+" ${max?"disabled":""}>+</button></div>`;
+const imgSrc=s=>esc(s||"assets/logo-white.webp");
+
+/* ---------- views ---------- */
+const lineBtn=`<button class="btn line" id="loginB"><svg width="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6c1.4-1.6 2-3.1 2-4.8 0-4.4-4.5-8-10-8z"/></svg>${t("line")}</button>`;
+function vMsg(title,sub,extra=""){return `<section class="center"><h1>${esc(title)}</h1>${sub?`<p>${esc(sub)}</p>`:""}${extra}</section>`}
+function vPicker(){return `<h2 class="ttl">${t("pickStore")}</h2><div class="picker">${S.me.stores.map(s=>`<button data-store="${esc(s.id)}"><span><b>${esc(s.name)}</b></span><span class="tier">${esc(T[S.lang].tier[s.tier]||s.tier)}</span></button>`).join("")}</div>`}
+function pCard(p){const q=S.cart[p.code]||0;
+  return `<article class="card"><div class="ph"><img src="${imgSrc(p.img)}" alt="${esc(p.name)}" loading="lazy">${p.out?`<div class="out"><span>${t("out")}</span></div>`:""}</div>
+  <div class="cd">${esc(p.code)}</div><div class="nm">${esc(p.name)}</div><div class="pr num"><small>${t("orig")}</small>${nt(p.price)}</div>
+  ${p.out?`<button class="addb" disabled>${t("out")}</button>`:q?qty(p.code,q):`<button class="addb" data-q="${esc(p.code)}" data-d="1">${t("add")}</button>`}</article>`}
+function vShop(){
+  const kw=S.q.trim().toLowerCase(),cats=[...new Set(S.cat.products.map(p=>p.cat))];
+  const list=S.cat.products.filter(p=>(S.c==="all"||p.cat===S.c)&&(!kw||p.name.toLowerCase().includes(kw)||p.code.toLowerCase().includes(kw)));
+  return S.cat.promos.map(p=>{const q=S.cart[p.code]||0,f=fullP(p);
+    return `<section class="promo"><img src="${imgSrc(p.img)}" alt="${esc(p.name)}"><div><span class="k">${t("promo")}</span><h2>${esc(p.name)}</h2>
+    <div><s>${nt(p.orig)}</s><span class="pp num">${nt(p.price)}</span></div>
+    <div class="m">${t("until",{d:p.end.slice(5).replace("-","/")})}${p.limit?"｜"+t("limit",{n:p.limit}):""}${p.left!=null?"｜"+t("left",{n:p.left}):""}</div>
+    ${q?qty(p.code,q,f,1):f?`<span class="meta">${t("lim")}</span>`:`<button class="addb" style="width:auto;padding:0 18px" data-q="${esc(p.code)}" data-d="1">${t("add")}</button>`}</div></section>`}).join("")
+  +`<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="sq" type="search" placeholder="${t("search")}" value="${esc(S.q)}"></div>
+  <div class="tabs">${["all",...cats].map(c=>`<button data-cat="${esc(c)}" class="${S.c===c?"on":""}">${esc(c==="all"?t("all"):t("cat_"+c))}<small>${S.cat.products.filter(p=>c==="all"||p.cat===c).length}</small></button>`).join("")}</div>
+  <div class="grid">${list.length?list.map(pCard).join(""):`<div class="empty-s">${t("noFound")}</div>`}</div>`;
+}
+function summary(c,withFree,method){
+  return `<div class="sum">${c.A?`<div><span>${t("subO")}</span><span class="num">${nt(c.A)}</span></div>
+  <div class="off"><span>${t("disc",{t:T[S.lang].tier[S.store.tier]||S.store.tier,r:zr(),p:vp()})}</span><span class="num">−${nt(c.D)}</span></div>`:""}
+  ${c.Sp?`<div><span>${t("promoSub")}</span><span class="num">${nt(c.Sp)}</span></div>`:""}
+  <div><span>${t("ship")}</span><span class="num">${c.ship?nt(c.ship):t("freeShip")}</span></div>
+  <div class="tot"><span>${t("pay")}</span><span class="num">${nt(c.total)}</span></div></div>
+  ${!withFree?"":method==="自取"?`<div class="free">✓ ${t("pickFree")}</div>`:c.merge?`<div class="free">✓ ${t("merged",{id:c.merge})}</div>`:c.base<S.cat.rule.threshold?`<div class="free">${t("more",{n:(S.cat.rule.threshold-c.base).toLocaleString("en-US")})}<div class="bar"><i style="width:${Math.min(100,c.base/S.cat.rule.threshold*100)}%"></i></div></div>`:`<div class="free">✓ ${t("gotFree")}</div>`}`;
+}
+const lineRow=(l,edit)=>`<div class="li"><img src="${imgSrc(l.img)}" alt=""><span class="nm" style="margin:0">${esc(l.name)}</span><span class="r num">${nt(l.promo?l.price*l.q:l.price*l.q)}</span>
+  <span class="meta">${esc(l.code)}　${t(l.promo?"punit":"unit",{p:nt(l.price),q:l.q})}</span>${edit?`<span class="r">${qty(l.code,l.q,promoOf(l.code)&&fullP(promoOf(l.code)),1)}</span>`:"<span></span>"}</div>`;
+function vCart(){
+  const eb=S.edit?`<div class="editbar"><span>${t("editing",{id:S.edit})}</span><button data-discard="1">${t("discard")}</button></div>`:"";
+  if(!cartCount())return eb+`<div class="empty"><p>${t("emptyCart")}</p><button class="btn o" data-v="shop">${t("goShop")}</button></div>`;
+  const m=S.method,c=calc(S.cart,m);
+  return eb+`<h2 class="ttl">${t(S.edit?"editT":"cart")}</h2>${S.msg?`<div class="ok">${esc(S.msg)}</div>`:""}
+  <section class="blk" style="border:0"><h3>${t("items")}</h3>${c.lines.map(l=>lineRow(l,1)).join("")}</section>
+  <section class="blk"><h3>${t("method")}</h3><div class="meth">${METHODS.map(k=>`<label class="${m===k?"on":""}"><input type="radio" name="meth" value="${k}" ${m===k?"checked":""}><span>${t("m_"+k)}</span><small>${esc(t("md_"+k,{a:S.store.addr||"—"}))}</small></label>`).join("")}</div>
+  ${m==="超商純取貨"||m==="超商取貨付款"?`<label class="f"><span>${t("cvs")} <em>＊${t("req")}</em></span><input id="cvs" value="${esc(S.cvs)}" placeholder="${esc(t("cvsPh"))}"></label>`:""}</section>
+  <section class="blk">${summary(c,1,m)}<div class="err" id="cerr"></div><button class="btn p" id="sub" style="margin-top:8px">${t(S.edit?"saveEdit":"submit")}　${nt(c.total)}</button></section>`;
+}
+const pcs=o=>Object.values(o.items).reduce((a,b)=>a+b,0);
+const stC=o=>o.status==="已取消"||o.status==="已完成"?"done":o.status==="待付款"?"":"t";
+const stL=o=>T[S.lang].st[o.status]||o.status;
+const ym=d=>d.slice(0,7);
+const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
+function steps(o){let arr,i;
+  if(prepay(o.method)){arr=T[S.lang].stP;i={"待付款":0,"待對帳":1,"待出貨":2,"已出貨":3,"已完成":4}[o.status]}
+  else{arr=o.method==="自取"?T[S.lang].stK:T[S.lang].stC;i={"待確認":0,"待出貨":1,"已出貨":2,"可取貨":2,"已完成":3}[o.status]}
+  return `<ol class="steps">${arr.map((s,j)=>`<li class="${j<=i?"d":j===i+1?"n":""}">${s}</li>`).join("")}</ol>`}
+function vOrders(){
+  const now=today(),yr=now.slice(0,4),act=o=>!["已完成","已取消"].includes(o.status),ok=S.orders.filter(o=>o.status!=="已取消");
+  const mon=ok.filter(o=>ym(o.created)===ym(now)).reduce((a,o)=>a+o.total,0),year=ok.filter(o=>o.created.startsWith(yr)).reduce((a,o)=>a+o.total,0);
+  const list=S.orders.filter(o=>S.of==="all"||(S.of==="act"?act(o):!act(o)));
+  let last="",html="";
+  for(const o of list){const m=ym(o.created);if(m!==last){last=m;html+=`<div class="mh">${S.lang==="zh"?m.replace("-"," 年 ")+" 月":"Tháng "+(+m.slice(5))+"/"+m.slice(0,4)}</div>`}
+    html+=`<div class="ord"><button class="ordb" data-o="${esc(o.id)}"><div class="h"><b class="num">${esc(o.id)}</b><span class="st ${stC(o)}">${stL(o)}</span></div>
+    <div class="th">${o.lines.slice(0,4).map(l=>`<img src="${imgSrc(l.img)}" alt="">`).join("")}${o.lines.length>4?`<span>+${o.lines.length-4}</span>`:""}</div>
+    <div class="ft"><span class="meta">${esc(o.created.slice(0,10).replaceAll("-","/"))}｜${t("pcs",{n:pcs(o)})}</span><span class="num">${nt(o.total)}</span></div></button>
+    <button class="re" data-re="${esc(o.id)}">${t("again")}</button></div>`}
+  return `<h2 class="ttl">${t("ordersT")}</h2>
+  <div class="kpi"><div><span>${t("kMon")}</span><b class="num">${nt(mon)}</b></div><div><span>${t("kYear",{y:yr})}</span><b class="num">${nt(year)}</b></div><div><span>${t("kCnt")}</span><b class="num">${ok.length}</b></div></div>
+  <div class="tabs" style="margin-bottom:0">${["all","act","done"].map(f=>`<button data-of="${f}" class="${S.of===f?"on":""}">${t("of_"+f)}<small>${S.orders.filter(o=>f==="all"||(f==="act"?act(o):!act(o))).length}</small></button>`).join("")}</div>
+  ${list.length?html:`<div class="empty">${t("noOrders")}</div>`}`;
+}
+function vDetail(){
+  const o=S.orders.find(x=>x.id===S.detail);if(!o)return vOrders();
+  const R=S.cat.rule,cancel=o.status==="已取消",editable=["待付款","待確認"].includes(o.status);
+  const days=Math.floor((Date.now()-o.ts)/864e5),pre=prepay(o.method);
+  const b=S.cat.bank;
+  return `<button class="back" data-v="orders">${t("back")}</button>
+  ${S.msg?`<div class="ok">${esc(S.msg)}</div>`:""}
+  <section class="blk" style="border:0"><div style="display:flex;justify-content:space-between;align-items:center"><b class="num" style="font-size:17px">${esc(o.id)}</b><span class="st ${stC(o)}">${stL(o)}</span></div>
+  <div class="meta">${esc(o.created.replaceAll("-","/"))}｜${t("shipTo")} ${esc(o.storeName)}${o.edited?"｜"+t("editTag"):""}</div>
+  <div class="meta">${esc(t("m_"+o.method))}${o.cvs?"｜"+esc(o.cvs):""}</div>
+  ${cancel?`<div class="notice">${t("canceledMsg")}</div>`:steps(o)}
+  ${o.track?`<div class="bk" style="display:block">${t("track")}　<b>${esc(o.track)}</b></div>`:""}
+  ${editable?`<div class="acts"><button class="btn o" data-edit="${esc(o.id)}">${t("editOrder")}</button><button class="btn r ${S.cc===o.id?"sure":""}" data-cancel="${esc(o.id)}">${t(S.cc===o.id?"cancelSure":"cancelOrder")}</button></div>`:""}
+  ${!cancel&&!editable&&o.status!=="已完成"?`<div class="notice">${t("locked",{p:CFG.SERVICE_PHONE||""})}</div>`:""}</section>
+  ${o.status==="待付款"&&pre?`<section class="blk"><h3>${t("bankT")}</h3><div class="${days>=R.days-1?"notice":"meta"}" style="${days>=R.days-1?"color:var(--red)":""}">${days>=R.days-1?t("payLast"):t("payBy",{n:R.days})}</div>
+  <dl class="bk"><dt>${t("acctName")}</dt><dd>${esc(b.name)}</dd><dt>${t("bankL")}</dt><dd>${esc(b.bank)}</dd><dt>${t("acct")}</dt><dd><b class="num" style="font-size:17px">${esc(b.acct)}</b><button class="cp" data-cp="${esc(b.acct)}">${t("copy")}</button></dd><dt>${t("amount")}</dt><dd><b class="num" style="font-size:17px">${nt(o.total)}</b><button class="cp" data-cp="${o.total}">${t("copy")}</button></dd></dl></section>
+  <section class="blk"><h3>${t("report")}</h3><form id="rf" novalidate style="padding-top:4px">
+  <div class="f"><span>${t("shot")} <em>＊${t("req")}</em></span><label class="up" id="upl"><input id="shf" type="file" accept="image/*">${S.shot?`<img src="${S.shot}" alt=""><span class="meta">${t("reup")}</span>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><b>${t("upT")}</b><span class="meta">${t("upS")}</span>`}</label></div>
+  <label class="f"><span>${t("last5")} <em>＊${t("req")}</em></span><input id="l5" inputmode="numeric" maxlength="5"></label>
+  <label class="f"><span>${t("amt")}</span><input id="am" inputmode="numeric" value="${o.total}"></label>
+  <label class="f"><span>${t("date")}</span><input id="dt" type="date" value="${today()}"></label>
+  <div class="err" id="rer"></div><button class="btn p">${t("send")}</button></form></section>`
+  :o.last5?`<section class="blk"><h3>${t("report")}</h3><div class="meta">${t("reported",{c:esc(o.last5),a:Number(o.payAmt||0).toLocaleString("en-US"),d:esc(String(o.payDate).replaceAll("-","/"))})}</div></section>`:""}
+  <section class="blk"><h3>${t("items")}</h3>${o.lines.map(l=>lineRow(l,0)).join("")}
+  <div class="sum">${o.A?`<div><span>${t("subO")}</span><span class="num">${nt(o.A)}</span></div><div class="off"><span>${t("disc",{t:T[S.lang].tier[o.tier]||o.tier,r:String(Math.round((1-o.D/o.A)*100)).replace(/0$/,""),p:Math.round(o.D/o.A*100)})}</span><span class="num">−${nt(o.D)}</span></div>`:""}${o.Sp?`<div><span>${t("promoSub")}</span><span class="num">${nt(o.Sp)}</span></div>`:""}<div><span>${t("ship")}</span><span class="num">${o.ship?nt(o.ship):t("freeShip")}</span></div>${o.merge?`<div style="padding-top:0"><span class="meta">${t("merged",{id:esc(o.merge)})}</span></div>`:""}<div class="tot"><span>${t("pay")}</span><span class="num">${nt(o.total)}</span></div></div></section>
+  <button class="btn o" style="margin:20px auto 0" data-re="${esc(o.id)}">${t("again")}</button>`;
+}
+
+/* ---------- render ---------- */
+let mode="loading",modeArgs=[];
+function render(){
+  document.documentElement.lang=S.lang==="zh"?"zh-Hant":"vi";
+  $("fh").textContent=t("hours");$("lz").className=S.lang==="zh"?"on":"";$("lv").className=S.lang==="vi"?"on":"";
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  const inApp=mode==="app"&&S.cat;
+  $("dock").hidden=!inApp;$("storebar").hidden=!(mode==="app"||mode==="picker")||!S.me;
+  if(S.me){$("un").textContent=S.me.name;$("sn").textContent=S.store?S.store.name:"";$("tr").textContent=S.store?(T[S.lang].tier[S.store.tier]||S.store.tier):"";$("swb").hidden=!(S.me.stores.length>1&&mode==="app");$("swb").textContent=t("switch")}
+  if(mode==="loading"){app.innerHTML=`<div class="center"><div class="spin"></div><p>${t("loading")}</p></div>`;return}
+  if(mode==="login"){app.innerHTML=vMsg(t("login"),t("loginSub"),lineBtn+(modeArgs[0]?`<div class="notice">${esc(modeArgs[0])}</div>`:""));return}
+  if(mode==="msg"){app.innerHTML=vMsg(modeArgs[0],modeArgs[1],modeArgs[2]||"");return}
+  if(mode==="picker"){app.innerHTML=vPicker();return}
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view||(S.view==="detail"&&b.dataset.v==="orders")));
+  const n=cartCount();$("bd").hidden=!n;$("bd").textContent=n;
+  const showBar=n&&S.view==="shop";$("cbar").hidden=!showBar;
+  if(showBar){$("cbt").textContent=t("cbar",{n,p:nt(cartOrig())});$("cbb").textContent=t("toCart")+" →"}
+  $("foot").style.setProperty("--pb",showBar?"116px":"58px");
+  const focus=document.activeElement&&document.activeElement.id;
+  app.innerHTML=S.view==="cart"?vCart():S.view==="orders"?vOrders():S.view==="detail"?vDetail():vShop();
+  if(focus==="sq"){const i=$("sq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+}
+const setMode=(m,...a)=>{mode=m;modeArgs=a;render()};
+
+/* ---------- boot ---------- */
+async function loadStore(id){
+  S.store=S.me.stores.find(s=>s.id===id)||S.me.stores[0];ls.set("mdor-store",S.store.id);
+  setMode("loading");
+  const [cat,orders]=await Promise.all([api("catalog",{storeId:S.store.id}),api("myOrders",{storeId:S.store.id})]);
+  S.cat=cat;S.store=Object.assign({},S.store,cat.store);S.orders=orders;S.cvs=S.store.cvs||"";
+  const saved=ls.get("mdor-cart-"+S.store.id);S.cart={};S.edit=null;S.method="";
+  try{const c=JSON.parse(saved||"{}");for(const k in c)if((prodOf(k)&&!prodOf(k).out)||promoOf(k))S.cart[k]=c[k]}catch(e){}
+  setMode("app");
+}
+const saveCart=()=>{if(S.store&&!S.edit)ls.set("mdor-cart-"+S.store.id,JSON.stringify(S.cart))};
+async function refresh(){const [cat,orders]=await Promise.all([api("catalog",{storeId:S.store.id}),api("myOrders",{storeId:S.store.id})]);S.cat=cat;S.orders=orders}
+
+async function boot(){
+  render();
+  if(!CFG.API_URL){setMode("msg",t("err"),t("cfg"));return}
+  const qs=new URLSearchParams(location.search);
+  const invite=qs.get("invite"),adminInvite=qs.get("admin");
+  try{
+    if(!window.liff)throw new Error(t("net"));
+    await liff.init({liffId:CFG.LIFF_ID});
+    if(invite||adminInvite||!S.token){
+      if(!liff.isLoggedIn()){setMode("login");return}
+      const r=await api("login",{idToken:liff.getIDToken(),invite,adminInvite});
+      S.token=r.token;ls.set("mdor-token",r.token);
+      if(invite||adminInvite)history.replaceState(null,"",location.pathname);
+      if(r.bound==="admin"){setMode("msg",t("adminOk"),t("adminOkSub"),`<a class="btn p" href="admin.html" style="text-decoration:none">${t("toAdmin")}</a>`);return}
+      if(!r.isMember){setMode("msg",t("login"),t("notBound"),r.isAdmin?`<a class="btn o" href="admin.html" style="text-decoration:none">${t("toAdmin")}</a>`:"");return}
+      if(r.bound==="store")toast(t("bound"));
+    }
+    S.me=await api("me");
+    if(!S.me.stores.length){setMode("msg",t("login"),t("notBound"));return}
+    const last=ls.get("mdor-store");
+    if(S.me.stores.length>1&&!S.me.stores.find(s=>s.id===last)){setMode("picker");return}
+    await loadStore(last);
+  }catch(e){
+    if(/驗證失敗|LINE/.test(e.message)&&window.liff&&liff.isLoggedIn()){try{liff.logout()}catch(_){};setMode("login",e.message);return}
+    setMode("msg",t("err"),e.message,`<button class="btn o" id="retry">${t("retry")}</button>`);
+  }
+}
+
+/* ---------- events ---------- */
+const setLang=l=>{S.lang=l;ls.set("mdor-lang",l);render()};
+$("lz").onclick=()=>setLang("zh");$("lv").onclick=()=>setLang("vi");
+$("swb").onclick=()=>setMode("picker");
+document.addEventListener("input",e=>{if(e.target.id==="sq"&&!e.isComposing){S.q=e.target.value;render()}if(e.target.id==="cvs")S.cvs=e.target.value});
+document.addEventListener("compositionend",e=>{if(e.target.id==="sq"){S.q=e.target.value;render()}});
+document.addEventListener("change",async e=>{
+  if(e.target.name==="meth"){S.method=e.target.value;render()}
+  if(e.target.id==="shf"){const f=e.target.files&&e.target.files[0];if(!f)return;try{S.shot=await compress(f);render()}catch(_){toast(t("err"))}}
+});
+function compress(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const m=1400,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=url})}
+document.addEventListener("submit",async e=>{e.preventDefault();
+  if(e.target.id!=="rf"||S.busy)return;
+  const c=$("l5").value.trim();
+  if(!S.shot){$("rer").textContent=t("needShot");$("upl").classList.add("bad");return}
+  if(!/^\d{5}$/.test(c)){$("rer").textContent=t("need5");return}
+  busy(true);
+  try{await api("reportPayment",{orderId:S.detail,last5:c,amount:$("am").value.replace(/\D/g,""),date:$("dt").value,image:S.shot});S.shot=null;await refresh();S.msg=t("reportedOk");render();window.scrollTo(0,0)}
+  catch(err){$("rer").textContent=err.message}finally{busy(false)}
+});
+document.addEventListener("click",async e=>{const el=e.target.closest("button");if(!el||el.disabled||S.busy)return;const D=el.dataset;
+  if(el.id==="loginB"){liff.login({redirectUri:location.href});return}
+  if(el.id==="retry"){location.reload();return}
+  if(D.store){try{await loadStore(D.store)}catch(err){setMode("msg",t("err"),err.message)}return}
+  if(D.cp){const v=D.cp,done=()=>{el.textContent=t("copied");setTimeout(()=>{el.textContent=t("copy")},1500)};try{navigator.clipboard.writeText(v).then(done,done)}catch(_){done()}return}
+  if(D.q){setQty(D.q,+D.d);saveCart();return}
+  if(D.cat){S.c=D.cat;render();return}
+  if(D.of){S.of=D.of;render();return}
+  if(D.o){S.cc=null;S.detail=D.o;S.view="detail";S.msg="";S.shot=null;render();window.scrollTo(0,0);return}
+  if(D.re){const o=S.orders.find(x=>x.id===D.re);let skip=0;
+    for(const k in o.items){const pr=promoOf(k),p=prodOf(k);if((!pr&&!p)||(p&&p.out)){skip++;continue}let q=(S.cart[k]||0)+o.items[k];if(pr){if(pr.limit)q=Math.min(q,pr.limit-mineOf(k));q=Math.min(q,leftOf(pr))}if(q>0)S.cart[k]=q;else skip++}
+    saveCart();S.view="cart";S.msg=t(skip?"reAddSkip":"reAdd");render();window.scrollTo(0,0);return}
+  if(D.edit){const o=S.orders.find(x=>x.id===D.edit);S.edit=o.id;S.cart={...o.items};S.method=o.method;S.cvs=o.cvs||S.cvs;S.cc=null;S.view="cart";S.msg="";render();window.scrollTo(0,0);return}
+  if(D.discard){S.detail=S.edit;S.edit=null;try{S.cart=JSON.parse(ls.get("mdor-cart-"+S.store.id)||"{}")}catch(_){S.cart={}}S.view="detail";S.msg="";render();return}
+  if(D.cancel){if(S.cc!==D.cancel){S.cc=D.cancel;render();return}busy(true);
+    try{await api("cancelOrder",{orderId:D.cancel});S.cc=null;await refresh();S.msg="";render()}catch(err){toast(err.message)}finally{busy(false)}return}
+  if(el.id==="sub"){
+    if(!S.method){$("cerr").textContent=t("needMethod");return}
+    if((S.method==="超商純取貨"||S.method==="超商取貨付款")&&!S.cvs.trim()){$("cerr").textContent=t("needCvs");$("cvs").focus();return}
+    busy(true);
+    try{const editing=S.edit,r=await api("placeOrder",{storeId:S.store.id,items:S.cart,method:S.method,cvs:S.cvs.trim(),editId:editing||undefined});
+      if(!editing){ls.set("mdor-cart-"+S.store.id,null)}else{try{S.cart=JSON.parse(ls.get("mdor-cart-"+S.store.id)||"{}")}catch(_){}}
+      if(!editing)S.cart={};S.edit=null;if(S.method==="超商純取貨"||S.method==="超商取貨付款")S.store.cvs=S.cvs.trim();
+      await refresh();S.detail=r.id;S.view="detail";S.msg=editing?t("edited"):(prepay(S.method)?t("placedPay"):t("placed"));S.shot=null;render();window.scrollTo(0,0)}
+    catch(err){$("cerr").textContent=err.message;try{await refresh()}catch(_){}}finally{busy(false)}return}
+  if(D.v){S.view=D.v;S.msg="";S.cc=null;render();window.scrollTo(0,0)}
+});
+boot();
+}
+</script>
+</body>
+</html>

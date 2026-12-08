@@ -1,0 +1,666 @@
+/**
+ * Mdor 加盟訂貨系統 — Google Apps Script 後端
+ * 放在 mdor.mkt@gmail.com 的 Google 試算表「Mdor 訂貨系統資料庫」裡執行。
+ *
+ * 第一次使用：
+ *   1. 在選單「擴充功能 > Apps Script」貼上這整份程式，儲存
+ *   2. 上方函式選單選 setup，按「執行」，依畫面授權
+ *   3. 「專案設定 > 指令碼屬性」新增 OA_CHANNEL_SECRET（官方帳號 Messaging API 的 Channel secret）
+ *   4. 「部署 > 新增部署作業 > 網頁應用程式」：執行身分＝我，存取權＝所有人
+ *
+ * 試算表的「欄位名稱」不要改；可以調整欄位順序，也可以直接在表上修改內容。
+ */
+
+const CONF = {
+  LOGIN_CHANNEL_ID: '2013059452',          // LINE Login 頻道（MDOR美迪兒-夥伴訂貨系統）
+  OA_CHANNEL_ID: '2007322780',             // 官方帳號 Messaging API 頻道（MDOR 美迪兒）
+  LIFF_URL: 'https://liff.line.me/2013059452-sBNBHDTw',
+  TZ: 'Asia/Taipei',
+  SESSION_DAYS: 60,
+  INVITE_DAYS: 7
+};
+
+const SCHEMA = {
+  Settings: [['key', '項目'], ['value', '值'], ['note', '說明']],
+  Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用']],
+  Members: [['id', '人員ID'], ['name', '姓名'], ['phone', '手機'], ['stores', '分店ID'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
+  Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
+  Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架']],
+  Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間']],
+  Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
+  Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
+};
+
+const RATE = { '加盟': 0.6, '經銷': 0.7, '特約經銷': 0.65 };
+const M = { HOME: '大榮宅配', CVS: '超商純取貨', COD: '超商取貨付款', PICK: '自取' };
+const S = { PAY: '待付款', VERIFY: '待對帳', CONFIRM: '待確認', SHIP: '待出貨', SHIPPED: '已出貨', READY: '可取貨', DONE: '已完成', CANCEL: '已取消' };
+const PREPAY = m => m === M.HOME || m === M.CVS;
+const NOT_SHIPPED = [S.PAY, S.VERIFY, S.CONFIRM, S.SHIP];
+
+/* ================= 基礎工具 ================= */
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function now_() { return Utilities.formatDate(new Date(), CONF.TZ, 'yyyy-MM-dd HH:mm'); }
+function today_() { return Utilities.formatDate(new Date(), CONF.TZ, 'yyyy-MM-dd'); }
+function dayAdd_(n) { return Utilities.formatDate(new Date(Date.now() + n * 864e5), CONF.TZ, 'yyyy-MM-dd'); }
+function yes_(v) { return v === true || v === '是' || v === 'TRUE' || v === 'Y' || v === 'y' || v === 1 || v === '1'; }
+function num_(v) { const n = Number(String(v).replace(/[^\d.-]/g, '')); return isFinite(n) ? n : 0; }
+function str_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, CONF.TZ, (v.getHours() || v.getMinutes()) ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd');
+  return v === null || v === undefined ? '' : String(v).trim();
+}
+function rid_(n) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < n; i++) s += c[Math.floor(Math.random() * c.length)]; return s; }
+function fail_(msg) { throw new Error('USER:' + msg); }
+
+function table_(name) {
+  const sh = ss_().getSheetByName(name);
+  if (!sh) throw new Error('找不到工作表 ' + name + '，請先執行 setup');
+  const vals = sh.getDataRange().getValues();
+  const head = vals[0].map(h => str_(h));
+  const map = SCHEMA[name];
+  const idx = map.map(([, h]) => head.indexOf(h));
+  const rows = vals.slice(1).map((r, i) => {
+    const o = { _row: i + 2 };
+    map.forEach(([k], j) => { o[k] = idx[j] >= 0 ? str_(r[idx[j]]) : ''; });
+    return o;
+  }).filter(o => map.some(([k]) => o[k] !== ''));
+  return { sh, head, map, rows };
+}
+function insert_(name, obj) {
+  const t = table_(name);
+  const row = t.head.map(h => { const m = t.map.find(x => x[1] === h); return m && obj[m[0]] !== undefined ? String(obj[m[0]]) : ''; });
+  t.sh.appendRow(row);
+}
+function patch_(name, rowNo, patch) {
+  const t = table_(name);
+  Object.keys(patch).forEach(k => {
+    const m = t.map.find(x => x[0] === k); if (!m) return;
+    const c = t.head.indexOf(m[1]); if (c < 0) return;
+    t.sh.getRange(rowNo, c + 1).setValue(String(patch[k]));
+  });
+}
+function setting_(key) { const r = table_('Settings').rows.find(x => x.key === key); return r ? r.value : ''; }
+function log_(orderId, who, what) { insert_('Logs', { time: now_(), orderId, who, what }); }
+
+/* ================= 初始化 ================= */
+function setup() {
+  const ss = ss_();
+  ss.setSpreadsheetTimeZone(CONF.TZ);
+  Object.keys(SCHEMA).forEach(name => {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      const head = SCHEMA[name].map(x => x[1]);
+      sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#d9f0f2');
+      sh.setFrozenRows(1);
+    }
+    sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).setNumberFormat('@');
+  });
+  const first = ss.getSheetByName('Sheet1') || ss.getSheetByName('工作表1');
+  if (first && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
+
+  const sets = table_('Settings').rows;
+  const ensure = (k, v, n) => { if (!sets.find(r => r.key === k)) insert_('Settings', { key: k, value: v, note: n }); };
+  ensure('免運門檻', '2000', '實付金額（打折後）達到此金額免運');
+  ensure('運費', '100', '未達免運門檻的運費');
+  ensure('未匯款自動取消天數', '3', '需匯款的訂單，下單後超過幾天未回報匯款就自動取消');
+  ensure('匯款戶名', '美迪兒肌膚生技有限公司', '');
+  ensure('匯款銀行', '台北富邦銀行 012（土城分行）', '');
+  ensure('匯款帳號', '82120000006631', '');
+  ensure('通知Email', 'mdor.mkt@gmail.com', '有新訂單、回報匯款、店家修改或取消時寄信通知；多個用逗號分隔');
+  ensure('網站網址', 'https://mdormkt.github.io/mdor-order/', '');
+  const root = DriveApp.getFileById(ss.getId()).getParents().hasNext() ? DriveApp.getFileById(ss.getId()).getParents().next() : DriveApp.getRootFolder();
+  if (!setting_('截圖資料夾ID')) insert_('Settings', { key: '截圖資料夾ID', value: root.createFolder('訂貨系統－轉帳截圖').getId(), note: '自動建立，請勿刪除' });
+  if (!setting_('產品照資料夾ID')) insert_('Settings', { key: '產品照資料夾ID', value: root.createFolder('訂貨系統－產品照').getId(), note: '自動建立，請勿刪除' });
+
+  if (!table_('Products').rows.length) {
+    const P = [['保養品', 'MASK25', '極光保濕修護面膜', 680, '盒'], ['保養品', 'HCC100', '光潤潔面霜', 1080, '條'], ['保養品', 'DEEP150', '溫和極淨卸妝液', 1380, '瓶'], ['保養品', 'BHA15', '水楊酸精華', 1480, '瓶'], ['保養品', 'AHA15', '杏仁酸調理精華', 1480, '瓶'], ['保養品', 'UVB30', '高防護輕透隔離霜', 1680, '條'], ['保養品', 'RET10', 'A醇源液', 1680, '瓶'], ['保養品', 'OIL30', '胜肽逆時精華油', 2380, '瓶'], ['保養品', 'ME60', 'HA.極光精華水', 2480, '瓶'], ['保養品', 'B3-50', '活顏保濕霜', 2580, '罐'], ['保養品', 'VTC30', '亮白精華液', 2600, '瓶'], ['保養品', 'ERE50', '泌妍煥活精華', 2980, '瓶'], ['保養品', 'ERE35', '玫瑰泌妍賦活霜', 2980, '罐'], ['SPA品項', 'MASK VC5', '左旋C亮顏面膜', 1080, '盒'], ['SPA品項', 'SP300', '咖啡因豐盈健髮洗髮精', 1080, '瓶'], ['SPA品項', 'HT500', '化妝水', 1080, '瓶'], ['SPA品項', 'PRO500', '海藻保濕軟膜粉', 1680, '罐'], ['SPA品項', 'SMASK 500', '舒靜柔敏凍膜', 1700, '罐'], ['SPA品項', 'EO500', '嫩白纖體按摩精華油', 2600, '瓶'], ['SPA品項', 'MAS500', '舒敏按摩滋養霜', 2600, '瓶'], ['SPA品項', 'MPEEL', 'M-PEEL 皮秒嫩膚源液', 3400, '瓶']];
+    P.forEach((p, i) => insert_('Products', { cat: p[0], code: p[1], name: p[2], price: p[3], unit: p[4], out: '否', img: 'img/' + p[1].replace(' ', '-') + '.webp', sort: i + 1, on: '是' }));
+  }
+
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'autoCancel').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('autoCancel').timeBased().everyHours(1).create();
+
+  let admin = table_('Admins').rows.find(a => a.name === 'Carol');
+  const code = rid_(8);
+  if (!admin) insert_('Admins', { id: 'A' + rid_(6), name: 'Carol', invite: code, inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是' });
+  else if (!admin.lineId) patch_('Admins', admin._row, { invite: code, inviteExp: dayAdd_(CONF.INVITE_DAYS) });
+  const link = CONF.LIFF_URL + '?admin=' + code;
+  Logger.log('設定完成。Carol 的管理員開通連結（7 天內有效）：' + link);
+  try { SpreadsheetApp.getUi().alert('設定完成！\n\nCarol 的管理員開通連結（請用手機 LINE 打開）：\n' + link); } catch (e) { }
+  return link;
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('訂貨系統')
+    .addItem('重新產生 Carol 的管理員開通連結', 'setup')
+    .addItem('測試寄送通知 Email', 'testEmail')
+    .addItem('測試 LINE 推播設定', 'testLine')
+    .addToUi();
+}
+function testEmail() { notifyMail_('測試通知', '<p>這是一封測試信，代表 Email 通知設定正常。</p>'); SpreadsheetApp.getUi().alert('已寄出測試信到：' + setting_('通知Email')); }
+function testLine() {
+  const tok = oaToken_();
+  SpreadsheetApp.getUi().alert(tok ? 'LINE 推播設定正常（已取得發訊權限）。' : '無法取得 LINE 發訊權限，請確認指令碼屬性 OA_CHANNEL_SECRET 是否正確。');
+}
+
+/* ================= HTTP 進入點 ================= */
+function doGet() { return ContentService.createTextOutput('Mdor 訂貨系統 API 運作中'); }
+
+function doPost(e) {
+  let res;
+  try {
+    const req = JSON.parse(e.postData.contents || '{}');
+    const fn = API[req.action];
+    if (!fn) fail_('未知的操作');
+    const ctx = req.action === 'login' ? {} : auth_(req.token);
+    res = { ok: true, data: fn(req, ctx) };
+  } catch (err) {
+    const m = String(err && err.message || err);
+    res = { ok: false, error: m.indexOf('USER:') === 0 ? m.slice(5) : '系統錯誤：' + m, code: m === 'USER:AUTH' ? 'AUTH' : undefined };
+    if (m === 'USER:AUTH') res.error = '登入已過期，請重新登入';
+    if (m.indexOf('USER:') !== 0) console.error(err && err.stack || err);
+  }
+  return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ================= 登入與身分 ================= */
+function verifyIdToken_(idToken) {
+  const r = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'post', payload: { id_token: idToken, client_id: CONF.LOGIN_CHANNEL_ID }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) fail_('LINE 登入驗證失敗，請重新開啟頁面');
+  const j = JSON.parse(r.getContentText());
+  return { lineId: j.sub, lineName: j.name || '' };
+}
+
+function auth_(token) {
+  if (!token) fail_('AUTH');
+  const cache = CacheService.getScriptCache();
+  let lineId = cache.get('s_' + token);
+  if (!lineId) {
+    const s = table_('Sessions').rows.find(x => x.token === token);
+    if (!s || s.exp < today_()) fail_('AUTH');
+    lineId = s.lineId; cache.put('s_' + token, lineId, 21600);
+  }
+  const members = table_('Members').rows.filter(m => m.lineId === lineId && yes_(m.active));
+  const admin = table_('Admins').rows.find(a => a.lineId === lineId && yes_(a.active));
+  return { lineId, member: members[0] || null, admin: admin || null };
+}
+
+const API = {};
+
+API.login = function (req) {
+  const who = verifyIdToken_(req.idToken);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    let bound = '';
+    if (req.invite) {
+      const t = table_('Members');
+      const m = t.rows.find(x => x.invite && x.invite === String(req.invite).trim());
+      if (!m) fail_('邀請連結無效或已使用過，請聯絡總部重新產生');
+      if (m.inviteExp && m.inviteExp < today_()) fail_('邀請連結已過期，請聯絡總部重新產生');
+      if (m.lineId && m.lineId !== who.lineId) fail_('這個帳號已綁定其他 LINE，請聯絡總部');
+      patch_('Members', m._row, { lineId: who.lineId, lineName: who.lineName, invite: '', inviteExp: '' });
+      bound = 'store';
+    }
+    if (req.adminInvite) {
+      const t = table_('Admins');
+      const a = t.rows.find(x => x.invite && x.invite === String(req.adminInvite).trim());
+      if (!a) fail_('管理員開通連結無效或已使用過');
+      if (a.inviteExp && a.inviteExp < today_()) fail_('管理員開通連結已過期');
+      patch_('Admins', a._row, { lineId: who.lineId, lineName: who.lineName, invite: '', inviteExp: '' });
+      bound = 'admin';
+    }
+    const token = Utilities.getUuid().replace(/-/g, '') + rid_(8);
+    insert_('Sessions', { token, lineId: who.lineId, exp: dayAdd_(CONF.SESSION_DAYS) });
+    const ctx = auth_(token);
+    return { token, bound, isMember: !!ctx.member, isAdmin: !!ctx.admin, lineName: who.lineName };
+  } finally { lock.releaseLock(); }
+};
+
+/* ================= 店家：資料 ================= */
+function storesOf_(ctx) {
+  if (!ctx.member) fail_('此 LINE 帳號尚未開通訂貨權限，請聯絡總部');
+  const all = table_('Members').rows.filter(m => m.lineId === ctx.lineId && yes_(m.active));
+  const ids = {}; all.forEach(m => m.stores.split(/[,，、\s]+/).filter(Boolean).forEach(id => ids[id] = 1));
+  return table_('Stores').rows.filter(s => ids[s.id] && yes_(s.active));
+}
+function myStore_(ctx, storeId) {
+  const s = storesOf_(ctx).find(x => x.id === storeId);
+  if (!s) fail_('沒有這家分店的訂貨權限');
+  return s;
+}
+function bank_() { return { name: setting_('匯款戶名'), bank: setting_('匯款銀行'), acct: setting_('匯款帳號') }; }
+function shipRule_() { return { threshold: num_(setting_('免運門檻')) || 2000, fee: num_(setting_('運費')), days: num_(setting_('未匯款自動取消天數')) || 3 }; }
+
+API.me = function (req, ctx) {
+  const stores = storesOf_(ctx).map(s => ({ id: s.id, name: s.name, tier: s.tier, cvs: s.cvs, addr: s.addr }));
+  return { name: ctx.member.name, stores, isAdmin: !!ctx.admin };
+};
+
+function activePromos_() {
+  const d = today_();
+  return table_('Promos').rows.filter(p => yes_(p.on) && p.start <= d && d <= p.end);
+}
+function productMap_() { const o = {}; table_('Products').rows.forEach(p => o[p.code] = p); return o; }
+
+API.catalog = function (req, ctx) {
+  const store = myStore_(ctx, req.storeId);
+  const prods = table_('Products').rows.filter(p => yes_(p.on)).sort((a, b) => num_(a.sort) - num_(b.sort))
+    .map(p => ({ code: p.code, name: p.name, cat: p.cat, price: num_(p.price), unit: p.unit, out: yes_(p.out), img: p.img }));
+  const pm = productMap_();
+  const orders = table_('Orders').rows.filter(o => o.storeId === store.id && o.status !== S.CANCEL);
+  const promos = activePromos_().map(p => {
+    const mine = orders.reduce((a, o) => a + (JSON.parse(o.items || '{}')[p.code] || 0), 0);
+    const total = num_(p.total);
+    return { code: p.code, name: p.name, base: p.base, img: pm[p.base] ? pm[p.base].img : '', orig: pm[p.base] ? num_(pm[p.base].price) : 0, price: num_(p.price), disc: yes_(p.disc), end: p.end, limit: num_(p.limit), left: total ? Math.max(0, total - num_(p.sold)) : null, mine, items: {} };
+  });
+  const pending = orders.filter(o => NOT_SHIPPED.indexOf(o.status) >= 0).map(o => ({ id: o.id, base: num_(o.total) - num_(o.ship), ship: num_(o.ship), method: o.method }));
+  return { store: { id: store.id, name: store.name, tier: store.tier, cvs: store.cvs, addr: store.addr }, rate: RATE[store.tier] || 0.6, products: prods, promos, pending, rule: shipRule_(), bank: bank_() };
+};
+
+/* ================= 計價（以伺服器為準） ================= */
+function price_(store, items, method, editId) {
+  const rate = RATE[store.tier] || 0.6;
+  const pm = productMap_();
+  const promos = {}; activePromos_().forEach(p => promos[p.code] = p);
+  const orders = table_('Orders').rows.filter(o => o.storeId === store.id && o.status !== S.CANCEL && o.id !== editId);
+  const editOrder = editId ? table_('Orders').rows.find(o => o.id === editId) : null;
+  const editItems = editOrder ? JSON.parse(editOrder.items || '{}') : {};
+  let A = 0, D = 0, Sp = 0; const lines = [];
+  Object.keys(items || {}).forEach(code => {
+    const q = Math.floor(num_(items[code])); if (q <= 0) return;
+    if (q > 999) fail_('數量太大');
+    if (promos[code]) {
+      const p = promos[code];
+      const lim = num_(p.limit), tot = num_(p.total);
+      const mine = orders.reduce((a, o) => a + (JSON.parse(o.items || '{}')[code] || 0), 0);
+      if (lim && mine + q > lim) fail_(p.name + ' 每家限購 ' + lim + '，已超過');
+      if (tot && num_(p.sold) - (editItems[code] || 0) + q > tot) fail_(p.name + ' 剩餘數量不足');
+      const u = yes_(p.disc) ? Math.round(num_(p.price) * rate) : num_(p.price);
+      Sp += u * q; lines.push({ code, name: p.name, price: num_(p.price), q, promo: true, amt: u * q, img: pm[p.base] ? pm[p.base].img : '' });
+    } else {
+      const p = pm[code];
+      if (!p || !yes_(p.on)) fail_('商品 ' + code + ' 已下架');
+      if (yes_(p.out)) fail_(p.name + ' 暫時缺貨');
+      const price = num_(p.price), u = Math.round(price * rate);
+      A += price * q; D += (price - u) * q; lines.push({ code, name: p.name, price, q, amt: price * q, img: p.img });
+    }
+  });
+  if (!lines.length) fail_('購物車是空的');
+  const rule = shipRule_();
+  const base = A - D + Sp;
+  let ship = (method === M.PICK || base >= rule.threshold) ? 0 : rule.fee, merge = '';
+  if (ship) {
+    const pend = orders.filter(o => NOT_SHIPPED.indexOf(o.status) >= 0 && o.method !== M.PICK);
+    if (pend.length && (pend.some(o => num_(o.ship) === 0) || pend.reduce((a, o) => a + num_(o.total) - num_(o.ship), 0) + base >= rule.threshold)) {
+      ship = 0; merge = pend.map(o => o.id).sort().pop();
+    }
+  }
+  return { lines, A, D, Sp, base, ship, merge, total: base + ship, rate };
+}
+
+function nextOrderId_() {
+  const d = Utilities.formatDate(new Date(), CONF.TZ, 'yyyyMMdd');
+  const n = table_('Orders').rows.filter(o => o.id.indexOf('MD' + d) === 0).length + 1;
+  return 'MD' + d + '-' + String(n).padStart(3, '0');
+}
+function adjustSold_(items, sign) {
+  const t = table_('Promos');
+  Object.keys(items).forEach(code => {
+    const p = t.rows.find(x => x.code === code);
+    if (p) patch_('Promos', p._row, { sold: Math.max(0, num_(p.sold) + sign * num_(items[code])) });
+  });
+}
+function itemsText_(lines) { return lines.map(l => l.code + '×' + l.q).join('、'); }
+
+/* ================= 店家：下單、修改、取消、回報 ================= */
+API.placeOrder = function (req, ctx) {
+  const store = myStore_(ctx, req.storeId);
+  const method = [M.HOME, M.CVS, M.COD, M.PICK].indexOf(req.method) >= 0 ? req.method : fail_('請選擇出貨方式');
+  const cvs = (method === M.CVS || method === M.COD) ? str_(req.cvs) : '';
+  if ((method === M.CVS || method === M.COD) && !cvs) fail_('請填寫取貨門市');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    let old = null;
+    if (req.editId) {
+      old = table_('Orders').rows.find(o => o.id === req.editId);
+      if (!old || old.storeId !== store.id) fail_('找不到這張訂單');
+      if ([S.PAY, S.CONFIRM].indexOf(old.status) < 0) fail_('這張訂單已匯款或已確認，無法修改，請聯絡總部');
+    }
+    const c = price_(store, req.items, method, req.editId || '');
+    const items = {}; c.lines.forEach(l => items[l.code] = l.q);
+    const status = PREPAY(method) ? S.PAY : S.CONFIRM;
+    const who = ctx.member.name;
+    const rec = { storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
+    let id;
+    if (old) {
+      adjustSold_(JSON.parse(old.items || '{}'), -1);
+      id = old.id; patch_('Orders', old._row, Object.assign(rec, { edited: '是' }));
+      log_(id, who + '（店家）', '修改訂單：' + rec.itemsText + '，應付 NT$' + c.total);
+      notifyMail_('店家修改訂單 ' + id + '｜' + store.name, mailBody_(id, store, rec, '店家修改了訂單'));
+    } else {
+      id = nextOrderId_();
+      insert_('Orders', Object.assign(rec, { id, by: who, created: now_(), ts: Date.now() }));
+      log_(id, who + '（店家）', '下單：' + rec.itemsText + '，' + method + '，應付 NT$' + c.total);
+      notifyMail_('新訂單 ' + id + '｜' + store.name + '｜NT$' + c.total, mailBody_(id, store, rec, '有一張新訂單'));
+    }
+    adjustSold_(items, 1);
+    if (cvs && cvs !== store.cvs) { const st = table_('Stores').rows.find(s => s.id === store.id); patch_('Stores', st._row, { cvs }); }
+    return { id };
+  } finally { lock.releaseLock(); }
+};
+
+function linesOf_(items) {
+  const pm = productMap_(); const promos = {}; table_('Promos').rows.forEach(p => promos[p.code] = p);
+  return Object.keys(items).map(code => {
+    const p = pm[code], pr = promos[code];
+    return pr ? { code, name: pr.name, price: num_(pr.price), q: items[code], promo: true, img: pm[pr.base] ? pm[pr.base].img : '' } : { code, name: p ? p.name : code, price: p ? num_(p.price) : 0, q: items[code], img: p ? p.img : '' };
+  });
+}
+function orderOut_(o, withLines) {
+  const items = JSON.parse(o.items || '{}');
+  const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts) };
+  if (withLines) out.lines = linesOf_(items);
+  return out;
+}
+
+API.myOrders = function (req, ctx) {
+  const store = myStore_(ctx, req.storeId);
+  return table_('Orders').rows.filter(o => o.storeId === store.id).map(o => orderOut_(o, true)).sort((a, b) => b.ts - a.ts);
+};
+
+API.cancelOrder = function (req, ctx) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const o = table_('Orders').rows.find(x => x.id === req.orderId);
+    if (!o) fail_('找不到這張訂單');
+    myStore_(ctx, o.storeId);
+    if ([S.PAY, S.CONFIRM].indexOf(o.status) < 0) fail_('這張訂單已匯款或已確認，無法取消，請聯絡總部');
+    patch_('Orders', o._row, { status: S.CANCEL, updated: now_() });
+    adjustSold_(JSON.parse(o.items || '{}'), -1);
+    log_(o.id, ctx.member.name + '（店家）', '取消訂單');
+    notifyMail_('店家取消訂單 ' + o.id + '｜' + o.storeName, '<p>' + o.storeName + ' 取消了訂單 ' + o.id + '（NT$' + o.total + '）。</p>');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+};
+
+API.reportPayment = function (req, ctx) {
+  const o = table_('Orders').rows.find(x => x.id === req.orderId);
+  if (!o) fail_('找不到這張訂單');
+  myStore_(ctx, o.storeId);
+  if (o.status !== S.PAY) fail_('這張訂單目前不需要回報匯款');
+  const last5 = str_(req.last5);
+  if (!/^\d{5}$/.test(last5)) fail_('請輸入帳號末五碼（5 位數字）');
+  if (!req.image) fail_('請上傳轉帳截圖');
+  const m = String(req.image).match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
+  if (!m) fail_('截圖格式不正確，請重新上傳');
+  const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], o.id + '_' + last5 + '.jpg');
+  if (blob.getBytes().length > 4 * 1024 * 1024) fail_('截圖太大，請重新截圖');
+  const file = DriveApp.getFolderById(setting_('截圖資料夾ID')).createFile(blob);
+  const amt = num_(req.amount) || num_(o.total);
+  patch_('Orders', o._row, { last5, payAmt: amt, payDate: str_(req.date) || today_(), shot: file.getId(), status: S.VERIFY, updated: now_() });
+  log_(o.id, ctx.member.name + '（店家）', '回報匯款：末五碼 ' + last5 + '，NT$' + amt);
+  notifyMail_('回報匯款 ' + o.id + '｜' + o.storeName + '｜NT$' + amt, '<p>' + o.storeName + ' 已回報匯款，請到後台對帳。</p><p>單號：' + o.id + '<br>應付：NT$' + o.total + '<br>回報金額：NT$' + amt + (amt !== num_(o.total) ? '（<b style="color:#c0392b">金額不符</b>）' : '') + '<br>末五碼：' + last5 + '</p>');
+  return { ok: true };
+};
+
+/* ================= 自動取消（每小時執行） ================= */
+function autoCancel() {
+  const days = shipRule_().days;
+  const limit = Date.now() - days * 864e5;
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    table_('Orders').rows.filter(o => o.status === S.PAY && num_(o.ts) && num_(o.ts) < limit).forEach(o => {
+      patch_('Orders', o._row, { status: S.CANCEL, updated: now_() });
+      adjustSold_(JSON.parse(o.items || '{}'), -1);
+      log_(o.id, '系統', days + ' 天未匯款，自動取消');
+    });
+    const t = table_('Sessions'); const d = today_();
+    t.rows.filter(s => s.exp < d).reverse().forEach(s => t.sh.deleteRow(s._row));
+  } finally { lock.releaseLock(); }
+}
+
+/* ================= 通知 ================= */
+function notifyMail_(subject, html) {
+  const to = setting_('通知Email'); if (!to) return;
+  try { MailApp.sendEmail({ to, subject: '【Mdor 訂貨】' + subject, htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'Mdor 訂貨系統' }); } catch (e) { console.error(e); }
+}
+function mailBody_(id, store, rec, title) {
+  return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>分店：' + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';
+}
+function oaToken_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('oa_token'); if (c) return c;
+  const secret = PropertiesService.getScriptProperties().getProperty('OA_CHANNEL_SECRET');
+  if (!secret) return '';
+  const r = UrlFetchApp.fetch('https://api.line.me/oauth2/v3/token', { method: 'post', payload: { grant_type: 'client_credentials', client_id: CONF.OA_CHANNEL_ID, client_secret: secret }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) { console.error(r.getContentText()); return ''; }
+  const tok = JSON.parse(r.getContentText()).access_token;
+  cache.put('oa_token', tok, 600);
+  return tok;
+}
+function pushStore_(storeId, text) {
+  const tok = oaToken_(); if (!tok) return;
+  const ids = table_('Members').rows.filter(m => yes_(m.active) && m.lineId && m.stores.split(/[,，、\s]+/).indexOf(storeId) >= 0).map(m => m.lineId);
+  ids.forEach(to => {
+    try {
+      UrlFetchApp.fetch('https://api.line.me/v2/bot/message/push', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify({ to, messages: [{ type: 'text', text }] }), muteHttpExceptions: true });
+    } catch (e) { console.error(e); }
+  });
+}
+
+/* ================= 總部後台 ================= */
+function needAdmin_(ctx) { if (!ctx.admin) fail_('沒有後台管理權限'); return ctx.admin; }
+
+API.adminBoot = function (req, ctx) {
+  const a = needAdmin_(ctx);
+  return { name: a.name, bank: bank_(), rule: shipRule_() };
+};
+
+API.adminOrders = function (req, ctx) {
+  needAdmin_(ctx);
+  const rows = table_('Orders').rows.map(o => orderOut_(o)).sort((a, b) => b.ts - a.ts);
+  return rows.slice(0, num_(req.limit) || 1000);
+};
+
+API.adminOrder = function (req, ctx) {
+  needAdmin_(ctx);
+  const o = table_('Orders').rows.find(x => x.id === req.orderId);
+  if (!o) fail_('找不到這張訂單');
+  const out = orderOut_(o, true);
+  out.note = o.note;
+  const st = table_('Stores').rows.find(s => s.id === o.storeId) || {};
+  out.store = { name: st.name || o.storeName, tier: st.tier || o.tier, tel: st.tel || '', addr: st.addr || '' };
+  out.members = table_('Members').rows.filter(m => m.stores.split(/[,，、\s]+/).indexOf(o.storeId) >= 0).map(m => ({ name: m.name, phone: m.phone }));
+  out.logs = table_('Logs').rows.filter(l => l.orderId === o.id).map(l => ({ time: l.time, who: l.who, what: l.what })).reverse();
+  if (o.shot) {
+    try { const b = DriveApp.getFileById(o.shot).getBlob(); out.shotData = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) { out.shotData = ''; }
+  }
+  return out;
+};
+
+API.adminAction = function (req, ctx) {
+  const a = needAdmin_(ctx);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const o = table_('Orders').rows.find(x => x.id === req.orderId);
+    if (!o) fail_('找不到這張訂單');
+    const who = a.name, act = req.act;
+    const set = p => patch_('Orders', o._row, Object.assign(p, { updated: now_() }));
+    if (act === 'paid') { if (o.status !== S.VERIFY) fail_('狀態已改變，請重新整理'); set({ status: S.SHIP }); log_(o.id, who, '確認收款'); }
+    else if (act === 'confirm') { if (o.status !== S.CONFIRM) fail_('狀態已改變，請重新整理'); set({ status: S.SHIP }); log_(o.id, who, '確認訂單'); }
+    else if (act === 'reject') {
+      if (o.status !== S.VERIFY) fail_('狀態已改變，請重新整理');
+      set({ status: S.PAY, ts: Date.now() }); log_(o.id, who, '匯款資料有誤，退回待付款：' + str_(req.reason));
+      pushStore_(o.storeId, '【Mdor 訂貨】訂單 ' + o.id + ' 的匯款資料需要確認，請重新回報或聯絡總部。\n' + (str_(req.reason) ? '原因：' + str_(req.reason) + '\n' : '') + 'Đơn ' + o.id + ': thông tin chuyển khoản cần kiểm tra lại, vui lòng báo lại hoặc liên hệ tổng công ty.');
+    }
+    else if (act === 'ship') {
+      if (o.status !== S.SHIP || o.method === M.PICK) fail_('狀態已改變，請重新整理');
+      const t = str_(req.track); if (!t) fail_('請輸入物流單號');
+      set({ status: S.SHIPPED, track: t }); log_(o.id, who, '出貨，物流單號 ' + t + '（LINE 通知店家）');
+      pushStore_(o.storeId, '【Mdor 訂貨】訂單 ' + o.id + ' 已出貨\n物流單號：' + t + (o.method === M.COD ? '\n取貨時請付款 NT$' + o.total : '') + '\n\nĐơn hàng ' + o.id + ' đã được giao.\nMã vận đơn: ' + t);
+    }
+    else if (act === 'ready') {
+      if (o.status !== S.SHIP || o.method !== M.PICK) fail_('狀態已改變，請重新整理');
+      set({ status: S.READY }); log_(o.id, who, '通知可取貨（LINE）');
+      pushStore_(o.storeId, '【Mdor 訂貨】訂單 ' + o.id + ' 已備好，可以到總部取貨了，取貨時請付款 NT$' + o.total + '。\n\nĐơn hàng ' + o.id + ' đã sẵn sàng, mời đến tổng công ty nhận hàng và thanh toán NT$' + o.total + '.');
+    }
+    else if (act === 'done') { if ([S.SHIPPED, S.READY].indexOf(o.status) < 0) fail_('狀態已改變，請重新整理'); set({ status: S.DONE }); log_(o.id, who, '標記完成'); }
+    else if (act === 'cancel') {
+      if ([S.DONE, S.CANCEL, S.SHIPPED, S.READY].indexOf(o.status) >= 0) fail_('這張訂單無法取消');
+      set({ status: S.CANCEL }); adjustSold_(JSON.parse(o.items || '{}'), -1); log_(o.id, who, '取消訂單' + (str_(req.reason) ? '：' + str_(req.reason) : ''));
+    }
+    else if (act === 'note') { set({ note: str_(req.note) }); log_(o.id, who, '更新內部備註'); }
+    else fail_('未知的動作');
+    return API.adminOrder({ orderId: o.id }, ctx);
+  } finally { lock.releaseLock(); }
+};
+
+/* ----- 帳號 ----- */
+API.adminStores = function (req, ctx) {
+  needAdmin_(ctx);
+  const stores = table_('Stores').rows.map(s => ({ id: s.id, name: s.name, tier: s.tier, tel: s.tel, addr: s.addr, cvs: s.cvs, active: yes_(s.active) }));
+  const members = table_('Members').rows.map(m => ({ id: m.id, name: m.name, phone: m.phone, stores: m.stores.split(/[,，、\s]+/).filter(Boolean), lineName: m.lineName, bound: !!m.lineId, invite: m.invite, inviteExp: m.inviteExp, active: yes_(m.active) }));
+  return { stores, members, liff: CONF.LIFF_URL };
+};
+
+API.adminSaveStore = function (req, ctx) {
+  needAdmin_(ctx);
+  const d = req.store || {};
+  if (!str_(d.name)) fail_('請填寫分店名稱');
+  if (!RATE[d.tier]) fail_('身分不正確');
+  const t = table_('Stores');
+  if (d.id) {
+    const s = t.rows.find(x => x.id === d.id); if (!s) fail_('找不到分店');
+    patch_('Stores', s._row, { name: str_(d.name), tier: d.tier, tel: str_(d.tel), addr: str_(d.addr), cvs: str_(d.cvs), active: d.active === false ? '否' : '是' });
+    return { id: d.id };
+  }
+  if (t.rows.find(x => x.name === str_(d.name))) fail_('已經有同名的分店');
+  const id = 'S' + rid_(5);
+  insert_('Stores', { id, name: str_(d.name), tier: d.tier, tel: str_(d.tel), addr: str_(d.addr), cvs: str_(d.cvs), active: '是' });
+  return { id };
+};
+
+API.adminSaveMember = function (req, ctx) {
+  needAdmin_(ctx);
+  const d = req.member || {};
+  if (!str_(d.name)) fail_('請填寫姓名');
+  const stores = (d.stores || []).filter(Boolean);
+  if (!stores.length) fail_('請至少選一家分店');
+  const t = table_('Members');
+  if (d.id) {
+    const m = t.rows.find(x => x.id === d.id); if (!m) fail_('找不到人員');
+    patch_('Members', m._row, { name: str_(d.name), phone: str_(d.phone), stores: stores.join(','), active: d.active === false ? '否' : '是' });
+    return { id: d.id };
+  }
+  const id = 'M' + rid_(5);
+  insert_('Members', { id, name: str_(d.name), phone: str_(d.phone), stores: stores.join(','), invite: rid_(8), inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是' });
+  return { id };
+};
+
+API.adminInvite = function (req, ctx) {
+  needAdmin_(ctx);
+  const m = table_('Members').rows.find(x => x.id === req.memberId); if (!m) fail_('找不到人員');
+  const code = rid_(8);
+  patch_('Members', m._row, { invite: code, inviteExp: dayAdd_(CONF.INVITE_DAYS) });
+  return { link: CONF.LIFF_URL + '?invite=' + code, exp: dayAdd_(CONF.INVITE_DAYS) };
+};
+
+API.adminUnbind = function (req, ctx) {
+  needAdmin_(ctx);
+  const m = table_('Members').rows.find(x => x.id === req.memberId); if (!m) fail_('找不到人員');
+  patch_('Members', m._row, { lineId: '', lineName: '', invite: '', inviteExp: '' });
+  return { ok: true };
+};
+
+API.adminImport = function (req, ctx) {
+  needAdmin_(ctx);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const rows = (req.rows || []).map(r => ({ store: str_(r[0]), name: str_(r[1]), phone: str_(r[2]), tier: str_(r[3]) || '加盟', addr: str_(r[4]), tel: str_(r[5]) })).filter(r => r.store && r.name);
+    let ns = 0, nm = 0, skip = 0;
+    rows.forEach(r => {
+      if (!RATE[r.tier]) r.tier = '加盟';
+      let st = table_('Stores').rows.find(s => s.name === r.store);
+      if (!st) { insert_('Stores', { id: 'S' + rid_(5), name: r.store, tier: r.tier, tel: r.tel, addr: r.addr, active: '是' }); ns++; st = table_('Stores').rows.find(s => s.name === r.store); }
+      const mt = table_('Members');
+      const key = r.phone.replace(/\D/g, '');
+      const m = mt.rows.find(x => x.name === r.name && (!key || x.phone.replace(/\D/g, '') === key));
+      if (m) {
+        const list = m.stores.split(/[,，、\s]+/).filter(Boolean);
+        if (list.indexOf(st.id) < 0) { list.push(st.id); patch_('Members', m._row, { stores: list.join(',') }); } else skip++;
+      } else { insert_('Members', { id: 'M' + rid_(5), name: r.name, phone: r.phone, stores: st.id, invite: rid_(8), inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是' }); nm++; }
+    });
+    return { stores: ns, members: nm, skipped: skip };
+  } finally { lock.releaseLock(); }
+};
+
+/* ----- 商品 ----- */
+API.adminProducts = function (req, ctx) {
+  needAdmin_(ctx);
+  return table_('Products').rows.sort((a, b) => num_(a.sort) - num_(b.sort)).map(p => ({ code: p.code, name: p.name, cat: p.cat, price: num_(p.price), unit: p.unit, out: yes_(p.out), img: p.img, on: yes_(p.on) }));
+};
+function saveImage_(dataUrl, name) {
+  const m = String(dataUrl).match(/^data:(image\/[\w+.-]+);base64,(.+)$/); if (!m) fail_('圖片格式不正確');
+  const f = DriveApp.getFolderById(setting_('產品照資料夾ID')).createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], name));
+  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return 'https://lh3.googleusercontent.com/d/' + f.getId();
+}
+API.adminSaveProduct = function (req, ctx) {
+  needAdmin_(ctx);
+  const d = req.product || {}; const t = table_('Products');
+  const code = str_(d.code); if (!code) fail_('請填寫貨號');
+  const p = t.rows.find(x => x.code === code);
+  const rec = {};
+  ['name', 'cat', 'unit'].forEach(k => { if (d[k] !== undefined) rec[k] = str_(d[k]); });
+  if (d.price !== undefined) { if (num_(d.price) <= 0) fail_('價格不正確'); rec.price = num_(d.price); }
+  if (d.out !== undefined) rec.out = d.out ? '是' : '否';
+  if (d.on !== undefined) rec.on = d.on ? '是' : '否';
+  if (d.image) rec.img = saveImage_(d.image, code + '.jpg');
+  if (p) patch_('Products', p._row, rec);
+  else { if (!rec.name || !rec.price) fail_('請填寫品名和原價'); insert_('Products', Object.assign({ code, out: '否', on: '是', sort: t.rows.length + 1, cat: '保養品', unit: '瓶' }, rec)); }
+  return API.adminProducts(req, ctx);
+};
+
+/* ----- 特惠 ----- */
+API.adminPromos = function (req, ctx) {
+  needAdmin_(ctx);
+  const pm = productMap_();
+  return table_('Promos').rows.map(p => ({ id: p.id, code: p.code, name: p.name, base: p.base, img: pm[p.base] ? pm[p.base].img : '', orig: pm[p.base] ? num_(pm[p.base].price) : 0, price: num_(p.price), disc: yes_(p.disc), start: p.start, end: p.end, limit: num_(p.limit), total: num_(p.total), sold: num_(p.sold), on: yes_(p.on) })).reverse();
+};
+API.adminSavePromo = function (req, ctx) {
+  needAdmin_(ctx);
+  const d = req.promo || {};
+  if (!str_(d.name)) fail_('請填寫活動名稱');
+  if (!productMap_()[d.base]) fail_('請選擇商品');
+  if (num_(d.price) <= 0) fail_('請填寫特惠價');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.start) || !/^\d{4}-\d{2}-\d{2}$/.test(d.end) || d.end < d.start) fail_('活動日期不正確');
+  const id = 'P' + rid_(5);
+  insert_('Promos', { id, code: str_(d.base).replace(/\s/g, '') + '-' + id, name: str_(d.name), base: d.base, price: num_(d.price), disc: d.disc ? '是' : '否', start: d.start, end: d.end, limit: num_(d.limit) || '', total: num_(d.total) || '', sold: 0, on: '是' });
+  return API.adminPromos(req, ctx);
+};
+API.adminEndPromo = function (req, ctx) {
+  needAdmin_(ctx);
+  const p = table_('Promos').rows.find(x => x.id === req.id); if (!p) fail_('找不到特惠');
+  patch_('Promos', p._row, { on: '否' });
+  return API.adminPromos(req, ctx);
+};
+
+/* ----- 管理員 ----- */
+API.adminAdmins = function (req, ctx) {
+  const me = needAdmin_(ctx);
+  return table_('Admins').rows.filter(a => yes_(a.active)).map(a => ({ id: a.id, name: a.name, lineName: a.lineName, bound: !!a.lineId, me: a.id === me.id, link: a.invite ? CONF.LIFF_URL + '?admin=' + a.invite : '', exp: a.inviteExp }));
+};
+API.adminAddAdmin = function (req, ctx) {
+  needAdmin_(ctx);
+  if (!str_(req.name)) fail_('請填寫姓名');
+  insert_('Admins', { id: 'A' + rid_(6), name: str_(req.name), invite: rid_(8), inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是' });
+  return API.adminAdmins(req, ctx);
+};
+API.adminRemoveAdmin = function (req, ctx) {
+  const me = needAdmin_(ctx);
+  if (req.id === me.id) fail_('不能移除自己');
+  const a = table_('Admins').rows.find(x => x.id === req.id); if (!a) fail_('找不到管理員');
+  patch_('Admins', a._row, { active: '否', lineId: '', invite: '' });
+  return API.adminAdmins(req, ctx);
+};
