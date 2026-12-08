@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MDOR 夥伴訂貨系統｜後台</title>
+<title>MDOR 夥伴專屬｜訂貨系統 後台</title>
 <link rel="icon" href="assets/logo-white.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -19,7 +19,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .top{position:sticky;top:0;z-index:20;background:var(--t);color:#fff;height:56px;display:flex;align-items:center;gap:14px;padding:0 18px}
 .top img{height:30px}
-.top .tt{font-size:15px;font-weight:700;padding-left:14px;border-left:1px solid #ffffff60}
+.top .tt{font-size:15px;font-weight:700;padding-left:14px;border-left:1px solid #ffffff60;display:flex}.top .tt i{font-style:normal}.top .me button{white-space:nowrap}
+@media(max-width:480px){.top{gap:10px;padding:0 12px}.top .tt{flex-direction:column;font-size:12.5px;line-height:1.3;padding-left:10px}.top .tt i{display:none}}
 .top .me{margin-left:auto;font-size:13px;display:flex;align-items:center;gap:10px}
 .top .me button{color:#fff;border:1px solid #ffffff80;border-radius:4px;padding:4px 10px;font-size:12px}
 .shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 56px)}
@@ -118,7 +119,7 @@ textarea.in{width:100%;min-height:160px;font-family:inherit}
 </style>
 </head>
 <body>
-<header class="top"><img src="assets/logo-white.webp" alt="Mdor SKINCARE"><span class="tt">夥伴訂貨系統｜後台</span><span class="me" id="me"></span></header>
+<header class="top"><img src="assets/logo-white.webp" alt="Mdor SKINCARE"><span class="tt"><span>MDOR 夥伴專屬</span><i>｜</i><span>訂貨後台</span></span><span class="me" id="me"></span></header>
 <div id="center"><div class="center"><div class="spin"></div><p>載入中…</p></div></div>
 <div class="shell" id="shell" hidden><nav class="side" id="side"></nav><main class="main" id="main"></main></div>
 <div id="dwv"></div><div id="toastv"></div>
@@ -292,7 +293,7 @@ async function boot(){
   try{
     if(!S.token){
       await liff.init({liffId:CFG.LIFF_ID});
-      if(!liff.isLoggedIn()){screen("MDOR 夥伴訂貨系統｜後台","請用已開通管理員權限的 LINE 帳號登入",lineBtn);return}
+      if(!liff.isLoggedIn()){screen("MDOR 夥伴專屬｜訂貨系統 後台","請用已開通管理員權限的 LINE 帳號登入",lineBtn);return}
       const r=await api("login",{idToken:liff.getIDToken()});S.token=r.token;ls.set("mdor-token",r.token);
     }
     S.me=await api("adminBoot");
