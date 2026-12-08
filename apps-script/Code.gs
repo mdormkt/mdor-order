@@ -1,5 +1,5 @@
 /**
- * Mdor 加盟訂貨系統 — Google Apps Script 後端
+ * MDOR 夥伴訂貨系統 — Google Apps Script 後端
  * 放在 mdor.mkt@gmail.com 的 Google 試算表「Mdor 訂貨系統資料庫」裡執行。
  *
  * 第一次使用：
@@ -145,7 +145,7 @@ function testLine() {
 }
 
 /* ================= HTTP 進入點 ================= */
-function doGet() { return ContentService.createTextOutput('Mdor 訂貨系統 API 運作中'); }
+function doGet() { return ContentService.createTextOutput('MDOR 夥伴訂貨系統 API 運作中'); }
 
 function doPost(e) {
   let res;
@@ -423,7 +423,7 @@ function autoCancel() {
 /* ================= 通知 ================= */
 function notifyMail_(subject, html) {
   const to = setting_('通知Email'); if (!to) return;
-  try { MailApp.sendEmail({ to, subject: '【Mdor 訂貨】' + subject, htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'Mdor 訂貨系統' }); } catch (e) { console.error(e); }
+  try { MailApp.sendEmail({ to, subject: '【MDOR 夥伴訂貨】' + subject, htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'MDOR 夥伴訂貨系統' }); } catch (e) { console.error(e); }
 }
 function mailBody_(id, store, rec, title) {
   return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>分店：' + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';
@@ -492,18 +492,18 @@ API.adminAction = function (req, ctx) {
     else if (act === 'reject') {
       if (o.status !== S.VERIFY) fail_('狀態已改變，請重新整理');
       set({ status: S.PAY, ts: Date.now() }); log_(o.id, who, '匯款資料有誤，退回待付款：' + str_(req.reason));
-      pushStore_(o.storeId, '【Mdor 訂貨】訂單 ' + o.id + ' 的匯款資料需要確認，請重新回報或聯絡總部。\n' + (str_(req.reason) ? '原因：' + str_(req.reason) + '\n' : '') + 'Đơn ' + o.id + ': thông tin chuyển khoản cần kiểm tra lại, vui lòng báo lại hoặc liên hệ tổng công ty.');
+      pushStore_(o.storeId, '【MDOR 夥伴訂貨】訂單 ' + o.id + ' 的匯款資料需要確認，請重新回報或聯絡總部。\n' + (str_(req.reason) ? '原因：' + str_(req.reason) + '\n' : '') + 'Đơn ' + o.id + ': thông tin chuyển khoản cần kiểm tra lại, vui lòng báo lại hoặc liên hệ tổng công ty.');
     }
     else if (act === 'ship') {
       if (o.status !== S.SHIP || o.method === M.PICK) fail_('狀態已改變，請重新整理');
       const t = str_(req.track); if (!t) fail_('請輸入物流單號');
       set({ status: S.SHIPPED, track: t }); log_(o.id, who, '出貨，物流單號 ' + t + '（LINE 通知店家）');
-      pushStore_(o.storeId, '【Mdor 訂貨】訂單 ' + o.id + ' 已出貨\n物流單號：' + t + (o.method === M.COD ? '\n取貨時請付款 NT$' + o.total : '') + '\n\nĐơn hàng ' + o.id + ' đã được giao.\nMã vận đơn: ' + t);
+      pushStore_(o.storeId, '【MDOR 夥伴訂貨】訂單 ' + o.id + ' 已出貨\n物流單號：' + t + (o.method === M.COD ? '\n取貨時請付款 NT$' + o.total : '') + '\n\nĐơn hàng ' + o.id + ' đã được giao.\nMã vận đơn: ' + t);
     }
     else if (act === 'ready') {
       if (o.status !== S.SHIP || o.method !== M.PICK) fail_('狀態已改變，請重新整理');
       set({ status: S.READY }); log_(o.id, who, '通知可取貨（LINE）');
-      pushStore_(o.storeId, '【Mdor 訂貨】訂單 ' + o.id + ' 已備好，可以到總部取貨了，取貨時請付款 NT$' + o.total + '。\n\nĐơn hàng ' + o.id + ' đã sẵn sàng, mời đến tổng công ty nhận hàng và thanh toán NT$' + o.total + '.');
+      pushStore_(o.storeId, '【MDOR 夥伴訂貨】訂單 ' + o.id + ' 已備好，可以到總部取貨了，取貨時請付款 NT$' + o.total + '。\n\nĐơn hàng ' + o.id + ' đã sẵn sàng, mời đến tổng công ty nhận hàng và thanh toán NT$' + o.total + '.');
     }
     else if (act === 'done') { if ([S.SHIPPED, S.READY].indexOf(o.status) < 0) fail_('狀態已改變，請重新整理'); set({ status: S.DONE }); log_(o.id, who, '標記完成'); }
     else if (act === 'cancel') {
