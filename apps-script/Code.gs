@@ -27,7 +27,7 @@ const SCHEMA = {
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
-  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
@@ -118,6 +118,7 @@ function setup() {
   ensure('匯款帳號', '82120000006631', '');
   ensure('通知Email', 'mdor.mkt@gmail.com', '有新訂單、回報匯款、店家修改或取消時寄信通知；多個用逗號分隔');
   ensure('網站網址', 'https://mdormkt.github.io/mdor-order/', '');
+  ensure('獎金級距', BONUS_DEFAULT, BONUS_NOTE);
   const root = DriveApp.getFileById(ss.getId()).getParents().hasNext() ? DriveApp.getFileById(ss.getId()).getParents().next() : DriveApp.getRootFolder();
   if (!setting_('截圖資料夾ID')) insert_('Settings', { key: '截圖資料夾ID', value: root.createFolder('訂貨系統－轉帳截圖').getId(), note: '自動建立，請勿刪除' });
   if (!setting_('產品照資料夾ID')) insert_('Settings', { key: '產品照資料夾ID', value: root.createFolder('訂貨系統－產品照').getId(), note: '自動建立，請勿刪除' });
@@ -238,12 +239,63 @@ function myStore_(ctx, storeId) {
   if (!s) fail_('沒有這家分店的訂貨權限');
   return s;
 }
+const BONUS_DEFAULT = '36000:1440, 60000:2400, 90000:3200, 120000:4800, 240000:9600';
+const BONUS_NOTE = '加盟經銷月業績達標獎金。格式「月業績:獎金」，用逗號分隔。業績＝折扣後實付金額（不含運費），依下單日期計入，總部確認後才列入';
+function bonusTiers_() {
+  let v = setting_('獎金級距');
+  if (!v) { try { insert_('Settings', { key: '獎金級距', value: BONUS_DEFAULT, note: BONUS_NOTE }); } catch (e) {} v = BONUS_DEFAULT; }
+  return String(v).split(/[,，\n]+/).map(x => x.split(/[:：]/).map(n => num_(String(n).replace(/[^\d.]/g, '')))).filter(x => x.length === 2 && x[0] > 0).sort((a, b) => a[0] - b[0]).map(x => ({ amt: x[0], bonus: x[1] }));
+}
+function bonusAt_(tiers, amt) { let b = 0; tiers.forEach(t => { if (amt >= t.amt) b = t.bonus; }); return b; }
+function COUNTED(st) { return [S.SHIP, S.SHIPPED, S.READY, S.DONE].indexOf(st) >= 0; }
+function PENDING(st) { return [S.PAY, S.VERIFY, S.CONFIRM].indexOf(st) >= 0; }
+function orderAmt_(o) { return num_(o.A) - num_(o.D) + num_(o.Sp); }
+function monthStats_(orders) {
+  const m = {};
+  orders.forEach(o => {
+    const k = String(o.created).slice(0, 7); if (!m[k]) m[k] = { amt: 0, pending: 0, n: 0 };
+    if (COUNTED(o.status)) { m[k].amt += orderAmt_(o); m[k].n++; } else if (PENDING(o.status)) m[k].pending += orderAmt_(o);
+  });
+  return m;
+}
+function storeBonus_(storeId) {
+  const tiers = bonusTiers_();
+  const m = monthStats_(table_('Orders').rows.filter(o => o.storeId === storeId));
+  const cur = today_().slice(0, 7), y = cur.slice(0, 4);
+  const c = m[cur] || { amt: 0, pending: 0, n: 0 };
+  const bonus = bonusAt_(tiers, c.amt);
+  const next = tiers.find(t => t.amt > c.amt) || null;
+  let yearAmt = 0, yearBonus = 0, allBonus = 0;
+  const months = Object.keys(m).sort().reverse().map(k => {
+    const b = bonusAt_(tiers, m[k].amt);
+    allBonus += b; if (k.slice(0, 4) === y) { yearAmt += m[k].amt; yearBonus += b; }
+    return { month: k, amt: m[k].amt, pending: m[k].pending, bonus: b };
+  });
+  return { month: cur, amt: c.amt, pending: c.pending, bonus, next: next ? { amt: next.amt, bonus: next.bonus, gap: next.amt - c.amt } : null, tiers, yearAmt, yearBonus, allBonus, months: months.slice(0, 12) };
+}
+API.myBonus = function (req, ctx) { const store = myStore_(ctx, req.storeId); return storeBonus_(store.id); };
+API.adminBonus = function (req, ctx) {
+  needAdmin_(ctx);
+  const tiers = bonusTiers_();
+  const month = /^\d{4}-\d{2}$/.test(req.month || '') ? req.month : today_().slice(0, 7);
+  const orders = table_('Orders').rows;
+  const rows = table_('Stores').rows.filter(s => yes_(s.active) || orders.some(o => o.storeId === s.id && String(o.created).slice(0, 7) === month)).map(s => {
+    const all = monthStats_(orders.filter(o => o.storeId === s.id));
+    const c = all[month] || { amt: 0, pending: 0, n: 0 };
+    let yearAmt = 0, yearBonus = 0;
+    Object.keys(all).forEach(k => { if (k.slice(0, 4) === month.slice(0, 4) && k <= month) { yearAmt += all[k].amt; yearBonus += bonusAt_(tiers, all[k].amt); } });
+    const b = bonusAt_(tiers, c.amt); const tier = tiers.filter(t => c.amt >= t.amt).pop();
+    return { id: s.id, name: s.name, tier: s.tier, amt: c.amt, pending: c.pending, n: c.n, level: tier ? tier.amt : 0, bonus: b, yearAmt, yearBonus };
+  }).sort((a, b) => b.amt - a.amt);
+  return { month, tiers, rows };
+};
+
 function bank_() { return { name: setting_('匯款戶名'), bank: setting_('匯款銀行'), acct: setting_('匯款帳號') }; }
 function shipRule_() { return { threshold: num_(setting_('免運門檻')) || 2000, fee: num_(setting_('運費')), days: num_(setting_('未匯款自動取消天數')) || 3 }; }
 
 API.me = function (req, ctx) {
-  const stores = storesOf_(ctx).map(s => ({ id: s.id, name: s.name, tier: s.tier, cvs: s.cvs, addr: s.addr }));
-  return { name: ctx.member.name, stores, isAdmin: !!ctx.admin };
+  const stores = storesOf_(ctx).map(s => ({ id: s.id, name: s.name, tier: s.tier, cvs: s.cvs, addr: s.addr, tel: s.tel }));
+  return { name: ctx.member.name, phone: ctx.member.phone, stores, isAdmin: !!ctx.admin };
 };
 
 function activePromos_() {
@@ -264,7 +316,7 @@ API.catalog = function (req, ctx) {
     return { code: p.code, name: p.name, base: p.base, img: pm[p.base] ? pm[p.base].img : '', orig: pm[p.base] ? num_(pm[p.base].price) : 0, price: num_(p.price), disc: yes_(p.disc), end: p.end, limit: num_(p.limit), left: total ? Math.max(0, total - num_(p.sold)) : null, mine, items: {} };
   });
   const pending = orders.filter(o => NOT_SHIPPED.indexOf(o.status) >= 0).map(o => ({ id: o.id, base: num_(o.total) - num_(o.ship), ship: num_(o.ship), method: o.method }));
-  return { store: { id: store.id, name: store.name, tier: store.tier, cvs: store.cvs, addr: store.addr }, rate: RATE[store.tier] || 0.6, products: prods, promos, pending, rule: shipRule_(), bank: bank_() };
+  return { bonus: storeBonus_(store.id), store: { id: store.id, name: store.name, tier: store.tier, cvs: store.cvs, addr: store.addr, tel: store.tel }, rate: RATE[store.tier] || 0.6, products: prods, promos, pending, rule: shipRule_(), bank: bank_() };
 };
 
 /* ================= 計價（以伺服器為準） ================= */
@@ -323,6 +375,19 @@ function adjustSold_(items, sign) {
 function itemsText_(lines) { return lines.map(l => l.code + '×' + l.q).join('、'); }
 
 /* ================= 店家：下單、修改、取消、回報 ================= */
+function rcv_(req, method, def, lenient) {
+  const r = req.rcv || {};
+  const out = { rName: str_(r.name) || def.name || '', rPhone: str_(r.phone) || def.phone || '', rAddr: str_(r.addr) || def.addr || '' };
+  if (lenient) return out;
+  if (!out.rName) fail_('請填寫收件人姓名');
+  if (!out.rPhone) fail_('請填寫收件人電話');
+  if (method === M.HOME && !out.rAddr) fail_('請填寫收件地址');
+  return out;
+}
+function storeDefRcv_(store) {
+  const m = table_('Members').rows.find(x => yes_(x.active) && x.stores.split(/[,，、\s]+/).indexOf(store.id) >= 0) || {};
+  return { name: m.name || store.name, phone: m.phone || store.tel, addr: store.addr };
+}
 API.placeOrder = function (req, ctx) {
   const store = myStore_(ctx, req.storeId);
   const method = [M.HOME, M.CVS, M.COD, M.PICK].indexOf(req.method) >= 0 ? req.method : fail_('請選擇出貨方式');
@@ -337,11 +402,12 @@ API.placeOrder = function (req, ctx) {
       if (old.src === '活動') fail_('活動訂單無法自行修改，如需調整請聯絡總部');
       if ([S.PAY, S.CONFIRM].indexOf(old.status) < 0) fail_('這張訂單已匯款或已確認，無法修改，請聯絡總部');
     }
+    const r = rcv_(req, method, { name: ctx.member.name, phone: ctx.member.phone || store.tel, addr: store.addr });
     const c = price_(store, req.items, method, req.editId || '');
     const items = {}; c.lines.forEach(l => items[l.code] = l.q);
     const status = PREPAY(method) ? S.PAY : S.CONFIRM;
     const who = ctx.member.name;
-    const rec = { storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
+    const rec = { rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
     let id;
     if (old) {
       adjustSold_(JSON.parse(old.items || '{}'), -1);
@@ -369,7 +435,7 @@ function linesOf_(items) {
 }
 function orderOut_(o, withLines) {
   const items = JSON.parse(o.items || '{}');
-  const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid) };
+  const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr };
   if (withLines) out.lines = linesOf_(items);
   return out;
 }
@@ -437,7 +503,7 @@ function notifyMail_(subject, html) {
   try { MailApp.sendEmail({ to, subject: '【MDOR 夥伴專屬 - 訂單通知】' + subject, htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'MDOR 夥伴專屬｜訂貨系統' }); } catch (e) { console.error(e); }
 }
 function mailBody_(id, store, rec, title) {
-  return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>分店：' + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';
+  return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>分店：' + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + (rec.rName ? '<br>收件人：' + rec.rName + '　' + rec.rPhone + (rec.method === M.HOME ? '<br>收件地址：' + rec.rAddr : '') : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';
 }
 function oaToken_() {
   const cache = CacheService.getScriptCache();
@@ -551,7 +617,8 @@ API.adminPlaceOrder = function (req, ctx) {
     const items = {}; c.lines.forEach(l => items[l.code] = l.q);
     const status = paid ? S.SHIP : (PREPAY(method) ? S.PAY : S.CONFIRM);
     const id = nextOrderId_();
-    const rec = { id, storeId: store.id, storeName: store.name, tier: store.tier, by: tag, created: date + ' ' + now_().slice(11), ts: Date.now(), method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, src: '活動', tag, paid: paid ? c.total : '', updated: now_() };
+    const r = rcv_(req, method, storeDefRcv_(store), true);
+    const rec = { rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, id, storeId: store.id, storeName: store.name, tier: store.tier, by: tag, created: date + ' ' + now_().slice(11), ts: Date.now(), method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, src: '活動', tag, paid: paid ? c.total : '', updated: now_() };
     insert_('Orders', rec);
     adjustSold_(items, 1);
     log_(id, a.name, '登錄活動訂單「' + tag + '」：' + rec.itemsText + '，' + method + '，應付 NT$' + c.total + (paid ? '，現場已付款' : '，待付款'));
@@ -575,6 +642,8 @@ API.adminEditOrder = function (req, ctx) {
     if (status === S.PAY || status === S.CONFIRM) status = PREPAY(method) ? S.PAY : S.CONFIRM;
     const rec = { method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, edited: '是', updated: now_() };
     if (o.src === '活動' && str_(req.tag)) { rec.tag = str_(req.tag); rec.by = rec.tag; }
+    const dr = storeDefRcv_(store);
+    const r = rcv_(req, method, { name: o.rName || dr.name, phone: o.rPhone || dr.phone, addr: o.rAddr || store.addr }, true); rec.rName = r.rName; rec.rPhone = r.rPhone; rec.rAddr = r.rAddr;
     patch_('Orders', o._row, rec);
     adjustSold_(items, 1);
     log_(o.id, a.name, '修改訂單：' + o.itemsText + '（NT$' + o.total + '）→ ' + rec.itemsText + '（NT$' + c.total + '）' + (method !== o.method ? '，出貨方式改為' + method : ''));
