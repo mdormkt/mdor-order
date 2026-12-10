@@ -774,9 +774,10 @@ const EC = {
 const EC_SHIPPED = ['2030', '3024', '2068', '3032'], EC_ARRIVED = ['2073', '3018', '2063'], EC_PICKED = ['2067', '3022'], EC_NOPICK = ['2074', '3020'];
 const CVS_NAME = { UNIMARTC2C: '7-ELEVEN', FAMIC2C: '全家' };
 function ec_() {
-  const p = PropertiesService.getScriptProperties();
-  if (p.getProperty('ECPAY_ENV') !== 'prod') return Object.assign({ env: 'stage' }, EC.stage);
-  const mid = p.getProperty('ECPAY_MERCHANT_ID'), key = p.getProperty('ECPAY_HASH_KEY'), iv = p.getProperty('ECPAY_HASH_IV');
+  const all = PropertiesService.getScriptProperties().getProperties(), P = {};
+  Object.keys(all).forEach(k => { P[k.trim().toUpperCase()] = String(all[k] || '').trim(); });
+  if (String(P.ECPAY_ENV || '').toLowerCase() !== 'prod') return Object.assign({ env: 'stage' }, EC.stage);
+  const mid = P.ECPAY_MERCHANT_ID, key = P.ECPAY_HASH_KEY, iv = P.ECPAY_HASH_IV;
   if (!mid || !key || !iv) fail_('綠界正式環境的商店代號或金鑰尚未設定（指令碼屬性 ECPAY_MERCHANT_ID / ECPAY_HASH_KEY / ECPAY_HASH_IV）');
   return { env: 'prod', host: EC.prod.host, mid, key, iv };
 }
