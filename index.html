@@ -421,7 +421,8 @@ function restoreMap(){
   S.view="cart";S.msg="";setTimeout(()=>toast(t("cvsPicked",{s:S.cvs})),300);
 }
 const saveCart=()=>{if(S.store&&!S.edit)ls.set("mdor-cart-"+S.store.id,JSON.stringify(S.cart))};
-function defRcv(){return {name:S.me.name||"",phone:S.me.phone||S.store.tel||"",addr:S.store.addr||""}}
+const twPhone=p=>{p=String(p||"").replace(/[\s-]/g,"");return /^\+?8869\d{8}$/.test(p)?"0"+p.slice(-9):p};
+function defRcv(){return {name:S.me.name||"",phone:twPhone(S.me.phone||S.store.tel||""),addr:S.store.addr||""}}
 async function refresh(){const [cat,orders]=await Promise.all([api("catalog",{storeId:S.store.id}),api("myOrders",{storeId:S.store.id})]);S.cat=cat;S.orders=orders}
 
 async function boot(){
@@ -506,7 +507,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("button");
     if(isCvs(S.method)&&!S.cat.ecpay&&!S.cvs.trim()){$("cerr").textContent=t("needCvs");$("cvs").focus();return}
     for(const [id,k,msg] of [["rn","name","needRN"],["rp","phone","needRP"],["ra","addr","needRA"]]){if($(id)&&!S.rcv[k].trim()){$("cerr").textContent=t(msg);$(id).focus();return}}
     if(isCvs(S.method)&&!nameOk(S.rcv.name)){$("cerr").textContent=t("badRN");$("rn").focus();return}
-    if(isCvs(S.method)&&!/^09\d{8}$/.test(S.rcv.phone.trim())){$("cerr").textContent=t("badRP");$("rp").focus();return}
+    S.rcv.phone=twPhone(S.rcv.phone);if(isCvs(S.method)&&!/^09\d{8}$/.test(S.rcv.phone.trim())){$("cerr").textContent=t("badRP");$("rp").focus();return}
     busy(true);
     try{const editing=S.edit,r=await api("placeOrder",{storeId:S.store.id,items:S.cart,method:S.method,cvs:S.cvs.trim(),cvsId:isCvs(S.method)&&S.cvsSel?S.cvsSel.id:"",cvsSub:isCvs(S.method)&&S.cvsSel?S.cvsSel.sub:"",rcv:{name:S.rcv.name.trim(),phone:S.rcv.phone.trim(),addr:S.method==="大榮宅配"?S.rcv.addr.trim():""},editId:editing||undefined});
       if(!editing){ls.set("mdor-cart-"+S.store.id,null)}else{try{S.cart=JSON.parse(ls.get("mdor-cart-"+S.store.id)||"{}")}catch(_){}}
