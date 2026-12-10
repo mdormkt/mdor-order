@@ -57,7 +57,16 @@ function str_(v) {
 function rid_(n) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < n; i++) s += c[Math.floor(Math.random() * c.length)]; return s; }
 function fail_(msg) { throw new Error('USER:' + msg); }
 
+let TC = {};
+function dirty_() { TC = {}; }
+const ZFIX = { phone: 1, rPhone: 1, tel: 1, cvsId: 1 };
+function zfix_(k, v) {
+  if (!v || !ZFIX[k] || !/^\d+$/.test(v)) return v;
+  if (k === 'cvsId') return v.length < 6 ? ('000000' + v).slice(-6) : v;
+  return /^9\d{8}$/.test(v) ? '0' + v : /^[2-8]\d{7,8}$/.test(v) ? '0' + v : v;
+}
 function table_(name) {
+  if (TC[name]) return TC[name];
   let sh = ss_().getSheetByName(name);
   if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns')) {
     sh = ss_().insertSheet(name);
@@ -83,23 +92,27 @@ function table_(name) {
   const idx = map.map(([, h]) => head.indexOf(h));
   const rows = vals.slice(1).map((r, i) => {
     const o = { _row: i + 2 };
-    map.forEach(([k], j) => { o[k] = idx[j] >= 0 ? str_(r[idx[j]]) : ''; });
+    map.forEach(([k], j) => { o[k] = idx[j] >= 0 ? zfix_(k, str_(r[idx[j]])) : ''; });
     return o;
   }).filter(o => map.some(([k]) => o[k] !== ''));
-  return { sh, head, map, rows };
+  return (TC[name] = { sh, head, map, rows });
 }
 function insert_(name, obj) {
   const t = table_(name);
   const row = t.head.map(h => { const m = t.map.find(x => x[1] === h); return m && obj[m[0]] !== undefined ? String(obj[m[0]]) : ''; });
-  t.sh.appendRow(row);
+  const n = t.sh.getLastRow() + 1;
+  if (t.sh.getMaxRows() < n) t.sh.insertRowsAfter(t.sh.getMaxRows(), 50);
+  t.sh.getRange(n, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+  dirty_();
 }
 function patch_(name, rowNo, patch) {
   const t = table_(name);
   Object.keys(patch).forEach(k => {
     const m = t.map.find(x => x[0] === k); if (!m) return;
     const c = t.head.indexOf(m[1]); if (c < 0) return;
-    t.sh.getRange(rowNo, c + 1).setValue(String(patch[k]));
+    t.sh.getRange(rowNo, c + 1).setNumberFormat('@').setValue(String(patch[k]));
   });
+  dirty_();
 }
 function setting_(key) { const r = table_('Settings').rows.find(x => x.key === key); return r ? r.value : ''; }
 function log_(orderId, who, what) { insert_('Logs', { time: now_(), orderId, who, what }); }
@@ -168,7 +181,7 @@ function onOpen() {
     .addItem('測試 LINE 推播設定', 'testLine')
     .addToUi();
 }
-function testEmail() { notifyMail_('測試通知', '<p>這是一封測試信，代表 Email 通知設定正常。</p>'); SpreadsheetApp.getUi().alert('已寄出測試信到：' + setting_('通知Email')); }
+function testEmail() { sendMail_('測試通知', '<p>這是一封測試信，代表 Email 通知設定正常。</p>'); SpreadsheetApp.getUi().alert('已寄出測試信到：' + setting_('通知Email')); }
 function testLine() {
   const tok = oaToken_();
   SpreadsheetApp.getUi().alert(tok ? 'LINE 推播設定正常（已取得發訊權限）。' : '無法取得 LINE 發訊權限，請確認指令碼屬性 OA_CHANNEL_SECRET 是否正確。');
@@ -185,7 +198,7 @@ function doPost(e) {
     try { r = ecNotify_(fp); } catch (err) { console.error(err && err.stack || err); r = '0|' + (err && err.message || err); }
     return ContentService.createTextOutput(r);
   }
-  let res;
+  let res; dirty_();
   try {
     const req = JSON.parse(e.postData.contents || '{}');
     const fn = API[req.action];
@@ -228,7 +241,7 @@ const API = {};
 
 API.login = function (req) {
   const who = verifyIdToken_(req.idToken);
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     let bound = '';
     if (req.invite) {
@@ -257,7 +270,7 @@ API.login = function (req) {
 
 API.clogin = function (req) {
   const who = verifyIdToken_(req.idToken);
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     const t = table_('Customers');
     if (!t.rows.find(c => c.lineId === who.lineId)) insert_('Customers', { id: 'C' + rid_(7), lineId: who.lineId, lineName: who.lineName, name: '', created: now_(), ref: str_(req.ref).slice(0, 20) });
@@ -373,12 +386,12 @@ API.adminSaveHistory = function (req, ctx) {
 API.adminDeleteHistory = function (req, ctx) {
   needAdmin_(ctx);
   const t = table_('History'); const h = t.rows.find(x => x.id === req.id); if (!h) fail_('找不到這筆資料');
-  t.sh.deleteRow(h._row);
+  t.sh.deleteRow(h._row); dirty_();
   return API.adminHistory(req, ctx);
 };
 API.adminImportHistory = function (req, ctx) {
   const a = needAdmin_(ctx);
-  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000); dirty_();
   try {
     const stores = table_('Stores').rows, cur = today_().slice(0, 7);
     let add = 0, upd = 0; const bad = [];
@@ -513,7 +526,7 @@ API.adminToggleCamp = function (req, ctx) {
 API.adminDeleteCamp = function (req, ctx) {
   needAdmin_(ctx);
   const t = table_('Campaigns'); const c = t.rows.find(x => x.id === req.id); if (!c) fail_('找不到活動');
-  t.sh.deleteRow(c._row);
+  t.sh.deleteRow(c._row); dirty_();
   return API.adminCamps(req, ctx);
 };
 
@@ -652,7 +665,7 @@ API.placeOrder = function (req, ctx) {
   const method = [M.HOME, M.CVS, M.COD, M.PICK].indexOf(req.method) >= 0 ? req.method : fail_('請選擇出貨方式');
   const cvs = (method === M.CVS || method === M.COD) ? str_(req.cvs) : '';
   if ((method === M.CVS || method === M.COD) && !cvs) fail_('請填寫取貨門市');
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     let old = null;
     if (req.editId) {
@@ -690,7 +703,8 @@ API.placeOrder = function (req, ctx) {
       if (cvs) Object.assign(p, { cvs, cvsId: cv.cvsId, cvsSub: cv.cvsSub });
       patch_('Customers', store._row, p);
     } else if (cvs && (cvs !== store.cvs || cv.cvsId !== store.cvsId)) { const st = table_('Stores').rows.find(s => s.id === store.id); patch_('Stores', st._row, { cvs, cvsId: cv.cvsId, cvsSub: cv.cvsSub }); }
-    return { id };
+    let order = null; try { const o = table_('Orders').rows.find(x => x.id === id); if (o) order = orderOut_(o, true); } catch (e) {}
+    return { id, order };
   } finally { lock.releaseLock(); }
 };
 
@@ -714,7 +728,7 @@ API.myOrders = function (req, ctx) {
 };
 
 API.cancelOrder = function (req, ctx) {
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     const o = table_('Orders').rows.find(x => x.id === req.orderId);
     if (!o) fail_('找不到這張訂單');
@@ -753,7 +767,7 @@ API.reportPayment = function (req, ctx) {
 function autoCancel() {
   const days = shipRule_().days;
   const limit = Date.now() - days * 864e5;
-  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000); dirty_();
   try {
     table_('Orders').rows.filter(o => o.status === S.PAY && num_(o.ts) && num_(o.ts) < limit).forEach(o => {
       patch_('Orders', o._row, { status: S.CANCEL, updated: now_() });
@@ -761,7 +775,7 @@ function autoCancel() {
       log_(o.id, '系統', days + ' 天未匯款，自動取消');
     });
     const t = table_('Sessions'); const d = today_();
-    t.rows.filter(s => s.exp < d).reverse().forEach(s => t.sh.deleteRow(s._row));
+    t.rows.filter(s => s.exp < d).reverse().forEach(s => t.sh.deleteRow(s._row)); dirty_();
   } finally { lock.releaseLock(); }
   try { ecPoll_(); } catch (e) { console.warn(e); }
 }
@@ -819,7 +833,7 @@ function mapBack_(p) {
 function esc_(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 API.adminShipCvs = function (req, ctx) {
   const a = needAdmin_(ctx);
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     const o = table_('Orders').rows.find(x => x.id === req.orderId); if (!o) fail_('找不到這張訂單');
     if (o.status !== S.SHIP) fail_('只有「待出貨」的訂單可以建立寄件單');
@@ -883,7 +897,7 @@ function pushShipped_(o, t) {
 function ecNotify_(p) {
   const c = ec_();
   if (String(p.CheckMacValue || '').toUpperCase() !== ecMac_(p, c)) { console.warn('ECPay CheckMacValue 不符', JSON.stringify(p)); return '0|CheckMacValueError'; }
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     const o = table_('Orders').rows.find(x => x.lgId && x.lgId === String(p.AllPayLogisticsID));
     if (o) ecApply_(o, p.RtnCode, p.RtnMsg || '', '綠界通知');
@@ -904,10 +918,29 @@ function ecPoll_() {
 }
 
 /* ================= 通知 ================= */
-function notifyMail_(subject, html) {
+function sendMail_(subject, html) {
   const to = setting_('通知Email'); if (!to) return;
   const cs = /\bMC\d{8}-\d{3}/.test(subject);
   try { MailApp.sendEmail({ to, subject: (cs ? '【MDOR 美迪兒｜線上購物 - 訂單通知】' : '【MDOR 夥伴專屬 - 訂單通知】') + subject.replace(/^消費者/, ''), htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'MDOR 夥伴專屬｜訂貨系統' }); } catch (e) { console.error(e); }
+}
+function notifyMail_(subject, html) {
+  // 先排入佇列，由每分鐘的 flushMail 觸發器寄出，讓下單不用等寄信
+  try {
+    mailTrigger_();
+    PropertiesService.getScriptProperties().setProperty('MQ_' + Date.now() + '_' + rid_(4), JSON.stringify({ subject, html }));
+  } catch (e) { console.warn('mail queue', e); sendMail_(subject, html); }
+}
+function mailTrigger_() {
+  const c = CacheService.getScriptCache(); if (c.get('mq_trig')) return;
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'flushMail')) ScriptApp.newTrigger('flushMail').timeBased().everyMinutes(1).create();
+  c.put('mq_trig', '1', 21600);
+}
+function flushMail() {
+  const p = PropertiesService.getScriptProperties(), all = p.getProperties();
+  Object.keys(all).filter(k => k.indexOf('MQ_') === 0).sort().forEach(k => {
+    p.deleteProperty(k);
+    try { const m = JSON.parse(all[k]); sendMail_(m.subject, m.html); } catch (e) { console.error('flushMail', e); }
+  });
 }
 function mailBody_(id, store, rec, title) {
   return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>' + (store.consumer ? '顧客：' : '分店：') + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + (rec.rName ? '<br>收件人：' + rec.rName + '　' + rec.rPhone + (rec.method === M.HOME ? '<br>收件地址：' + rec.rAddr : '') : '') + (rec.camp ? '<br>套用活動：' + rec.camp + (rec.coupon ? '（優惠碼 ' + rec.coupon + '）' : '') : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';
@@ -972,7 +1005,7 @@ API.adminOrder = function (req, ctx) {
 
 API.adminAction = function (req, ctx) {
   const a = needAdmin_(ctx);
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     const o = table_('Orders').rows.find(x => x.id === req.orderId);
     if (!o) fail_('找不到這張訂單');
@@ -1025,7 +1058,7 @@ API.adminPlaceOrder = function (req, ctx) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(req.date || '') ? req.date : today_();
   const paid = !!req.paid;
   if (paid && method === M.COD) fail_('現場已付款的訂單，請選「超商純取貨」而不是「超商取貨付款」');
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     const c = price_(store, req.items, method, '', true);
     const items = {}; c.lines.forEach(l => items[l.code] = l.q);
@@ -1042,7 +1075,7 @@ API.adminPlaceOrder = function (req, ctx) {
 };
 API.adminEditOrder = function (req, ctx) {
   const a = needAdmin_(ctx);
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
     const o = table_('Orders').rows.find(x => x.id === req.orderId); if (!o) fail_('找不到這張訂單');
     if ([S.SHIPPED, S.READY, S.DONE, S.CANCEL].indexOf(o.status) >= 0) fail_('這張訂單已出貨或已結束，無法修改');
@@ -1126,7 +1159,7 @@ API.adminUnbind = function (req, ctx) {
 
 API.adminImport = function (req, ctx) {
   needAdmin_(ctx);
-  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000); dirty_();
   try {
     const rows = (req.rows || []).map(r => ({ store: str_(r[0]), name: str_(r[1]), phone: str_(r[2]), tier: str_(r[3]) || '加盟', addr: str_(r[4]), tel: str_(r[5]) })).filter(r => r.store && r.name);
     let ns = 0, nm = 0, skip = 0;
@@ -1203,7 +1236,7 @@ API.adminDeletePromo = function (req, ctx) {
   needAdmin_(ctx);
   const t = table_('Promos'); const p = t.rows.find(x => x.id === req.id); if (!p) fail_('找不到特惠');
   if (table_('Orders').rows.some(o => JSON.parse(o.items || '{}')[p.code])) fail_('這個特惠已有訂單，不能刪除，只能「結束」');
-  t.sh.deleteRow(p._row);
+  t.sh.deleteRow(p._row); dirty_();
   return API.adminPromos(req, ctx);
 };
 API.adminEndPromo = function (req, ctx) {

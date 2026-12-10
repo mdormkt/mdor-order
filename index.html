@@ -719,7 +719,8 @@ document.addEventListener("click",async e=>{const el=e.target.closest("button");
     try{const editing=S.edit,r=await api("placeOrder",{storeId:S.store.id,items:S.cart,coupon:S.coupon?S.coupon.code:"",method:S.method,cvs:S.cvs.trim(),cvsId:isCvs(S.method)&&S.cvsSel?S.cvsSel.id:"",cvsSub:isCvs(S.method)&&S.cvsSel?S.cvsSel.sub:"",rcv:{name:S.rcv.name.trim(),phone:S.rcv.phone.trim(),addr:S.method==="大榮宅配"?S.rcv.addr.trim():""},editId:editing||undefined});
       if(!editing){ls.set("mdor-cart-"+S.store.id,null)}else{try{S.cart=JSON.parse(ls.get("mdor-cart-"+S.store.id)||"{}")}catch(_){}}
       if(!editing)S.cart={};S.edit=null;if(S.method==="超商純取貨"||S.method==="超商取貨付款")S.store.cvs=S.cvs.trim();
-      await refresh();S.detail=r.id;S.view="detail";S.msg=editing?t("edited"):(prepay(S.method)?t("placedPay"):t("placed"));S.shot=null;render();window.scrollTo(0,0)}
+      if(r.order){S.orders=[r.order,...S.orders.filter(o=>o.id!==r.id)];refresh().then(()=>{if(S.view==="detail")render()}).catch(()=>{})}else await refresh();
+      S.detail=r.id;S.view="detail";S.msg=editing?t("edited"):(prepay(S.method)?t("placedPay"):t("placed"));S.shot=null;render();window.scrollTo(0,0)}
     catch(err){$("cerr").textContent=err.message;try{await refresh()}catch(_){}}finally{busy(false)}return}
   if(D.v){S.view=D.v;S.msg="";S.cc=null;render();window.scrollTo(0,0);if(D.v==="orders"&&S.store)api("myOrders",{storeId:S.store.id}).then(o=>{S.orders=o;if(S.view==="orders")render()}).catch(()=>{})}
 });
