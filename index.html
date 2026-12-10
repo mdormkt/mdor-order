@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MDOR 夥伴專屬｜訂貨系統</title>
+<meta name="description" content="MDOR 美迪兒加盟經銷專屬訂貨系統">
+<meta property="og:title" content="MDOR 夥伴專屬｜訂貨系統">
+<meta property="og:description" content="MDOR 美迪兒加盟經銷專屬訂貨系統">
+<meta property="og:image" content="https://mdormkt.github.io/mdor-order/assets/banner-white.webp">
 <link rel="icon" href="assets/logo-white.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Sans:wght@500;700;900&display=swap" rel="stylesheet">
@@ -241,9 +245,9 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 S.lang=ls.get("mdor-lang")==="vi"?"vi":"zh";S.token=ls.get("mdor-token");
 const $=id=>document.getElementById(id),app=$("app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const SHOP=(()=>{const q=new URLSearchParams(location.search).get("shop");try{if(q==="1")sessionStorage.setItem("mdor-shop","1");return q==="1"||sessionStorage.getItem("mdor-shop")==="1"}catch(e){return q==="1"}})();
-const CT={zh:{login:"MDOR 美迪兒｜線上購物",loginSub:"用 LINE 帳號登入，就可以開始購物。",orig:"售價",subO:"商品合計",shipTo:"訂購人",bound:"歡迎來到 MDOR 美迪兒線上購物！",unit:"{p} × {q}",rcvHint:"第一次填寫後系統會記住，下次自動帶入。"},
-vi:{login:"MDOR 美迪兒｜Mua sắm trực tuyến",loginSub:"Đăng nhập bằng LINE để bắt đầu mua sắm.",orig:"Giá",subO:"Tổng tiền hàng",shipTo:"Người đặt",bound:"Chào mừng bạn đến với MDOR!",unit:"{p} × {q}",rcvHint:"Thông tin sẽ được ghi nhớ cho lần sau."}};
+const SHOP=(()=>{const q=/shop\.html$/.test(location.pathname)?"1":new URLSearchParams(location.search).get("shop");try{if(q==="1")sessionStorage.setItem("mdor-shop","1");return q==="1"||sessionStorage.getItem("mdor-shop")==="1"}catch(e){return q==="1"}})();
+const CT={zh:{login:"MDOR 美迪兒｜線上購物",loginSub:"用 LINE 帳號登入，就可以開始購物。",orig:"售價",subO:"商品合計",shipTo:"訂購人",bound:"歡迎來到 MDOR 美迪兒線上購物！",unit:"{p} × {q}",rcvHint:"第一次填寫後系統會記住，下次自動帶入。",cbar:"已選 {n} 件｜合計"},
+vi:{login:"MDOR 美迪兒｜Mua sắm trực tuyến",loginSub:"Đăng nhập bằng LINE để bắt đầu mua sắm.",orig:"Giá",subO:"Tổng tiền hàng",shipTo:"Người đặt",bound:"Chào mừng bạn đến với MDOR!",unit:"{p} × {q}",rcvHint:"Thông tin sẽ được ghi nhớ cho lần sau.",cbar:"Đã chọn {n}｜Tổng"}};
 const t=(k,v={})=>{let s=SHOP&&CT[S.lang][k]!=null?CT[S.lang][k]:T[S.lang][k];if(s==null)s=T.zh[k]??k;for(const x in v)s=s.replaceAll("{"+x+"}",v[x]);return s};
 const nt=n=>"NT$"+Number(n||0).toLocaleString("en-US");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -448,7 +452,7 @@ function render(){
   $("foot").style.setProperty("--pb",showBar?"116px":"58px");
   const focus=document.activeElement&&document.activeElement.id;
   app.innerHTML=S.view==="home"?vHome():S.view==="cart"?vCart():S.view==="orders"?vOrders():S.view==="detail"?vDetail():vShop();
-  $("navHome").hidden=SHOP;document.body.classList.toggle("hmbg",S.view==="home"&&mode==="app");
+  $("navHome").style.display=SHOP?"none":"";document.body.classList.toggle("hmbg",S.view==="home"&&mode==="app");
   if(focus==="sq"){const i=$("sq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
 }
 const setMode=(m,...a)=>{mode=m;modeArgs=a;render()};

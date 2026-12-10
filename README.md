@@ -8,3 +8,7 @@
 - 設定：`config.js`（API 網址、LIFF ID）
 
 資料（訂單、帳號、商品）都存在 Google 試算表，這個儲存庫只放網頁程式，不放任何個人資料或密碼。
+
+## 消費者購物頁
+
+`shop.html` 由 `python3 tools/build_shop.py` 從 `index.html` 產生，修改 index.html 後要重新產生。

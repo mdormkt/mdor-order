@@ -773,7 +773,8 @@ function ecPoll_() {
 /* ================= 通知 ================= */
 function notifyMail_(subject, html) {
   const to = setting_('通知Email'); if (!to) return;
-  try { MailApp.sendEmail({ to, subject: '【MDOR 夥伴專屬 - 訂單通知】' + subject, htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'MDOR 夥伴專屬｜訂貨系統' }); } catch (e) { console.error(e); }
+  const cs = /\bMC\d{8}-\d{3}/.test(subject);
+  try { MailApp.sendEmail({ to, subject: (cs ? '【MDOR 美迪兒｜線上購物 - 訂單通知】' : '【MDOR 夥伴專屬 - 訂單通知】') + subject.replace(/^消費者/, ''), htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'MDOR 夥伴專屬｜訂貨系統' }); } catch (e) { console.error(e); }
 }
 function mailBody_(id, store, rec, title) {
   return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>' + (store.consumer ? '顧客：' : '分店：') + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + (rec.rName ? '<br>收件人：' + rec.rName + '　' + rec.rPhone + (rec.method === M.HOME ? '<br>收件地址：' + rec.rAddr : '') : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';

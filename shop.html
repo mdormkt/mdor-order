@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<!-- 此檔由 tools/build_shop.py 從 index.html 產生，請勿直接修改 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MDOR 美迪兒｜線上購物</title>
+<meta name="description" content="MDOR 美迪兒官方線上購物，LINE 登入即可選購">
+<meta property="og:title" content="MDOR 美迪兒｜線上購物">
+<meta property="og:description" content="MDOR 美迪兒官方線上購物，LINE 登入即可選購">
+<meta property="og:image" content="https://mdormkt.github.io/mdor-order/assets/banner-white.webp">
+<link rel="icon" href="assets/logo-white.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Sans:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1f1f1f;--sub:#545454;--mute:#8b8b8b;--line:#e8e8e8;--soft:#f5f6f6;--t:#2098A6;--td:#167884;--tl:#e3f3f5;--g:#C39714;--gl:#fbf3dc;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:700 15px/1.55 "Noto Sans TC","Noto Sans",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3{margin:0;font-weight:900;line-height:1.3}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;padding:0}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--g);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px;width:100%;flex:1}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:900}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{position:sticky;top:0;z-index:6;background:var(--t);color:#fff;padding-top:env(safe-area-inset-top)}
+.top .in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;min-height:56px}
+.logo{height:32px;width:auto;display:block}
+.brand{display:flex;align-items:center;gap:10px}.brand .sys{color:#fff;font-weight:700;font-size:14px;padding-left:10px;border-left:1px solid #ffffff70;white-space:nowrap}
+.brand .sys{display:flex;flex-wrap:wrap}.brand .sys i{font-style:normal}
+@media(max-width:480px){.brand{gap:8px}.brand .sys{flex-direction:column;font-size:12.5px;line-height:1.3;padding-left:8px}.brand .sys i{display:none}.logo{height:28px}}
+.lang button{white-space:nowrap}.lang{flex:none;display:flex;border:1px solid #ffffff80;border-radius:4px;overflow:hidden}
+.lang button{min-height:30px;padding:0 10px;font-size:12px;color:#fff}
+.lang button.on{background:#fff;color:var(--td)}
+.store{background:#fff;border-bottom:1px solid var(--line)}
+.store .in{max-width:560px;margin:0 auto;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--sub)}
+.store b{color:var(--ink);font-size:14px}
+.tier{color:var(--td);border:1px solid var(--t);border-radius:3px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.sw{color:var(--td);font-size:13px;min-height:32px;text-decoration:underline}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:4px;font-weight:900;font-size:16px;min-height:52px}
+.btn.p{background:var(--t);color:#fff}
+.btn.line{background:#06C755;color:#fff}
+.btn.o{border:1.5px solid var(--t);color:var(--td);width:auto;padding:0 28px;margin:0 auto}
+.btn.r{border:1.5px solid #e8c2bd;color:var(--red);background:#fff;width:auto;padding:0 18px;min-height:44px;font-size:15px}
+.btn.r.sure{background:var(--red);color:#fff;border-color:var(--red)}
+.btn[disabled]{opacity:.5;cursor:wait}
+.center{padding:60px 0 20px;text-align:center}
+.center h1{font-size:24px;margin-bottom:10px}
+.center p{color:var(--sub);font-weight:500;margin:0 auto 26px;max-width:28em;text-wrap:balance}
+.spin{width:34px;height:34px;border:3px solid var(--tl);border-top-color:var(--t);border-radius:50%;margin:30px auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.notice{background:var(--soft);border-left:3px solid var(--g);padding:12px 14px;font-size:14px;margin:14px 0;font-weight:500}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:8px 0}
+.ok{background:var(--tl);color:var(--td);padding:12px 14px;font-size:14px;margin:6px 0 4px}
+.evt{display:inline-block;background:#fff6d6;color:#7a5a00;border:1px solid #f0dc96;border-radius:3px;font-size:12px;font-weight:700;padding:1px 8px;margin:6px 0 2px}
+.picker button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;text-align:start;font-size:16px}
+
+.promo{margin:16px -16px 0;background:var(--soft);padding:18px 16px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.promo img{width:120px;height:120px;object-fit:contain;background:#fff;display:block}
+.promo .k{display:inline-block;font-size:12px;color:#fff;background:var(--g);padding:1px 8px;border-radius:2px;margin-bottom:6px}
+.promo h2{font-size:17px}
+.promo s{color:var(--mute);font-weight:500;font-size:13px}
+.promo .pp{font-size:22px;margin-left:6px}
+.promo .m{font-size:12.5px;color:var(--sub);font-weight:500;margin:2px 0 8px}
+.search{position:relative;margin:16px 0 0}
+.search input{width:100%;font-size:16px;font-weight:500;background:var(--soft);border:0;border-radius:4px;padding:12px 14px 12px 40px}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;color:var(--mute)}
+.tabs{display:flex;margin:12px -16px 16px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:none;font-size:15px;color:var(--mute);min-height:46px;padding:0 14px;position:relative}
+.tabs button.on{color:var(--ink);font-weight:900}
+.tabs button.on::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;background:var(--t)}
+.tabs small{font-size:11px;margin-left:3px;color:var(--mute);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+.card{display:flex;flex-direction:column}
+.ph{aspect-ratio:1;background:#fff;position:relative;border-bottom:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.ph .out{position:absolute;inset:0;display:grid;place-items:center;background:#ffffffb3;font-size:13px;color:var(--sub)}
+.ph .out span{background:#fff;border:1px solid var(--line);padding:3px 12px}
+.cd{font-size:11.5px;color:var(--mute);font-weight:500;letter-spacing:.04em;margin-top:10px}
+.nm{font-size:15px;line-height:1.4;margin:2px 0 4px}
+.pr{font-size:17px;margin-bottom:10px}
+.pr small{font-size:11px;color:var(--mute);font-weight:500;margin-right:4px}
+.addb{margin-top:auto;width:100%;border:1.5px solid var(--t);color:var(--td);border-radius:4px;font-size:14px;font-weight:900;min-height:40px;background:#fff}
+.addb[disabled]{border-color:var(--line);color:var(--mute);cursor:not-allowed}
+.qty{margin-top:auto;display:grid;grid-template-columns:40px 1fr 40px;align-items:center;border:1.5px solid var(--t);border-radius:4px;background:#fff}
+.qty button{min-height:38px;font-size:18px;font-weight:900;color:var(--td)}
+.qty button[disabled]{color:var(--line)}
+.qty b{text-align:center;font-size:15px}
+.qty.sm{width:118px;grid-template-columns:34px 1fr 34px}.qty.sm button{min-height:32px}
+.empty-s{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px 0;font-weight:500}
+
+.ttl{font-size:20px;padding:20px 0 6px}
+.blk{border-top:8px solid var(--soft);margin:0 -16px;padding:14px 16px}
+.blk h3{font-size:15px;margin-bottom:6px}
+.li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.li:last-child{border:0}
+.li img{width:56px;height:56px;object-fit:contain;grid-row:span 2;background:#fff;border:1px solid var(--line)}
+.li .r{text-align:end;justify-self:end}
+.meta{font-size:12.5px;color:var(--mute);font-weight:500}
+.sum div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:15px}
+.sum span:first-child{font-weight:500;color:var(--sub)}
+.sum .off span{color:var(--g)!important}
+.sum .tot{border-top:1px solid var(--line);margin-top:8px;padding-top:14px;align-items:baseline}
+.sum .tot span:first-child{color:var(--ink);font-weight:900}
+.sum .tot .num{font-size:26px}
+.free{font-size:13px;margin-top:10px;color:var(--td)}
+.bar{height:4px;background:var(--line);margin-top:6px}.bar i{display:block;height:100%;background:var(--g)}
+.meth{display:grid;gap:8px}.meth label.off{opacity:.5;cursor:not-allowed}
+.cvsbox{border:1px solid var(--line);border-radius:6px;padding:12px;margin-top:10px;background:#fafcfc}.cvsbox .cur{margin-bottom:10px}.cvsbox .cur b{display:block}.cvsbox .cur small{color:var(--mute);font-size:12.5px}
+.cvsbox .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cvsb{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font:inherit;text-align:left;cursor:pointer}
+.cvsb img{width:40px;height:40px;object-fit:contain;flex:none;border-radius:4px}.cvsb span{font-size:13.5px;font-weight:800;color:var(--ink)}
+.cvsb.sel{border-color:var(--t);background:#f2fafb}
+.cvsbox .cur .cvl{float:left;width:30px;height:30px;object-fit:contain;margin:1px 10px 0 0}
+.meth label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 10px;align-items:start;border:1.5px solid var(--line);border-radius:6px;padding:12px 14px;cursor:pointer}
+.meth label.on{border-color:var(--t);background:#f6fbfc}
+.meth input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--t)}
+.meth small{grid-column:2;font-size:12.5px;color:var(--mute);font-weight:500}
+.f{display:block;margin:10px 0 14px}
+.f>span{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+.f>span em{color:var(--red);font-style:normal}
+.f input{width:100%;font-size:16px;font-weight:500;padding:12px 14px;border:1px solid #d6d6d6;border-radius:4px;background:#fff}
+.f input:focus{border-color:var(--t);outline:0}
+.empty{text-align:center;color:var(--mute);padding:90px 0 60px;font-weight:500}
+.empty p{margin:0 0 18px}
+.bk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;background:var(--soft);padding:14px;margin:8px 0 4px}
+.bk dt{color:var(--mute);font-size:13px;font-weight:500}.bk dd{margin:0}
+.cp{min-height:28px;padding:0 10px;margin-left:8px;border:1px solid var(--t);border-radius:3px;font-size:12px;color:var(--td)}
+.up{display:grid;place-items:center;gap:6px;min-height:130px;border:1.5px dashed #c9c9c9;border-radius:4px;color:var(--sub);font-size:14px;cursor:pointer;text-align:center;padding:12px;background:#fff;position:relative}
+.up svg{width:28px;color:var(--t)}
+.up img{max-height:220px;max-width:100%;object-fit:contain}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.up.bad{border-color:var(--red)}
+.steps{list-style:none;margin:10px 0 4px;padding:0}
+.steps li{position:relative;padding:0 0 16px 28px;color:var(--mute);font-size:14px;font-weight:500}
+.steps li::before{content:"";position:absolute;left:3px;top:5px;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.steps li::after{content:"";position:absolute;left:9px;top:19px;bottom:1px;width:2px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps li.d{color:var(--ink);font-weight:700}.steps li.d::before{background:var(--t);border-color:var(--t)}.steps li.d::after{background:var(--t)}
+.steps li.n::before{border-color:var(--g)}
+.st{font-size:12px;font-weight:900;padding:2px 8px;border-radius:2px;white-space:nowrap;background:#fbf3dc;color:#8a6a0a}
+.st.t{background:#e3f3f5;color:var(--td)}.st.done{background:var(--soft);color:var(--mute)}
+.ord{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.ordb{display:block;width:100%;text-align:start}
+.ord .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ord .ft{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;gap:8px}
+.th{display:flex;gap:6px;margin:10px 0 6px;align-items:center}.th img{width:44px;height:44px;object-fit:contain;border:1px solid var(--line);background:#fff}.th span{font-size:12px;color:var(--mute)}
+.re{border:1.5px solid var(--t);color:var(--td);border-radius:4px;font-size:13px;font-weight:900;min-height:36px;padding:0 12px;white-space:nowrap;margin-bottom:2px}
+.mh{font-size:13px;color:var(--mute);background:var(--soft);margin:0 -16px;padding:6px 16px;font-weight:700}
+.hm-hi{display:flex;align-items:center;gap:14px;margin:14px 0 16px}.hm-hi h2{font-size:21px;font-weight:900;margin:1px 0 2px}.hm-hi small{font-size:13px;color:var(--sub)}.hm-hi span{font-size:12.5px;color:var(--mute)}.hm-hi>div{flex:1;min-width:0}
+.hm-av{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 3px #fff,0 0 0 4px #d7ebee}.hm-av0{display:grid;place-items:center;background:#e4f2f4;color:var(--td);font-size:22px;font-weight:900}
+.hm-sw{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;background:#fff;color:var(--td)}
+.hm-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.hm-kpi>div{background:#fff;border-radius:16px;padding:14px 12px;box-shadow:0 2px 12px #1f3a4010}
+.hm-kpi b{display:block;font-size:17px;font-weight:900;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-kpi span:last-child{font-size:11.5px;color:var(--sub)}
+.hm-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%}.hm-ic svg{width:18px;height:18px}.hm-ic.t{background:#e4f2f4;color:var(--td)}.hm-ic.g{background:#fbf1d6;color:#a8790f}.hm-ic.b{background:#eef0f7;color:#4a5a8a}
+.hm-goal{display:flex;align-items:center;gap:12px;background:var(--t);color:#fff;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 6px 18px #2a8f9c33}.hm-goal>div{flex:1;min-width:0}
+.hm-goal small{font-size:12px;opacity:.85}.hm-goal h3{font-size:24px;font-weight:900;margin:2px 0}.hm-goal p{font-size:13px;margin:0 0 12px;opacity:.95}
+.hm-go{background:#fff;color:var(--td);border-radius:99px;padding:8px 16px;font-weight:800;font-size:13px}
+.hm-ring{width:92px;height:92px;flex:none}.hm-ring circle{fill:none;stroke-width:9}.hm-ring .bg{stroke:#ffffff40}.hm-ring .fg{stroke:#f6d77a;stroke-linecap:round}.hm-ring text{fill:#fff;font-size:17px;font-weight:900;text-anchor:middle}
+.hm-card{background:#fff;border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px #1f3a4010}.hm-card .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hm-card .hd b{font-size:15px;font-weight:900}.hm-card .hd button{font-size:12.5px;font-weight:700;color:var(--td);background:none}
+.hm-ch{width:100%;height:auto;display:block;overflow:visible}.hm-ch rect.n{fill:#dcebee}.hm-ch rect.c{fill:var(--t)}.hm-ch rect.g{fill:#d4a72c}.hm-ch text{font-size:10.5px;text-anchor:middle;fill:var(--sub);font-weight:700}.hm-ch text.v{fill:var(--ink)}.hm-ch text.cur{fill:var(--td)}
+.hm-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--sub)}.hm-lg span{display:flex;align-items:center;gap:5px}.hm-lg i{display:inline-block;width:10px;height:10px;border-radius:3px}.hm-lg .ln{height:0;width:14px;border-top:1.5px dashed #d4a72c;border-radius:0}.hm-lg .gd{background:#d4a72c}.hm-lg .tc{background:var(--t)}
+.hm-ch .tl{stroke:#d4a72c;stroke-dasharray:4 4;stroke-width:1}.hm-ch .tlt{text-anchor:start;fill:#a8790f;font-size:10px}
+.hm-o{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);background:none}.hm-o:first-of-type{border-top:0}.hm-o b{font-size:13.5px}.hm-o small{display:block;font-size:11.5px;color:var(--mute)}
+body.hmbg{background:#f4f7f7}body.hmbg .foot{background:#f4f7f7}
+.bq{margin:6px 0 14px;padding:16px 16px 6px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.bq-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);font-weight:700}.bq-got{font-size:12px;color:#8a6400}.bq-got b{font-size:14px}
+.bq-amt{display:block;font-size:28px;font-weight:900;letter-spacing:.3px;margin:2px 0 8px;color:var(--ink)}
+.bq-bar{height:8px;border-radius:8px;background:#e9eef0;overflow:hidden}.bq-bar span{display:block;height:100%;border-radius:8px;background:var(--t)}
+.bq-gap{margin:10px 0 4px;font-size:14px;font-weight:700;color:var(--td)}.bq-gap b{font-size:15.5px}.gold{color:#b8860b}
+.bq-more{display:flex;align-items:center;gap:4px;margin:6px -16px 0;width:calc(100% + 32px);justify-content:center;padding:10px;border:0;border-top:1px solid #f2ead2;background:none;font:inherit;font-size:13px;font-weight:700;color:#8a6400;cursor:pointer}.bq-more svg{width:16px;height:16px;transition:transform .2s}
+.bq-d{padding:6px 0 10px}
+.bq-y{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:6px 0 18px;border-radius:8px;background:#faf7ee}.bq-y div{padding:10px 8px;text-align:center}.bq-y div+div{border-left:1px solid #efe6cc}.bq-y span{display:block;font-size:11.5px;color:var(--sub);line-height:1.35;min-height:2.7em}.bq-y b{display:block;font-size:16px;font-weight:900;margin-top:4px}
+.bq-sh{font-weight:900;font-size:14px;margin-bottom:12px}.bq-sh small{display:block;font-weight:500;font-size:11.5px;color:var(--mute);margin-top:2px}
+.bq-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;padding-top:22px}
+.bq-st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+.bq-st b{font-size:12.5px;font-weight:900;color:#9aa3a5;margin-bottom:5px;white-space:nowrap}
+.bq-st i{display:block;width:100%;height:var(--h);border-radius:4px 4px 0 0;background:#e9eef0}
+.bq-st span{font-size:11.5px;color:var(--sub);margin-top:6px;font-weight:700;white-space:nowrap}
+.bq-st.on b{color:#8a6400}.bq-st.on i{background:#c9a13b}.bq-st.on span{color:#8a6400}
+.bq-st.nx i{background:#fffaf0;border:1.5px dashed #d4a72c}.bq-st.nx b{color:var(--td)}
+.bq-st em{position:absolute;top:-22px;font-style:normal;font-size:10.5px;font-weight:900;color:#fff;background:var(--td);border-radius:10px;padding:2px 7px;white-space:nowrap}
+.bq-note{font-size:11.5px;color:var(--mute);line-height:1.6;margin:14px 0 0}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);margin:8px 0 6px}.kpi div{padding:12px 10px;border-left:1px solid var(--line)}.kpi div:first-child{border:0}.kpi span{display:block;font-size:12px;color:var(--mute);font-weight:500}.kpi b{font-size:17px}
+.back{color:var(--td);font-size:14px;margin-top:6px}
+.shot{max-width:140px;max-height:180px;border:1px solid var(--line);display:block;margin-top:8px}
+.editbar{position:sticky;top:56px;z-index:4;margin:0 -16px;background:#fbf3dc;color:#7a5c08;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 8px 4px 16px;font-size:14px}
+.editbar button{min-height:36px;padding:0 12px;font-size:13px;text-decoration:underline;color:#7a5c08}
+.acts{display:flex;gap:10px;align-items:center;margin:6px 0 4px;flex-wrap:wrap}.acts .btn{margin:0;min-height:44px;font-size:15px}
+
+.foot{background:var(--soft);margin-top:48px;padding:0 0 calc(var(--pb,0px) + env(safe-area-inset-bottom));text-align:center;font-size:12px;line-height:1.9;color:var(--sub);font-weight:500}
+.foot .in{max-width:560px;margin:0 auto;padding:22px 16px 18px}
+.fband{background:var(--t);line-height:0;padding:14px 0}
+.fband img{display:block;width:56%;max-width:220px;height:auto;margin:0 auto}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding-bottom:env(safe-area-inset-bottom);background:#fff}
+.cbar{background:var(--t);color:#fff}
+.cbar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;font-size:14px}
+#cbt{display:flex;flex-direction:column;line-height:1.25}#cbt small{font-size:12px;opacity:.9}#cbt b{font-size:22px;font-weight:900;letter-spacing:.3px;color:#FFD95A}
+.cbar button{background:#fff;color:var(--td);border-radius:4px;padding:0 18px;min-height:40px;font-weight:900;font-size:14px}
+.nav{border-top:1px solid var(--line)}
+.nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);min-height:56px;position:relative}
+.nav button.on{color:var(--t)}
+.nav svg{width:23px;height:23px}
+.nav .bd{position:absolute;top:5px;left:calc(50% + 6px);background:var(--g);color:#fff;font-size:10px;line-height:16px;border-radius:8px;padding:0 5px;font-style:normal;font-weight:900}
+.toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:6px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
+.busy{position:fixed;inset:0;background:#ffffffa0;z-index:40;display:grid;place-items:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><div class="brand"><img class="logo" src="assets/logo-white.webp" alt="Mdor SKINCARE"><span class="sys"><span>MDOR 美迪兒</span><i>｜</i><span>線上購物</span></span></div><div class="lang"><button id="lz">中文</button><button id="lv">Tiếng Việt</button></div></div></header>
+<div class="store" id="storebar" hidden><div class="in"><span><b id="sn"></b>　<span id="un"></span></span><span style="display:flex;gap:10px;align-items:center"><button class="sw" id="swb" hidden></button><span class="tier" id="tr"></span></span></div></div>
+<main class="wrap" id="app"><div class="spin"></div></main>
+<footer class="foot" id="foot"><div class="in">
+  <div>© 美迪兒肌膚生技有限公司 Mdor Biotech CO., LTD.</div>
+  <div>統編：83117097｜服務電話：02-2265-8258</div>
+  <div>新北市土城區中華路一段36號9樓</div>
+  <div id="fh"></div>
+</div><div class="fband"><img src="assets/banner-white.webp" alt="Mdor SKINCARE 美迪兒肌膚生技有限公司 Mdor Biotech CO., LTD."></div></footer>
+<div class="dock" id="dock" hidden>
+  <div class="cbar" id="cbar" hidden><div class="in"><span id="cbt"></span><button data-v="cart" id="cbb"></button></div></div>
+  <nav class="nav"><div class="in">
+    <button data-v="home" id="navHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span data-t="home"></span></button>
+    <button data-v="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16l-1.2 10.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg><span data-t="shop"></span></button>
+    <button data-v="cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h2l2.2 10.5h11L20.5 7.5H6.2"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg><span data-t="cart"></span><i class="bd" id="bd" hidden></i></button>
+    <button data-v="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg><span data-t="orders"></span></button>
+  </div></nav>
+</div>
+<div id="toastv"></div>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const CFG=window.MDOR_CONFIG||{};
+const T={zh:{hours:"客服時間：週一～週五 9:00–18:00（例假日休息）",login:"MDOR 夥伴專屬｜訂貨系統",loginSub:"請點選總部私訊給您的專屬連結，以 LINE 帳號登入。綁定後，之後從官方帳號選單「我要訂貨」即可直接進入。",line:"使用 LINE 登入",loading:"載入中…",notBound:"此 LINE 帳號尚未開通訂貨權限，請聯絡總部取得專屬邀請連結。",adminOk:"管理員帳號開通完成",adminOkSub:"之後請用電腦或手機開啟後台網址，以同一個 LINE 帳號登入。",toAdmin:"前往總部後台",bound:"綁定完成，歡迎使用 MDOR 夥伴專屬｜訂貨系統！",pickLang:"請選擇使用語言",pickLangSub:"之後可隨時在右上角切換",pickStore:"請選擇這次要幫哪家分店訂貨",switch:"切換分店",shop:"商品",cart:"購物車",orders:"訂單",all:"全部",cat_保養品:"保養品","cat_SPA品項":"SPA 品項",out:"暫時缺貨",add:"加入購物車",promo:"本期特惠",until:"活動至 {d}",limit:"每家限購 {n}",left:"剩餘 {n} 組",lim:"已達限購",search:"搜尋品名或貨號",noFound:"找不到符合的商品",orig:"原價",emptyCart:"購物車目前是空的",goShop:"前往選購",items:"訂購明細",unit:"原價 {p} × {q}",punit:"特惠價 {p} × {q}",subO:"商品原價合計",disc:"{t}折扣（{r}折）",promoSub:"特惠商品",ship:"運費",freeShip:"免運",pay:"應付金額",more:"再買 NT${n} 即可免運",gotFree:"已達免運門檻",merged:"與尚未出貨的 {id} 合併出貨，免運",pickFree:"自取免運",submit:"確認送出訂單",saveEdit:"確認修改訂單",cbar:"已選 {n} 件｜原價",toCart:"前往結帳",method:"出貨方式",m_大榮宅配:"大榮貨運宅配","m_超商純取貨":"超商純取貨（7-11／全家）","m_超商取貨付款":"超商取貨付款（7-11／全家）",m_自取:"到總部自取",md_大榮宅配:"寄到收件地址｜先匯款再出貨",md_超商純取貨:"先匯款再出貨",md_超商取貨付款:"到門市取貨時付款",md_自取:"到總部取貨時現場付款｜免運",cvs:"取貨門市",cvsPh:"例：7-ELEVEN 海山門市（店號 123456）",needCvs:"請填寫取貨門市",rcvT:"收件資料",rcvN:"收件人",rcvP:"手機",rcvA:"收件地址",rcvHint:"預設帶入分店資料。在這裡修改只套用到這張訂單，不會改到分店建檔。",rcvPickN:"取貨人",needRN:"請填寫收件人",needRP:"請填寫手機",needRA:"請填寫收件地址",pick7:"選擇門市",pickF:"選擇門市",island:"離島地區不提供配送，請選擇台灣本島的門市或地址",cvsNone:"尚未選擇門市",cvsChange:"重新選擇",needCvsPick:"請選擇取貨門市",cvsIdHint:"超商取件需出示證件，請填寫與證件相同的真實姓名（2～5 個中文字）與 09 開頭手機。",badRN:"取件人姓名請填 2～5 個中文字，不能有數字或符號，並與證件相同",badRP:"手機請填 09 開頭的 10 碼數字",overCvs:"訂單金額超過 {m}，超商無法寄送，請選擇大榮宅配或自取",cvsPicked:"已選擇門市：{s}",home:"首頁",gm:"早安",ga:"午安",ge:"晚安",hmAmt:"{m} 月業績",hmBonus:"本月獎金",hmAct:"進行中訂單",hmGoal:"本月目標",hmGap:"再 {g}",hmTo:"達到 {a}，獎金 {b}",hmShop:"開始叫貨",hmChart:"近 6 個月業績",hmT1:"獎金門檻 {a}",hmRule:"獎金制度",hmHit:"達標月份",hmCur:"本月",hmRecent:"最近訂單",hmAll:"全部",hmNoOrder:"還沒有訂單",bAmt:"{m} 月業績",bGapNext:"再 {g} 達到 {a}，可拿 {b} 獎金",bUp:"再 {g} 達到 {a}，獎金 {b}",bMore:"查看獎金制度與年度累計",bLess:"收起",bNextTag:"下一級",bStepsT:"月業績獎金制度",bStepsSub:"上方為獎金，下方為月業績門檻",bT:"本月達標進度",bNow:"已列入業績",bPend:"另有 {p} 等待總部確認",bGap:"再 {g} 達 {a}，獎金 {b}",bTop:"本月已達最高級距，太棒了！",bGot:"本月獎金",bYA:"{y} 年叫貨金額",bYB:"{y} 年累積獎金",bAll:"歷年累積獎金",bNote:"業績＝折扣後實付金額（不含運費），依下單日期計入，總部確認收款或確認訂單後列入。",bShop:"本月業績 {a}",bLv:"級距",needMethod:"請選擇出貨方式",placed:"訂單已送出！",placedPay:"訂單已送出，匯款後請上傳轉帳截圖並回報末五碼。",edited:"訂單已修改，金額已重新計算",ordersT:"歷史訂單",bankT:"匯款資訊",acctName:"戶名",bankL:"銀行",acct:"帳號",amount:"應匯金額",copy:"複製",copied:"已複製",report:"回報匯款",last5:"帳號末五碼",amt:"匯款金額",date:"匯款日期",shot:"轉帳截圖",req:"必填",upT:"點此上傳轉帳截圖",upS:"支援手機截圖或照片",reup:"點選可重新上傳",send:"送出回報",need5:"請輸入帳號末五碼（5 位數字）",needShot:"請上傳轉帳截圖",reported:"已回報匯款：末五碼 {c}｜NT${a}｜{d}",reportedOk:"已回報匯款，總部對帳後會安排出貨",track:"物流單號",noOrders:"目前還沒有訂單",progress:"訂單進度",payBy:"請在下單後 {n} 天內匯款，逾期訂單會自動取消",payLast:"今天是最後一天，請盡快匯款，否則訂單會自動取消",back:"← 歷史訂單",pcs:"共 {n} 件",shipTo:"訂購分店",again:"再訂一次",reAdd:"已將這張訂單的商品加入購物車",reAddSkip:"已加入購物車（缺貨或已結束的特惠品項已略過）",kMon:"本月訂貨",kYear:"{y} 年累計",kCnt:"訂單數",of_all:"全部",of_act:"進行中",of_done:"已完成",editOrder:"修改訂單",cancelOrder:"取消訂單",cancelSure:"確定取消？再按一次",canceledMsg:"此訂單已取消",editing:"正在修改訂單 {id}",discard:"放棄修改",editT:"修改訂單",editTag:"已修改",locked:"訂單已確認，如需調整請聯絡總部：{p}",evLocked:"活動訂單無法自行修改或取消，如需調整請聯絡總部：{p}",retry:"重新整理",err:"發生錯誤",net:"網路連線不穩，請稍後再試",cfg:"系統尚未完成設定（缺少 API 網址），請聯絡總部。",
+ st:{"待付款":"待付款","待對帳":"待對帳","待確認":"待確認","待出貨":"待出貨","已出貨":"已出貨","可取貨":"可取貨","已完成":"已完成","已取消":"已取消"},
+ stP:["已下單","已回報匯款","總部已確認收款","已出貨","訂單完成"],stC:["已下單","總部已確認","已出貨","取貨付款完成"],stK:["已下單","總部已確認","可以取貨","取貨付款完成"],stP2:["已下單","已回報匯款","總部已確認收款","已出貨","已到店","已取貨"],stC2:["已下單","總部已確認","已出貨","已到店","取貨付款完成"],arrived:"已到店",tier:{"加盟":"加盟","經銷":"經銷","特約經銷":"特約經銷"}},
+vi:{hours:"Giờ CSKH: Thứ 2 – Thứ 6, 9:00–18:00 (nghỉ cuối tuần, ngày lễ)",login:"Hệ thống đặt hàng dành riêng cho đối tác MDOR",loginSub:"Vui lòng mở liên kết riêng do tổng công ty gửi và đăng nhập bằng LINE. Lần sau chỉ cần bấm “Đặt hàng” trong menu tài khoản chính thức.",line:"Đăng nhập bằng LINE",loading:"Đang tải…",notBound:"Tài khoản LINE này chưa được kích hoạt, vui lòng liên hệ tổng công ty để nhận liên kết mời.",adminOk:"Đã kích hoạt tài khoản quản trị",adminOkSub:"Hãy mở trang quản trị và đăng nhập bằng cùng tài khoản LINE.",toAdmin:"Đến trang quản trị",bound:"Liên kết thành công, chào mừng bạn!",pickLang:"Vui lòng chọn ngôn ngữ",pickLangSub:"Có thể đổi bất cứ lúc nào ở góc trên bên phải",pickStore:"Vui lòng chọn cửa hàng đặt hàng lần này",switch:"Đổi cửa hàng",shop:"Sản phẩm",cart:"Giỏ hàng",orders:"Đơn hàng",all:"Tất cả",cat_保養品:"Dưỡng da","cat_SPA品項":"Sản phẩm SPA",out:"Tạm hết hàng",add:"Thêm vào giỏ",promo:"Ưu đãi kỳ này",until:"Đến {d}",limit:"Mỗi cửa hàng tối đa {n}",left:"Còn {n} bộ",lim:"Đã đạt giới hạn",search:"Tìm tên hoặc mã sản phẩm",noFound:"Không tìm thấy sản phẩm phù hợp",orig:"Giá gốc",emptyCart:"Giỏ hàng đang trống",goShop:"Chọn sản phẩm",items:"Chi tiết đơn hàng",unit:"Giá gốc {p} × {q}",punit:"Giá ưu đãi {p} × {q}",subO:"Tổng giá gốc",disc:"Chiết khấu {t} (giảm {p}%)",promoSub:"Sản phẩm ưu đãi",ship:"Phí vận chuyển",freeShip:"Miễn phí",pay:"Tổng thanh toán",more:"Mua thêm NT${n} để được miễn phí vận chuyển",gotFree:"Đã đủ điều kiện miễn phí vận chuyển",merged:"Giao chung với đơn chưa giao {id}, miễn phí vận chuyển",pickFree:"Tự nhận hàng, miễn phí",submit:"Xác nhận gửi đơn",saveEdit:"Xác nhận sửa đơn",cbar:"Đã chọn {n}｜Giá gốc",toCart:"Thanh toán",method:"Hình thức giao hàng",m_大榮宅配:"Giao tận nơi (Đại Vinh)","m_超商純取貨":"Nhận tại cửa hàng tiện lợi (7-11 / FamilyMart)","m_超商取貨付款":"Nhận và trả tiền tại cửa hàng tiện lợi",m_自取:"Tự nhận tại tổng công ty",md_大榮宅配:"Giao đến địa chỉ nhận hàng｜Chuyển khoản trước",md_超商純取貨:"Chuyển khoản trước rồi giao",md_超商取貨付款:"Thanh toán khi nhận hàng",md_自取:"Thanh toán khi nhận tại tổng công ty｜Miễn phí",cvs:"Cửa hàng nhận hàng",cvsPh:"VD: 7-ELEVEN 海山門市（店號 123456）",needCvs:"Vui lòng nhập cửa hàng nhận hàng",rcvT:"Thông tin nhận hàng",rcvN:"Người nhận",rcvP:"Số điện thoại",rcvA:"Địa chỉ nhận hàng",rcvHint:"Mặc định lấy theo thông tin cửa hàng. Thay đổi ở đây chỉ áp dụng cho đơn này.",rcvPickN:"Người nhận hàng",needRN:"Vui lòng nhập người nhận",needRP:"Vui lòng nhập số điện thoại",needRA:"Vui lòng nhập địa chỉ",pick7:"Chọn cửa hàng",pickF:"Chọn cửa hàng",island:"Không giao hàng đến các đảo xa, vui lòng chọn cửa hàng hoặc địa chỉ tại đảo chính Đài Loan",cvsNone:"Chưa chọn cửa hàng",cvsChange:"Chọn lại",needCvsPick:"Vui lòng chọn cửa hàng nhận hàng",cvsIdHint:"Khi nhận hàng tại cửa hàng tiện lợi cần xuất trình giấy tờ, vui lòng nhập họ tên thật giống trên giấy tờ và số điện thoại bắt đầu bằng 09.",badRN:"Tên người nhận phải giống giấy tờ, không có số hoặc ký hiệu",badRP:"Số điện thoại phải là 10 số, bắt đầu bằng 09",overCvs:"Đơn hàng trên {m}, cửa hàng tiện lợi không nhận gửi. Vui lòng chọn giao hàng tận nơi hoặc tự đến lấy",cvsPicked:"Đã chọn cửa hàng: {s}",home:"Trang chủ",gm:"Chào buổi sáng",ga:"Chào buổi chiều",ge:"Chào buổi tối",hmAmt:"Doanh số T{m}",hmBonus:"Thưởng tháng này",hmAct:"Đơn đang xử lý",hmGoal:"Mục tiêu tháng này",hmGap:"Còn {g}",hmTo:"để đạt {a}, thưởng {b}",hmShop:"Đặt hàng",hmChart:"Doanh số 6 tháng gần đây",hmT1:"Mốc thưởng {a}",hmRule:"Chế độ thưởng",hmHit:"Tháng đạt mốc",hmCur:"Tháng này",hmRecent:"Đơn hàng gần đây",hmAll:"Tất cả",hmNoOrder:"Chưa có đơn hàng",bAmt:"Doanh số tháng {m}",bGapNext:"Thêm {g} để đạt {a}, nhận thưởng {b}",bUp:"Thêm {g} để đạt {a}, thưởng {b}",bMore:"Xem chế độ thưởng và tổng kết năm",bLess:"Thu gọn",bNextTag:"Mốc tiếp",bStepsT:"Chế độ thưởng doanh số tháng",bStepsSub:"Trên: tiền thưởng｜Dưới: mốc doanh số",bT:"Tiến độ thưởng tháng này",bNow:"Doanh số đã ghi nhận",bPend:"Còn {p} đang chờ tổng công ty xác nhận",bGap:"Thêm {g} để đạt mốc {a}, thưởng {b}",bTop:"Đã đạt mốc cao nhất",bGot:"Thưởng tháng này",bYA:"Tổng tiền đặt hàng năm {y}",bYB:"Thưởng tích lũy năm {y}",bAll:"Tổng thưởng tích lũy",bNote:"Doanh số = số tiền thực trả sau chiết khấu (không gồm phí vận chuyển), tính theo ngày đặt hàng, ghi nhận sau khi tổng công ty xác nhận.",bShop:"Doanh số tháng này {a}",bLv:"Mốc",needMethod:"Vui lòng chọn hình thức giao hàng",placed:"Đã gửi đơn hàng!",placedPay:"Đã gửi đơn hàng. Sau khi chuyển khoản, vui lòng tải ảnh chụp và báo 5 số cuối.",edited:"Đã sửa đơn hàng, số tiền đã được tính lại",ordersT:"Lịch sử đơn hàng",bankT:"Thông tin chuyển khoản",acctName:"Tên tài khoản",bankL:"Ngân hàng",acct:"Số tài khoản",amount:"Số tiền cần chuyển",copy:"Sao chép",copied:"Đã sao chép",report:"Báo đã chuyển khoản",last5:"5 số cuối tài khoản",amt:"Số tiền đã chuyển",date:"Ngày chuyển",shot:"Ảnh chụp chuyển khoản",req:"bắt buộc",upT:"Bấm để tải ảnh chụp chuyển khoản",upS:"Ảnh chụp màn hình hoặc ảnh từ điện thoại",reup:"Bấm để tải lại",send:"Gửi",need5:"Vui lòng nhập 5 số cuối tài khoản",needShot:"Vui lòng tải ảnh chụp chuyển khoản",reported:"Đã báo chuyển khoản: 5 số cuối {c}｜NT${a}｜{d}",reportedOk:"Đã báo chuyển khoản, tổng công ty sẽ giao hàng sau khi đối soát",track:"Mã vận đơn",noOrders:"Chưa có đơn hàng",progress:"Tiến độ đơn hàng",payBy:"Vui lòng chuyển khoản trong {n} ngày, quá hạn đơn sẽ tự động hủy",payLast:"Hôm nay là ngày cuối, vui lòng chuyển khoản ngay để không bị hủy đơn",back:"← Lịch sử đơn hàng",pcs:"{n} sản phẩm",shipTo:"Cửa hàng đặt",again:"Đặt lại",reAdd:"Đã thêm sản phẩm của đơn này vào giỏ hàng",reAddSkip:"Đã thêm vào giỏ (bỏ qua sản phẩm hết hàng hoặc ưu đãi đã kết thúc)",kMon:"Tháng này",kYear:"Năm {y}",kCnt:"Số đơn",of_all:"Tất cả",of_act:"Đang xử lý",of_done:"Hoàn tất",editOrder:"Sửa đơn hàng",cancelOrder:"Hủy đơn hàng",cancelSure:"Bấm lần nữa để xác nhận hủy",canceledMsg:"Đơn hàng này đã bị hủy",editing:"Đang sửa đơn {id}",discard:"Bỏ sửa",editT:"Sửa đơn hàng",editTag:"Đã sửa",locked:"Đơn đã được xác nhận. Nếu cần điều chỉnh, vui lòng liên hệ tổng công ty: {p}",evLocked:"Đơn hàng sự kiện không thể tự sửa hoặc hủy. Nếu cần điều chỉnh, vui lòng liên hệ tổng công ty: {p}",retry:"Tải lại",err:"Có lỗi xảy ra",net:"Mạng không ổn định, vui lòng thử lại",cfg:"Hệ thống chưa cài đặt xong, vui lòng liên hệ tổng công ty.",
+ st:{"待付款":"Chờ thanh toán","待對帳":"Chờ đối soát","待確認":"Chờ xác nhận","待出貨":"Chờ giao hàng","已出貨":"Đã giao hàng","可取貨":"Có thể nhận hàng","已完成":"Hoàn tất","已取消":"Đã hủy"},
+ stP:["Đã đặt hàng","Đã báo chuyển khoản","Đã xác nhận nhận tiền","Đã giao hàng","Hoàn tất"],stC:["Đã đặt hàng","Tổng công ty đã xác nhận","Đã giao hàng","Đã nhận và thanh toán"],stK:["Đã đặt hàng","Tổng công ty đã xác nhận","Có thể nhận hàng","Đã nhận và thanh toán"],stP2:["Đã đặt hàng","Đã báo chuyển khoản","Đã xác nhận nhận tiền","Đã gửi hàng","Đã đến cửa hàng","Đã nhận hàng"],stC2:["Đã đặt hàng","Tổng công ty đã xác nhận","Đã gửi hàng","Đã đến cửa hàng","Đã nhận và thanh toán"],arrived:"Đã đến cửa hàng",tier:{"加盟":"Nhượng quyền","經銷":"Đại lý","特約經銷":"Đại lý đặc biệt"}}};
+const METHODS=["大榮宅配","超商純取貨","超商取貨付款","自取"];
+const S={lang:"zh",token:null,me:null,store:null,cat:null,orders:[],view:"shop",c:"all",q:"",cart:{},method:"",cvs:"",edit:null,detail:null,of:"all",msg:"",cc:null,shot:null,busy:false};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+S.lang=ls.get("mdor-lang")==="vi"?"vi":"zh";S.token=ls.get("mdor-token");
+const $=id=>document.getElementById(id),app=$("app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SHOP=(()=>{const q=/shop\.html$/.test(location.pathname)?"1":new URLSearchParams(location.search).get("shop");try{if(q==="1")sessionStorage.setItem("mdor-shop","1");return q==="1"||sessionStorage.getItem("mdor-shop")==="1"}catch(e){return q==="1"}})();
+const CT={zh:{login:"MDOR 美迪兒｜線上購物",loginSub:"用 LINE 帳號登入，就可以開始購物。",orig:"售價",subO:"商品合計",shipTo:"訂購人",bound:"歡迎來到 MDOR 美迪兒線上購物！",unit:"{p} × {q}",rcvHint:"第一次填寫後系統會記住，下次自動帶入。",cbar:"已選 {n} 件｜合計"},
+vi:{login:"MDOR 美迪兒｜Mua sắm trực tuyến",loginSub:"Đăng nhập bằng LINE để bắt đầu mua sắm.",orig:"Giá",subO:"Tổng tiền hàng",shipTo:"Người đặt",bound:"Chào mừng bạn đến với MDOR!",unit:"{p} × {q}",rcvHint:"Thông tin sẽ được ghi nhớ cho lần sau.",cbar:"Đã chọn {n}｜Tổng"}};
+const t=(k,v={})=>{let s=SHOP&&CT[S.lang][k]!=null?CT[S.lang][k]:T[S.lang][k];if(s==null)s=T.zh[k]??k;for(const x in v)s=s.replaceAll("{"+x+"}",v[x]);return s};
+const nt=n=>"NT$"+Number(n||0).toLocaleString("en-US");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const toast=m=>{$("toastv").innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toastv").innerHTML="",2800)};
+const busy=on=>{S.busy=on;let b=document.querySelector(".busy");if(on&&!b){b=document.createElement("div");b.className="busy";b.innerHTML='<div class="spin"></div>';document.body.appendChild(b)}if(!on&&b)b.remove()};
+
+async function api(action,data={}){
+  if(!CFG.API_URL)throw new Error(t("cfg"));
+  let r;try{r=await fetch(CFG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token:S.token,...data})})}catch(e){throw new Error(t("net"))}
+  let j;try{j=await r.json()}catch(e){throw new Error(t("net"))}
+  if(!j.ok){if(j.code==="AUTH"){S.token=null;ls.set("mdor-token",null);setTimeout(()=>location.reload(),1200)}throw new Error(j.error||t("err"))}
+  return j.data;
+}
+
+/* ---------- pricing (mirrors server; server is final) ---------- */
+const zr=tier=>String(Math.round((S.cat?.rate||.6)*100)).replace(/0$/,""),vp=()=>100-Math.round((S.cat?.rate||.6)*100);
+const prodOf=code=>S.cat.products.find(p=>p.code===code);
+const promoOf=code=>S.cat.promos.find(p=>p.code===code);
+const editOrd=()=>S.edit&&S.orders.find(o=>o.id===S.edit);
+const mineOf=code=>S.orders.reduce((a,o)=>a+(o.status==="已取消"||o.id===S.edit?0:(o.items[code]||0)),0);
+const leftOf=p=>p.left==null?Infinity:p.left+(editOrd()?.items[p.code]||0);
+const fullP=p=>{const q=S.cart[p.code]||0;return (p.limit&&q+mineOf(p.code)>=p.limit)||q>=leftOf(p)};
+function calc(cart,method){
+  const r=S.cat.rate;let A=0,D=0,Sp=0;const lines=[];
+  for(const code in cart){const q=cart[code];if(!q)continue;const pr=promoOf(code),p=prodOf(code);
+    if(pr){const u=pr.disc?Math.round(pr.price*r):pr.price;Sp+=u*q;lines.push({code,name:pr.name,price:pr.price,q,promo:1,amt:u*q,img:pr.img})}
+    else if(p){const u=Math.round(p.price*r);A+=p.price*q;D+=(p.price-u)*q;lines.push({code,name:p.name,price:p.price,q,amt:p.price*q,img:p.img})}}
+  const base=A-D+Sp,R=S.cat.rule;let ship=method==="自取"||base>=R.threshold||!lines.length?0:R.fee,merge="";
+  if(ship){const pd=S.cat.pending.filter(o=>o.id!==S.edit&&o.method!=="自取");if(pd.length&&(pd.some(o=>o.ship===0)||pd.reduce((a,o)=>a+o.base,0)+base>=R.threshold)){ship=0;merge=pd.map(o=>o.id).sort().pop()}}
+  return{lines,A,D,Sp,base,ship,merge,total:base+ship};
+}
+const cartCount=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
+const cartOrig=()=>Object.entries(S.cart).reduce((a,[k,q])=>{const p=promoOf(k)||prodOf(k);return a+(p?p.price*q:0)},0);
+function setQty(code,d){const pr=promoOf(code);let q=(S.cart[code]||0)+d;if(q<0)q=0;
+  if(pr){if(pr.limit)q=Math.min(q,pr.limit-mineOf(code));q=Math.max(0,Math.min(q,leftOf(pr)))}
+  if(q)S.cart[code]=q;else delete S.cart[code];render()}
+const qty=(code,q,max,sm)=>`<div class="qty ${sm?"sm":""}"><button data-q="${esc(code)}" data-d="-1" aria-label="−">−</button><b>${q}</b><button data-q="${esc(code)}" data-d="1" aria-label="+" ${max?"disabled":""}>+</button></div>`;
+const imgSrc=s=>esc(s||"assets/logo-white.webp");
+
+/* ---------- views ---------- */
+const lineBtn=`<button class="btn line" id="loginB"><svg width="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6c1.4-1.6 2-3.1 2-4.8 0-4.4-4.5-8-10-8z"/></svg>${t("line")}</button>`;
+function vMsg(title,sub,extra=""){return `<section class="center"><h1>${esc(title)}</h1>${sub?`<p>${esc(sub)}</p>`:""}${extra}</section>`}
+function vPicker(){return `<h2 class="ttl">${t("pickStore")}</h2><div class="picker">${S.me.stores.map(s=>`<button data-store="${esc(s.id)}"><span><b>${esc(s.name)}</b></span><span class="tier">${esc(T[S.lang].tier[s.tier]||s.tier)}</span></button>`).join("")}</div>`}
+function pCard(p){const q=S.cart[p.code]||0;
+  return `<article class="card"><div class="ph"><img src="${imgSrc(p.img)}" alt="${esc(p.name)}" loading="lazy">${p.out?`<div class="out"><span>${t("out")}</span></div>`:""}</div>
+  <div class="cd">${esc(p.code)}</div><div class="nm">${esc(p.name)}</div><div class="pr num"><small>${t("orig")}</small>${nt(p.price)}</div>
+  ${p.out?`<button class="addb" disabled>${t("out")}</button>`:q?qty(p.code,q):`<button class="addb" data-q="${esc(p.code)}" data-d="1">${t("add")}</button>`}</article>`}
+function vShop(){
+  const kw=S.q.trim().toLowerCase(),cats=[...new Set(S.cat.products.map(p=>p.cat))];
+  const list=S.cat.products.filter(p=>(S.c==="all"||p.cat===S.c)&&(!kw||p.name.toLowerCase().includes(kw)||p.code.toLowerCase().includes(kw)));
+  return S.cat.promos.map(p=>{const q=S.cart[p.code]||0,f=fullP(p);
+    return `<section class="promo"><img src="${imgSrc(p.img)}" alt="${esc(p.name)}"><div><span class="k">${t("promo")}</span><h2>${esc(p.name)}</h2>
+    <div><s>${nt(p.orig)}</s><span class="pp num">${nt(p.price)}</span></div>
+    <div class="m">${t("until",{d:p.end.slice(5).replace("-","/")})}${p.limit?"｜"+t("limit",{n:p.limit}):""}${p.left!=null?"｜"+t("left",{n:p.left}):""}</div>
+    ${q?qty(p.code,q,f,1):f?`<span class="meta">${t("lim")}</span>`:`<button class="addb" style="width:auto;padding:0 18px" data-q="${esc(p.code)}" data-d="1">${t("add")}</button>`}</div></section>`}).join("")
+  +`<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="sq" type="search" placeholder="${t("search")}" value="${esc(S.q)}"></div>
+  <div class="tabs">${["all",...cats].map(c=>`<button data-cat="${esc(c)}" class="${S.c===c?"on":""}">${esc(c==="all"?t("all"):t("cat_"+c))}<small>${S.cat.products.filter(p=>c==="all"||p.cat===c).length}</small></button>`).join("")}</div>
+  <div class="grid">${list.length?list.map(pCard).join(""):`<div class="empty-s">${t("noFound")}</div>`}</div>`;
+}
+function summary(c,withFree,method){
+  return `<div class="sum">${c.A?`<div><span>${t("subO")}</span><span class="num">${nt(c.A)}</span></div>
+  ${c.D?`<div class="off"><span>${t("disc",{t:T[S.lang].tier[S.store.tier]||S.store.tier,r:zr(),p:vp()})}</span><span class="num">−${nt(c.D)}</span></div>`:""}`:""}
+  ${c.Sp?`<div><span>${t("promoSub")}</span><span class="num">${nt(c.Sp)}</span></div>`:""}
+  <div><span>${t("ship")}</span><span class="num">${c.ship?nt(c.ship):t("freeShip")}</span></div>
+  <div class="tot"><span>${t("pay")}</span><span class="num">${nt(c.total)}</span></div></div>
+  ${!withFree?"":method==="自取"?`<div class="free">✓ ${t("pickFree")}</div>`:c.merge?`<div class="free">✓ ${t("merged",{id:c.merge})}</div>`:c.base<S.cat.rule.threshold?`<div class="free">${t("more",{n:(S.cat.rule.threshold-c.base).toLocaleString("en-US")})}<div class="bar"><i style="width:${Math.min(100,c.base/S.cat.rule.threshold*100)}%"></i></div></div>`:`<div class="free">✓ ${t("gotFree")}</div>`}`;
+}
+const lineRow=(l,edit)=>`<div class="li"><img src="${imgSrc(l.img)}" alt=""><span class="nm" style="margin:0">${esc(l.name)}</span><span class="r num">${nt(l.promo?l.price*l.q:l.price*l.q)}</span>
+  <span class="meta">${esc(l.code)}　${t(l.promo?"punit":"unit",{p:nt(l.price),q:l.q})}</span>${edit?`<span class="r">${qty(l.code,l.q,promoOf(l.code)&&fullP(promoOf(l.code)),1)}</span>`:"<span></span>"}</div>`;
+function vCart(){
+  const eb=S.edit?`<div class="editbar"><span>${t("editing",{id:S.edit})}</span><button data-discard="1">${t("discard")}</button></div>`:"";
+  if(!cartCount())return eb+`<div class="empty"><p>${t("emptyCart")}</p><button class="btn o" data-v="shop">${t("goShop")}</button></div>`;
+  const m=S.method,c=calc(S.cart,m);
+  return eb+`<h2 class="ttl">${t(S.edit?"editT":"cart")}</h2>${S.msg?`<div class="ok">${esc(S.msg)}</div>`:""}
+  <section class="blk" style="border:0"><h3>${t("items")}</h3>${c.lines.map(l=>lineRow(l,1)).join("")}</section>
+  <section class="blk"><h3>${t("method")}</h3><div class="meth">${METHODS.map(k=>{const off=isCvs(k)&&overCvs(c);return `<label class="${m===k?"on":""}${off?" off":""}"><input type="radio" name="meth" value="${k}" ${m===k?"checked":""} ${off?"disabled":""}><span>${t("m_"+k)}</span><small>${esc(off?t("overCvs",{m:nt(S.cat.cvsMax)}):t("md_"+k,{a:S.store.addr||"—"}))}</small></label>`}).join("")}</div>
+  ${isCvs(m)?(S.cat.ecpay?`<div class="cvsbox"><div class="cur">${S.cvsSel?`${S.cvsSel.sub?`<img class="cvl" src="assets/${S.cvsSel.sub==="UNIMARTC2C"?"cvs-711":"cvs-fami"}.webp" alt="">`:""}<b>${esc(cvsLabel(S.cvsSel))}</b>${S.cvsSel.addr?`<small>${esc(S.cvsSel.addr)}</small>`:""}`:`<span class="m">${t("cvsNone")}</span>`}</div><div class="two"><button type="button" class="cvsb s7 ${S.cvsSel&&S.cvsSel.sub==="UNIMARTC2C"?"sel":""}" data-map="UNIMARTC2C"><img src="assets/cvs-711.webp" alt="7-ELEVEN"><span>${t("pick7")} ›</span></button><button type="button" class="cvsb fm ${S.cvsSel&&S.cvsSel.sub==="FAMIC2C"?"sel":""}" data-map="FAMIC2C"><img src="assets/cvs-fami.webp" alt="FamilyMart"><span>${t("pickF")} ›</span></button></div><div class="meta" style="margin-top:8px">${t("island")}</div></div>`:`<label class="f"><span>${t("cvs")} <em>＊${t("req")}</em></span><input id="cvs" value="${esc(S.cvs)}" placeholder="${esc(t("cvsPh"))}"></label>`):""}</section>
+  ${m?`<section class="blk"><h3>${t("rcvT")}</h3>
+  <label class="f"><span>${t(m==="自取"?"rcvPickN":"rcvN")} <em>＊${t("req")}</em></span><input id="rn" value="${esc(S.rcv.name)}" autocomplete="name"></label>
+  <label class="f"><span>${t("rcvP")} <em>＊${t("req")}</em></span><input id="rp" value="${esc(S.rcv.phone)}" inputmode="tel" autocomplete="tel"></label>
+  ${m==="大榮宅配"?`<label class="f"><span>${t("rcvA")} <em>＊${t("req")}</em></span><input id="ra" value="${esc(S.rcv.addr)}" autocomplete="street-address"></label>`:""}
+  <div class="meta">${isCvs(m)?`<b style="color:var(--td)">${t("cvsIdHint")}</b><br>`:""}${t("rcvHint")}</div></section>`:""}
+  <section class="blk">${summary(c,1,m)}<div class="err" id="cerr"></div><button class="btn p" id="sub" style="margin-top:8px">${t(S.edit?"saveEdit":"submit")}　${nt(c.total)}</button></section>`;
+}
+const isCvs=m=>m==="超商純取貨"||m==="超商取貨付款";
+const overCvs=c=>S.cat&&S.cat.cvsMax&&c.total>S.cat.cvsMax;
+const CVSN={UNIMARTC2C:"7-ELEVEN",FAMIC2C:"全家"};
+const cvsLabel=x=>x.label||`${CVSN[x.sub]||""} ${x.name||""}（${x.id}）`.replace(/\s+/g," ").trim();
+const nameOk=n=>{n=(n||"").trim();if(/[0-9\^'`!@#%&*+\\"<>|_~$\[\]{}()=;:,.?\/]/.test(n))return false;const w=[...n].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?2:1),0);return w>=4&&w<=10};
+function openMap(sub){
+  ls.set("mdor-co",JSON.stringify({store:S.store.id,method:S.method,rcv:S.rcv,edit:S.edit,cart:S.edit?S.cart:null,t:Date.now()}));
+  const E=S.cat.ecpay,f=document.createElement("form");f.method="POST";f.action=E.map;
+  const v={MerchantID:E.mid,MerchantTradeNo:"MP"+Date.now().toString(36).toUpperCase(),LogisticsType:"CVS",LogisticsSubType:sub,IsCollection:S.method==="超商取貨付款"?"Y":"N",ServerReplyURL:CFG.API_URL,ExtraData:SHOP?"c":"o",Device:/Mobi|Android|iPhone/i.test(navigator.userAgent)?"1":"0"};
+  for(const k in v){const i=document.createElement("input");i.type="hidden";i.name=k;i.value=v[k];f.appendChild(i)}
+  document.body.appendChild(f);f.submit();
+}
+const pcs=o=>Object.values(o.items).reduce((a,b)=>a+b,0);
+const stC=o=>o.status==="已取消"||o.status==="已完成"?"done":o.status==="待付款"?"":"t";
+const stL=o=>isCvs(o.method)&&o.status==="可取貨"?T[S.lang].arrived:(T[S.lang].st[o.status]||o.status);
+const ym=d=>d.slice(0,7);
+const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
+function steps(o){let arr,i;
+  if(prepay(o.method)){arr=T[S.lang].stP;i={"待付款":0,"待對帳":1,"待出貨":2,"已出貨":3,"已完成":4}[o.status]}
+  else{arr=o.method==="自取"?T[S.lang].stK:T[S.lang].stC;i={"待確認":0,"待出貨":1,"已出貨":2,"可取貨":2,"已完成":3}[o.status]}
+  if(o.method==="超商純取貨"){arr=T[S.lang].stP2;i={"待付款":0,"待對帳":1,"待出貨":2,"已出貨":3,"可取貨":4,"已完成":5}[o.status]}
+  if(o.method==="超商取貨付款"){arr=T[S.lang].stC2;i={"待確認":0,"待出貨":1,"已出貨":2,"可取貨":3,"已完成":4}[o.status]}
+  return `<ol class="steps">${arr.map((s,j)=>`<li class="${j<=i?"d":j===i+1?"n":""}">${s}</li>`).join("")}</ol>`}
+function bonusDetail(B){
+  const y=B.month.slice(0,4),nx=B.next,nIdx=nx?B.tiers.findIndex(x=>x.amt===nx.amt):-1;
+  const steps=B.tiers.map((x,k)=>{const on=B.amt>=x.amt,nxt=k===nIdx;return `<div class="bq-st ${on?"on":""} ${nxt?"nx":""}" style="--h:${34+k*17}px">${nxt?`<em>${t("bNextTag")}</em>`:""}<b class="num">${nt(x.bonus)}</b><i></i><span class="num">${x.amt>=10000?(x.amt/10000)+(S.lang==="zh"?" 萬":"0K"):nt(x.amt)}</span></div>`}).join("");
+  return `<div class="bq-d">
+    <div class="bq-y"><div><span>${t("bYA",{y})}</span><b class="num">${nt(B.yearAmt)}</b></div><div><span>${t("bYB",{y})}</span><b class="num gold">${nt(B.yearBonus)}</b></div><div><span>${t("bAll")}</span><b class="num gold">${nt(B.allBonus)}</b></div></div>
+    <div class="bq-sh">${t("bStepsT")}<small>${t("bStepsSub")}</small></div>
+    <div class="bq-steps">${steps}</div>
+    <p class="bq-note">${B.pending?t("bPend",{p:nt(B.pending)})+"<br>":""}${t("bNote")}</p></div>`;
+}
+const ICO={chart:'<path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/>',gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9S10.5 4 8 5s.5 4 4 4zm0 0s1.5-5 4-4-.5 4-4 4z"/>',box:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>'};
+const ic=(k,c)=>`<span class="hm-ic ${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg></span>`;
+function greet(){const h=new Date().getHours();return t(h<11?"gm":h<17?"ga":"ge")}
+function vHome(){
+  const B=S.cat&&S.cat.bonus;if(!B)return vShop();
+  const nx=B.next,pct=nx?Math.max(0,Math.min(100,B.amt/nx.amt*100)):100,R=34,C=2*Math.PI*R;
+  const act=S.orders.filter(o=>!["已完成","已取消"].includes(o.status));
+  const name=S.me.name||S.lineName||"";
+  const av=S.pic?`<img class="hm-av" src="${esc(S.pic)}" alt="">`:`<span class="hm-av hm-av0">${esc((name||"M").slice(0,1))}</span>`;
+  const mk={};B.months.forEach(m=>mk[m.month]=m);
+  const ms=[];{const d=new Date(+B.month.slice(0,4),+B.month.slice(5,7)-1,1);for(let k=5;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);ms.push(x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"))}}
+  const vals=ms.map(m=>(mk[m]||{amt:0,bonus:0})),t1=B.tiers[0]?B.tiers[0].amt:0,mx=Math.max(t1*1.15,...vals.map(v=>v.amt),1);
+  const W=320,H=150,bw=28,gap=(W-bw*6)/6;
+  const bars=vals.map((v,k)=>{const x=gap/2+k*(bw+gap),h=Math.max(3,v.amt/mx*(H-28)),y=H-h,cur=ms[k]===B.month;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="6" class="${v.bonus?"g":cur?"c":"n"}"/>${v.amt?`<text x="${x+bw/2}" y="${y-6}" class="v">${v.amt>=1000?Math.round(v.amt/1000)+"K":v.amt}</text>`:""}<text x="${x+bw/2}" y="${H+16}" class="m ${cur?"cur":""}">${+ms[k].slice(5)}${S.lang==="zh"?"月":""}</text>`}).join("");
+  const ty=H-t1/mx*(H-28);
+  const chart=`<svg class="hm-ch" viewBox="0 0 ${W} ${H+22}" role="img" aria-label="${esc(t("hmChart"))}">${t1?`<line x1="0" x2="${W}" y1="${ty}" y2="${ty}" class="tl"/>`:""}${bars}</svg><div class="hm-lg">${t1?`<span><i class="ln"></i>${t("hmT1",{a:(t1/10000)+(S.lang==="zh"?" 萬":"0K")})}</span>`:""}<span><i class="gd"></i>${t("hmHit")}</span><span><i class="tc"></i>${t("hmCur")}</span></div>`;
+  const recent=S.orders.slice(0,3).map(o=>`<button class="hm-o" data-o="${esc(o.id)}"><span><b class="num">${esc(o.id)}</b><small>${esc(o.created.slice(5,10).replace("-","/"))}｜${t("pcs",{n:pcs(o)})}</small></span><span class="st ${stC(o)}">${esc(stL(o))}</span><b class="num">${nt(o.total)}</b></button>`).join("")||`<p class="m" style="margin:6px 0">${t("hmNoOrder")}</p>`;
+  return `<section class="hm-hi">${av}<div><small>${greet()} 👋</small><h2>${esc(name)}</h2><span>${esc(S.store.name)}｜${esc(T[S.lang].tier[S.store.tier]||S.store.tier)}</span></div>${S.me.stores.length>1?`<button class="hm-sw" data-swst="1">${t("switch")}</button>`:""}</section>
+  <div class="hm-kpi"><div>${ic("chart","t")}<b class="num">${nt(B.amt)}</b><span>${t("hmAmt",{m:+B.month.slice(5)})}</span></div><div>${ic("gift","g")}<b class="num gold">${nt(B.bonus)}</b><span>${t("hmBonus")}</span></div><div>${ic("box","b")}<b class="num">${act.length}</b><span>${t("hmAct")}</span></div></div>
+  <section class="hm-goal"><div><small>${t("hmGoal")}</small>${nx?`<h3>${t("hmGap",{g:`<span class="num">${nt(nx.gap)}</span>`})}</h3><p>${t("hmTo",{a:nt(nx.amt),b:nt(nx.bonus)})}</p>`:`<h3>${t("bTop")}</h3>`}<button class="hm-go" data-v="shop">${t("hmShop")} ›</button></div>
+  <svg class="hm-ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" class="bg"/><circle cx="42" cy="42" r="${R}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}" transform="rotate(-90 42 42)"/><text x="42" y="47">${Math.floor(pct)}%</text></svg></section>
+  <section class="hm-card"><div class="hd"><b>${t("hmChart")}</b><button data-bk="1">${t(S.bOpen?"bLess":"hmRule")} ›</button></div>${chart}${S.bOpen?bonusDetail(B):""}</section>
+  <section class="hm-card"><div class="hd"><b>${t("hmRecent")}</b><button data-v="orders">${t("hmAll")} ›</button></div>${recent}</section>`;
+}
+function vOrders(){
+  const now=today(),yr=now.slice(0,4),act=o=>!["已完成","已取消"].includes(o.status),ok=S.orders.filter(o=>o.status!=="已取消");
+  const mon=ok.filter(o=>ym(o.created)===ym(now)).reduce((a,o)=>a+o.total,0),year=ok.filter(o=>o.created.startsWith(yr)).reduce((a,o)=>a+o.total,0);
+  const list=S.orders.filter(o=>S.of==="all"||(S.of==="act"?act(o):!act(o)));
+  let last="",html="";
+  for(const o of list){const m=ym(o.created);if(m!==last){last=m;html+=`<div class="mh">${S.lang==="zh"?m.replace("-"," 年 ")+" 月":"Tháng "+(+m.slice(5))+"/"+m.slice(0,4)}</div>`}
+    html+=`<div class="ord"><button class="ordb" data-o="${esc(o.id)}"><div class="h"><b class="num">${esc(o.id)}</b><span class="st ${stC(o)}">${stL(o)}</span></div>
+    <div class="th">${o.lines.slice(0,4).map(l=>`<img src="${imgSrc(l.img)}" alt="">`).join("")}${o.lines.length>4?`<span>+${o.lines.length-4}</span>`:""}</div>
+    ${o.tag?`<div class="evt">${esc(o.tag)}</div>`:""}<div class="ft"><span class="meta">${esc(o.created.slice(0,10).replaceAll("-","/"))}｜${t("pcs",{n:pcs(o)})}</span><span class="num">${nt(o.total)}</span></div></button>
+    <button class="re" data-re="${esc(o.id)}">${t("again")}</button></div>`}
+  return `<h2 class="ttl">${t("ordersT")}</h2>
+  <div class="tabs" style="margin-bottom:0">${["all","act","done"].map(f=>`<button data-of="${f}" class="${S.of===f?"on":""}">${t("of_"+f)}<small>${S.orders.filter(o=>f==="all"||(f==="act"?act(o):!act(o))).length}</small></button>`).join("")}</div>
+  ${list.length?html:`<div class="empty">${t("noOrders")}</div>`}`;
+}
+function vDetail(){
+  const o=S.orders.find(x=>x.id===S.detail);if(!o)return vOrders();
+  const R=S.cat.rule,cancel=o.status==="已取消",editable=["待付款","待確認"].includes(o.status)&&o.src!=="活動";
+  const days=Math.floor((Date.now()-o.ts)/864e5),pre=prepay(o.method);
+  const b=S.cat.bank;
+  return `<button class="back" data-v="orders">${t("back")}</button>
+  ${S.msg?`<div class="ok">${esc(S.msg)}</div>`:""}
+  <section class="blk" style="border:0"><div style="display:flex;justify-content:space-between;align-items:center"><b class="num" style="font-size:17px">${esc(o.id)}</b><span class="st ${stC(o)}">${stL(o)}</span></div>
+  ${o.tag?`<div class="evt" style="margin-top:6px">${esc(o.tag)}</div>`:""}<div class="meta">${esc(o.created.replaceAll("-","/"))}｜${t("shipTo")} ${esc(o.storeName)}${o.edited&&!o.tag?"｜"+t("editTag"):""}</div>
+  <div class="meta">${esc(t("m_"+o.method))}${o.cvs?"｜"+esc(o.cvs):""}</div>
+  ${o.rName?`<div class="meta">${t(o.method==="自取"?"rcvPickN":"rcvN")}：${esc(o.rName)}　${esc(o.rPhone)}${o.method==="大榮宅配"&&o.rAddr?`<br>${t("rcvA")}：${esc(o.rAddr)}`:""}</div>`:""}
+  ${cancel?`<div class="notice">${t("canceledMsg")}</div>`:steps(o)}
+  ${o.track?`<div class="bk" style="display:block">${t("track")}　<b>${esc(o.track)}</b></div>`:""}
+  ${editable?`<div class="acts"><button class="btn o" data-edit="${esc(o.id)}">${t("editOrder")}</button><button class="btn r ${S.cc===o.id?"sure":""}" data-cancel="${esc(o.id)}">${t(S.cc===o.id?"cancelSure":"cancelOrder")}</button></div>`:""}
+  ${!cancel&&!editable&&o.status!=="已完成"?`<div class="notice">${t(o.src==="活動"?"evLocked":"locked",{p:CFG.SERVICE_PHONE||""})}</div>`:""}</section>
+  ${o.status==="待付款"&&pre?`<section class="blk"><h3>${t("bankT")}</h3><div class="${days>=R.days-1?"notice":"meta"}" style="${days>=R.days-1?"color:var(--red)":""}">${days>=R.days-1?t("payLast"):t("payBy",{n:R.days})}</div>
+  <dl class="bk"><dt>${t("acctName")}</dt><dd>${esc(b.name)}</dd><dt>${t("bankL")}</dt><dd>${esc(b.bank)}</dd><dt>${t("acct")}</dt><dd><b class="num" style="font-size:17px">${esc(b.acct)}</b><button class="cp" data-cp="${esc(b.acct)}">${t("copy")}</button></dd><dt>${t("amount")}</dt><dd><b class="num" style="font-size:17px">${nt(o.total)}</b><button class="cp" data-cp="${o.total}">${t("copy")}</button></dd></dl></section>
+  <section class="blk"><h3>${t("report")}</h3><form id="rf" novalidate style="padding-top:4px">
+  <div class="f"><span>${t("shot")} <em>＊${t("req")}</em></span><label class="up" id="upl"><input id="shf" type="file" accept="image/*">${S.shot?`<img src="${S.shot}" alt=""><span class="meta">${t("reup")}</span>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><b>${t("upT")}</b><span class="meta">${t("upS")}</span>`}</label></div>
+  <label class="f"><span>${t("last5")} <em>＊${t("req")}</em></span><input id="l5" inputmode="numeric" maxlength="5"></label>
+  <label class="f"><span>${t("amt")}</span><input id="am" inputmode="numeric" value="${o.total}"></label>
+  <label class="f"><span>${t("date")}</span><input id="dt" type="date" value="${today()}"></label>
+  <div class="err" id="rer"></div><button class="btn p">${t("send")}</button></form></section>`
+  :o.last5?`<section class="blk"><h3>${t("report")}</h3><div class="meta">${t("reported",{c:esc(o.last5),a:Number(o.payAmt||0).toLocaleString("en-US"),d:esc(String(o.payDate).replaceAll("-","/"))})}</div></section>`:""}
+  <section class="blk"><h3>${t("items")}</h3>${o.lines.map(l=>lineRow(l,0)).join("")}
+  <div class="sum">${o.A?`<div><span>${t("subO")}</span><span class="num">${nt(o.A)}</span></div><div class="off"><span>${t("disc",{t:T[S.lang].tier[o.tier]||o.tier,r:String(Math.round((1-o.D/o.A)*100)).replace(/0$/,""),p:Math.round(o.D/o.A*100)})}</span><span class="num">−${nt(o.D)}</span></div>`:""}${o.Sp?`<div><span>${t("promoSub")}</span><span class="num">${nt(o.Sp)}</span></div>`:""}<div><span>${t("ship")}</span><span class="num">${o.ship?nt(o.ship):t("freeShip")}</span></div>${o.merge?`<div style="padding-top:0"><span class="meta">${t("merged",{id:esc(o.merge)})}</span></div>`:""}<div class="tot"><span>${t("pay")}</span><span class="num">${nt(o.total)}</span></div></div></section>
+  <button class="btn o" style="margin:20px auto 0" data-re="${esc(o.id)}">${t("again")}</button>`;
+}
+
+/* ---------- render ---------- */
+let mode="loading",modeArgs=[];
+function render(){
+  document.documentElement.lang=S.lang==="zh"?"zh-Hant":"vi";
+  $("fh").textContent=t("hours");$("lz").className=S.lang==="zh"?"on":"";$("lv").className=S.lang==="vi"?"on":"";
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  const inApp=mode==="app"&&S.cat;
+  $("dock").hidden=!inApp;$("storebar").hidden=SHOP||S.view==="home"&&mode==="app"||!(mode==="app"||mode==="picker")||!S.me;
+  if(S.me){$("un").textContent=S.me.name;$("sn").textContent=S.store?S.store.name:"";$("tr").textContent=S.store?(T[S.lang].tier[S.store.tier]||S.store.tier):"";$("swb").hidden=!(S.me.stores.length>1&&mode==="app");$("swb").textContent=t("switch")}
+  if(mode==="loading"){app.innerHTML=`<div class="center"><div class="spin"></div><p>${t("loading")}</p></div>`;return}
+  if(mode==="login"){app.innerHTML=vMsg(t("login"),t("loginSub"),lineBtn+(modeArgs[0]?`<div class="notice">${esc(modeArgs[0])}</div>`:""));return}
+  if(mode==="msg"){app.innerHTML=vMsg(modeArgs[0],modeArgs[1],modeArgs[2]||"");return}
+  if(mode==="picker"){app.innerHTML=vPicker();return}
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view||(S.view==="detail"&&b.dataset.v==="orders")));
+  const n=cartCount();$("bd").hidden=!n;$("bd").textContent=n;
+  const showBar=n&&S.view==="shop";$("cbar").hidden=!showBar;
+  if(showBar){$("cbt").innerHTML=`<small>${esc(t("cbar",{n}))}</small><b class="num">${nt(cartOrig())}</b>`;$("cbb").textContent=t("toCart")+" →"}
+  $("foot").style.setProperty("--pb",showBar?"116px":"58px");
+  const focus=document.activeElement&&document.activeElement.id;
+  app.innerHTML=S.view==="home"?vHome():S.view==="cart"?vCart():S.view==="orders"?vOrders():S.view==="detail"?vDetail():vShop();
+  $("navHome").style.display=SHOP?"none":"";document.body.classList.toggle("hmbg",S.view==="home"&&mode==="app");
+  if(focus==="sq"){const i=$("sq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+}
+const setMode=(m,...a)=>{mode=m;modeArgs=a;render()};
+
+/* ---------- boot ---------- */
+async function loadStore(id){
+  S.store=S.me.stores.find(s=>s.id===id)||S.me.stores[0];if(!SHOP)ls.set("mdor-store",S.store.id);
+  setMode("loading");
+  const [cat,orders]=await Promise.all([api("catalog",{storeId:S.store.id}),api("myOrders",{storeId:S.store.id})]);
+  S.cat=cat;S.store=Object.assign({},S.store,cat.store);S.orders=orders;S.cvs=S.store.cvs||"";S.rcv=defRcv();S.cvsSel=S.store.cvsId&&S.store.cvsSub?{id:S.store.cvsId,sub:S.store.cvsSub,name:"",label:S.store.cvs}:null;
+  const saved=ls.get("mdor-cart-"+S.store.id);S.cart={};S.edit=null;S.method="";
+  try{const c=JSON.parse(saved||"{}");for(const k in c)if((prodOf(k)&&!prodOf(k).out)||promoOf(k))S.cart[k]=c[k]}catch(e){}
+  S.view=SHOP?"shop":"home";
+  restoreMap();
+  setMode("app");
+}
+function restoreMap(){
+  if(S.islandBack){S.islandBack=0;S.mapBack={keepOnly:1}}
+  const q=S.mapBack;if(!q)return;S.mapBack=null;
+  let co={};try{co=JSON.parse(ls.get("mdor-co")||"{}")}catch(e){}
+  ls.set("mdor-co","");
+  if(co.store&&co.store!==S.store.id)return;
+  if(co.edit){S.edit=co.edit;if(co.cart)S.cart=co.cart}
+  if(co.method)S.method=co.method;if(co.rcv)S.rcv=co.rcv;
+  S.view="cart";S.msg="";
+  if(q.keepOnly){setTimeout(()=>toast(t("island")),300);return}
+  S.cvsSel={id:q.id,sub:q.sub,name:q.name,addr:q.addr};S.cvs=cvsLabel(S.cvsSel);
+  setTimeout(()=>toast(t("cvsPicked",{s:S.cvs})),300);
+}
+const saveCart=()=>{if(S.store&&!S.edit)ls.set("mdor-cart-"+S.store.id,JSON.stringify(S.cart))};
+const twPhone=p=>{p=String(p||"").replace(/[\s-]/g,"");return /^\+?8869\d{8}$/.test(p)?"0"+p.slice(-9):p};
+function defRcv(){return {name:S.me.name||"",phone:twPhone(S.me.phone||S.store.tel||""),addr:S.store.addr||""}}
+async function refresh(){const [cat,orders]=await Promise.all([api("catalog",{storeId:S.store.id}),api("myOrders",{storeId:S.store.id})]);S.cat=cat;S.orders=orders}
+
+async function boot(){
+  render();
+  if(!CFG.API_URL){setMode("msg",t("err"),t("cfg"));return}
+  const qs=new URLSearchParams(location.search);
+  const invite=qs.get("invite"),adminInvite=qs.get("admin");
+  if(qs.get("cvsout")){S.islandBack=1;history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""))}
+  if(qs.get("cvsid")){S.mapBack={id:qs.get("cvsid"),sub:qs.get("cvssub"),name:qs.get("cvsn")||"",addr:qs.get("cvsa")||""};history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""))}
+  try{
+    if(!window.liff)throw new Error(t("net"));
+    await liff.init({liffId:CFG.LIFF_ID});
+    if(SHOP){
+      let cm=S.token?await api("cme").catch(()=>null):null;
+      if(!cm){
+        if(!liff.isLoggedIn()){setMode("login");return}
+        const r=await api("clogin",{idToken:liff.getIDToken(),ref:qs.get("ref")||""});S.token=r.token;ls.set("mdor-token",r.token);
+        cm=await api("cme");S.justBound=1;
+      }
+      const st={id:cm.id,name:cm.name||cm.lineName||"",tier:"消費者",addr:cm.addr||"",tel:cm.phone||"",cvs:cm.cvs||"",cvsId:cm.cvsId||"",cvsSub:cm.cvsSub||""};
+      S.me={name:cm.name||"",phone:cm.phone||"",stores:[st]};
+      if(!ls.get("mdor-lang"))await new Promise(ok=>{
+        setMode("msg",t("pickLang"),"",`<p style="margin-top:-4px">Vui lòng chọn ngôn ngữ</p><div class="picker" style="max-width:320px;margin:18px auto 0"><button data-pl="zh"><b>中文</b><span>›</span></button><button data-pl="vi"><b>Tiếng Việt</b><span>›</span></button></div><p class="meta">${t("pickLangSub")}</p>`);
+        const h=e=>{const x=e.target.closest("[data-pl]");if(!x)return;document.removeEventListener("click",h);setLang(x.dataset.pl);setMode("loading");ok()};document.addEventListener("click",h);
+      });
+      if(S.justBound){S.justBound=0;toast(t("bound"))}
+      await loadStore(st.id);return;
+    }
+    try{if(liff.isLoggedIn()&&liff.getProfile)liff.getProfile().then(p=>{S.pic=p.pictureUrl||"";S.lineName=p.displayName||"";if(S.view==="home"&&mode==="app")render()}).catch(()=>{})}catch(_){}
+    if(invite||adminInvite||!S.token){
+      if(!liff.isLoggedIn()){setMode("login");return}
+      let r;
+      try{r=await api("login",{idToken:liff.getIDToken(),invite,adminInvite})}
+      catch(e1){if(!(invite||adminInvite)||!/連結/.test(e1.message))throw e1;
+        r=await api("login",{idToken:liff.getIDToken()});
+        history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""));
+        if(!r.isMember&&!r.isAdmin)throw e1}
+      S.token=r.token;ls.set("mdor-token",r.token);
+      if(invite||adminInvite)history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""));
+      if(r.bound==="admin"){setMode("msg",t("adminOk"),t("adminOkSub"),`<a class="btn p" href="admin.html" style="text-decoration:none">${t("toAdmin")}</a>`);return}
+      if(!r.isMember){setMode("msg",t("login"),t("notBound"),r.isAdmin?`<a class="btn o" href="admin.html" style="text-decoration:none">${t("toAdmin")}</a>`:"");return}
+      if(r.bound==="store")S.justBound=1;
+    }
+    S.me=await api("me");
+    if(!S.me.stores.length){setMode("msg",t("login"),t("notBound"));return}
+    if(!ls.get("mdor-lang"))await new Promise(ok=>{
+      setMode("msg",t("pickLang"),"",`<p style="margin-top:-4px">Vui lòng chọn ngôn ngữ</p><div class="picker" style="max-width:320px;margin:18px auto 0"><button data-pl="zh"><b>中文</b><span>›</span></button><button data-pl="vi"><b>Tiếng Việt</b><span>›</span></button></div><p class="meta">${t("pickLangSub")}</p>`);
+      const h=e=>{const x=e.target.closest("[data-pl]");if(!x)return;document.removeEventListener("click",h);setLang(x.dataset.pl);setMode("loading");ok()};document.addEventListener("click",h);
+    });
+    if(S.justBound){S.justBound=0;toast(t("bound"))}
+    const last=ls.get("mdor-store");
+    if(S.me.stores.length>1&&!S.me.stores.find(s=>s.id===last)){setMode("picker");return}
+    await loadStore(last);
+  }catch(e){
+    if(/驗證失敗|LINE/.test(e.message)&&window.liff&&liff.isLoggedIn()){try{liff.logout()}catch(_){};setMode("login",e.message);return}
+    setMode("msg",t("err"),e.message,`<button class="btn o" id="retry">${t("retry")}</button>`);
+  }
+}
+
+/* ---------- events ---------- */
+const setLang=l=>{S.lang=l;ls.set("mdor-lang",l);render()};
+if(SHOP){document.title="MDOR 美迪兒｜線上購物";const sy=document.querySelector(".brand .sys");if(sy)sy.innerHTML="<span>MDOR 美迪兒</span><i>｜</i><span>線上購物</span>"}
+$("lz").onclick=()=>setLang("zh");$("lv").onclick=()=>setLang("vi");
+$("swb").onclick=()=>setMode("picker");
+document.addEventListener("input",e=>{if(e.target.id==="sq"&&!e.isComposing){S.q=e.target.value;render()}if(e.target.id==="cvs")S.cvs=e.target.value;const rk={rn:"name",rp:"phone",ra:"addr"}[e.target.id];if(rk)S.rcv[rk]=e.target.value});
+document.addEventListener("compositionend",e=>{if(e.target.id==="sq"){S.q=e.target.value;render()}});
+document.addEventListener("change",async e=>{
+  if(e.target.name==="meth"){S.method=e.target.value;render()}
+  if(e.target.id==="shf"){const f=e.target.files&&e.target.files[0];if(!f)return;try{S.shot=await compress(f);render()}catch(_){toast(t("err"))}}
+});
+function compress(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const m=1400,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=url})}
+document.addEventListener("submit",async e=>{e.preventDefault();
+  if(e.target.id!=="rf"||S.busy)return;
+  const c=$("l5").value.trim();
+  if(!S.shot){$("rer").textContent=t("needShot");$("upl").classList.add("bad");return}
+  if(!/^\d{5}$/.test(c)){$("rer").textContent=t("need5");return}
+  busy(true);
+  try{await api("reportPayment",{orderId:S.detail,last5:c,amount:$("am").value.replace(/\D/g,""),date:$("dt").value,image:S.shot});S.shot=null;await refresh();S.msg=t("reportedOk");render();window.scrollTo(0,0)}
+  catch(err){$("rer").textContent=err.message}finally{busy(false)}
+});
+document.addEventListener("click",async e=>{const el=e.target.closest("button");if(!el||el.disabled||S.busy)return;const D=el.dataset;
+  if(el.id==="loginB"){liff.login({redirectUri:location.href});return}
+  if(el.id==="retry"){location.reload();return}
+  if(D.store){try{await loadStore(D.store)}catch(err){setMode("msg",t("err"),err.message)}return}
+  if(D.cp){const v=D.cp,done=()=>{el.textContent=t("copied");setTimeout(()=>{el.textContent=t("copy")},1500)};try{navigator.clipboard.writeText(v).then(done,done)}catch(_){done()}return}
+  if(D.q){setQty(D.q,+D.d);saveCart();return}
+  if(D.cat){S.c=D.cat;render();return}
+  if(D.of){S.of=D.of;render();return}
+  if(D.o){S.cc=null;S.detail=D.o;S.view="detail";S.msg="";S.shot=null;render();window.scrollTo(0,0);return}
+  if(D.re){const o=S.orders.find(x=>x.id===D.re);let skip=0;
+    for(const k in o.items){const pr=promoOf(k),p=prodOf(k);if((!pr&&!p)||(p&&p.out)){skip++;continue}let q=(S.cart[k]||0)+o.items[k];if(pr){if(pr.limit)q=Math.min(q,pr.limit-mineOf(k));q=Math.min(q,leftOf(pr))}if(q>0)S.cart[k]=q;else skip++}
+    saveCart();S.view="cart";S.msg=t(skip?"reAddSkip":"reAdd");render();window.scrollTo(0,0);return}
+  if(D.swst){setMode("picker");return}
+  if(D.bk){S.bOpen=!S.bOpen;render();return}
+  if(D.map){openMap(D.map);return}
+  if(D.edit){const o=S.orders.find(x=>x.id===D.edit);S.edit=o.id;S.cart={...o.items};S.method=o.method;S.cvs=o.cvs||S.cvs;if(o.cvsId)S.cvsSel={id:o.cvsId,sub:o.cvsSub,label:o.cvs};S.rcv=o.rName?{name:o.rName,phone:o.rPhone,addr:o.rAddr||S.store.addr||""}:defRcv();S.cc=null;S.view="cart";S.msg="";render();window.scrollTo(0,0);return}
+  if(D.discard){S.detail=S.edit;S.edit=null;try{S.cart=JSON.parse(ls.get("mdor-cart-"+S.store.id)||"{}")}catch(_){S.cart={}}S.view="detail";S.msg="";render();return}
+  if(D.cancel){if(S.cc!==D.cancel){S.cc=D.cancel;render();return}busy(true);
+    try{await api("cancelOrder",{orderId:D.cancel});S.cc=null;await refresh();S.msg="";render()}catch(err){toast(err.message)}finally{busy(false)}return}
+  if(el.id==="sub"){
+    if(!S.method){$("cerr").textContent=t("needMethod");return}
+    if(isCvs(S.method)&&S.cat.ecpay&&!S.cvsSel){$("cerr").textContent=t("needCvsPick");return}
+    if(isCvs(S.method)&&!S.cat.ecpay&&!S.cvs.trim()){$("cerr").textContent=t("needCvs");$("cvs").focus();return}
+    for(const [id,k,msg] of [["rn","name","needRN"],["rp","phone","needRP"],["ra","addr","needRA"]]){if($(id)&&!S.rcv[k].trim()){$("cerr").textContent=t(msg);$(id).focus();return}}
+    if(S.method==="大榮宅配"&&/金門|連江|馬祖|澎湖|綠島|蘭嶼|琉球鄉|小琉球/.test(S.rcv.addr)){$("cerr").textContent=t("island");$("ra").focus();return}
+    if(isCvs(S.method)&&!nameOk(S.rcv.name)){$("cerr").textContent=t("badRN");$("rn").focus();return}
+    S.rcv.phone=twPhone(S.rcv.phone);if(isCvs(S.method)&&!/^09\d{8}$/.test(S.rcv.phone.trim())){$("cerr").textContent=t("badRP");$("rp").focus();return}
+    busy(true);
+    try{const editing=S.edit,r=await api("placeOrder",{storeId:S.store.id,items:S.cart,method:S.method,cvs:S.cvs.trim(),cvsId:isCvs(S.method)&&S.cvsSel?S.cvsSel.id:"",cvsSub:isCvs(S.method)&&S.cvsSel?S.cvsSel.sub:"",rcv:{name:S.rcv.name.trim(),phone:S.rcv.phone.trim(),addr:S.method==="大榮宅配"?S.rcv.addr.trim():""},editId:editing||undefined});
+      if(!editing){ls.set("mdor-cart-"+S.store.id,null)}else{try{S.cart=JSON.parse(ls.get("mdor-cart-"+S.store.id)||"{}")}catch(_){}}
+      if(!editing)S.cart={};S.edit=null;if(S.method==="超商純取貨"||S.method==="超商取貨付款")S.store.cvs=S.cvs.trim();
+      await refresh();S.detail=r.id;S.view="detail";S.msg=editing?t("edited"):(prepay(S.method)?t("placedPay"):t("placed"));S.shot=null;render();window.scrollTo(0,0)}
+    catch(err){$("cerr").textContent=err.message;try{await refresh()}catch(_){}}finally{busy(false)}return}
+  if(D.v){S.view=D.v;S.msg="";S.cc=null;render();window.scrollTo(0,0);if(D.v==="orders"&&S.store)api("myOrders",{storeId:S.store.id}).then(o=>{S.orders=o;if(S.view==="orders")render()}).catch(()=>{})}
+});
+boot();
+}
+</script>
+</body>
+</html>
