@@ -7,6 +7,8 @@ rep = [
     ('<meta name="description" content="MDOR 美迪兒加盟經銷專屬訂貨系統">', '<meta name="description" content="MDOR 美迪兒官方線上購物，LINE 登入即可選購">'),
     ('<meta property="og:title" content="MDOR 夥伴專屬｜訂貨系統">', '<meta property="og:title" content="MDOR 美迪兒｜線上購物">'),
     ('<meta property="og:description" content="MDOR 美迪兒加盟經銷專屬訂貨系統">', '<meta property="og:description" content="MDOR 美迪兒官方線上購物，LINE 登入即可選購">'),
+    ('<body>', '<body class="shop">'),
+    ('<img class="logo" src="assets/logo-white.webp"', '<img class="logo" src="assets/logo-gold.webp"'),
     ('<span class="sys"><span>MDOR 夥伴專屬</span><i>｜</i><span>訂貨系統</span></span>', '<span class="sys"><span>MDOR 美迪兒</span><i>｜</i><span>線上購物</span></span>'),
 ]
 for a, b in rep:
