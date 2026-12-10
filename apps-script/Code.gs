@@ -22,12 +22,12 @@ const CONF = {
 
 const SCHEMA = {
   Settings: [['key', '項目'], ['value', '值'], ['note', '說明']],
-  Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用']],
+  Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型']],
   Members: [['id', '人員ID'], ['name', '姓名'], ['phone', '手機'], ['stores', '分店ID'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
-  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
@@ -119,6 +119,9 @@ function setup() {
   ensure('通知Email', 'mdor.mkt@gmail.com', '有新訂單、回報匯款、店家修改或取消時寄信通知；多個用逗號分隔');
   ensure('網站網址', 'https://mdormkt.github.io/mdor-order/', '');
   ensure('獎金級距', BONUS_DEFAULT, BONUS_NOTE);
+  ensure('寄件人姓名', '黃雅琪', '綠界超商寄件人：2～5 個中文字的真實姓名（退件要憑證件領取，請勿填公司名稱）');
+  ensure('寄件人手機', '0961355159', '綠界超商寄件人手機：09 開頭 10 碼');
+  ensure('宅配查件網址', 'https://www.kerrytj.com/', '大榮宅配出貨通知附上的查件網址');
   const root = DriveApp.getFileById(ss.getId()).getParents().hasNext() ? DriveApp.getFileById(ss.getId()).getParents().next() : DriveApp.getRootFolder();
   if (!setting_('截圖資料夾ID')) insert_('Settings', { key: '截圖資料夾ID', value: root.createFolder('訂貨系統－轉帳截圖').getId(), note: '自動建立，請勿刪除' });
   if (!setting_('產品照資料夾ID')) insert_('Settings', { key: '產品照資料夾ID', value: root.createFolder('訂貨系統－產品照').getId(), note: '自動建立，請勿刪除' });
@@ -158,6 +161,13 @@ function testLine() {
 function doGet() { return ContentService.createTextOutput('MDOR 夥伴訂貨系統 API 運作中'); }
 
 function doPost(e) {
+  const fp = (e && e.parameter) || {};
+  if (fp.CVSStoreID !== undefined && fp.LogisticsSubType) return mapBack_(fp);
+  if (fp.RtnCode !== undefined && fp.AllPayLogisticsID) {
+    let r = '1|OK';
+    try { r = ecNotify_(fp); } catch (err) { console.error(err && err.stack || err); r = '0|' + (err && err.message || err); }
+    return ContentService.createTextOutput(r);
+  }
   let res;
   try {
     const req = JSON.parse(e.postData.contents || '{}');
@@ -241,6 +251,11 @@ function myStore_(ctx, storeId) {
 }
 const BONUS_DEFAULT = '36000:1440, 60000:2400, 90000:3200, 120000:4800, 240000:9600';
 const BONUS_NOTE = '加盟經銷月業績達標獎金。格式「月業績:獎金」，用逗號分隔。業績＝折扣後實付金額（不含運費），依下單日期計入，總部確認後才列入';
+function settingOr_(key, def, note) {
+  let v = setting_(key);
+  if (v === '' || v === undefined || v === null) { try { if (!table_('Settings').rows.some(r => r.key === key)) insert_('Settings', { key, value: def, note: note || '' }); } catch (e) {} v = def; }
+  return str_(v);
+}
 function bonusTiers_() {
   let v = setting_('獎金級距');
   if (!v) { try { insert_('Settings', { key: '獎金級距', value: BONUS_DEFAULT, note: BONUS_NOTE }); } catch (e) {} v = BONUS_DEFAULT; }
@@ -294,7 +309,7 @@ function bank_() { return { name: setting_('匯款戶名'), bank: setting_('匯�
 function shipRule_() { return { threshold: num_(setting_('免運門檻')) || 2000, fee: num_(setting_('運費')), days: num_(setting_('未匯款自動取消天數')) || 3 }; }
 
 API.me = function (req, ctx) {
-  const stores = storesOf_(ctx).map(s => ({ id: s.id, name: s.name, tier: s.tier, cvs: s.cvs, addr: s.addr, tel: s.tel }));
+  const stores = storesOf_(ctx).map(s => ({ id: s.id, name: s.name, tier: s.tier, cvs: s.cvs, cvsId: s.cvsId, cvsSub: s.cvsSub, addr: s.addr, tel: s.tel }));
   return { name: ctx.member.name, phone: ctx.member.phone, stores, isAdmin: !!ctx.admin };
 };
 
@@ -316,7 +331,7 @@ API.catalog = function (req, ctx) {
     return { code: p.code, name: p.name, base: p.base, img: pm[p.base] ? pm[p.base].img : '', orig: pm[p.base] ? num_(pm[p.base].price) : 0, price: num_(p.price), disc: yes_(p.disc), end: p.end, limit: num_(p.limit), left: total ? Math.max(0, total - num_(p.sold)) : null, mine, items: {} };
   });
   const pending = orders.filter(o => NOT_SHIPPED.indexOf(o.status) >= 0).map(o => ({ id: o.id, base: num_(o.total) - num_(o.ship), ship: num_(o.ship), method: o.method }));
-  return { bonus: storeBonus_(store.id), store: { id: store.id, name: store.name, tier: store.tier, cvs: store.cvs, addr: store.addr, tel: store.tel }, rate: RATE[store.tier] || 0.6, products: prods, promos, pending, rule: shipRule_(), bank: bank_() };
+  return { ecpay: ecPublic_(), cvsMax: CVS_MAX, bonus: storeBonus_(store.id), store: { id: store.id, name: store.name, tier: store.tier, cvs: store.cvs, cvsId: store.cvsId, cvsSub: store.cvsSub, addr: store.addr, tel: store.tel }, rate: RATE[store.tier] || 0.6, products: prods, promos, pending, rule: shipRule_(), bank: bank_() };
 };
 
 /* ================= 計價（以伺服器為準） ================= */
@@ -375,6 +390,14 @@ function adjustSold_(items, sign) {
 function itemsText_(lines) { return lines.map(l => l.code + '×' + l.q).join('、'); }
 
 /* ================= 店家：下單、修改、取消、回報 ================= */
+const CVS_MAX = 20000;
+function cvsPick_(req, method) {
+  if (method !== M.CVS && method !== M.COD) return { cvsId: '', cvsSub: '' };
+  const sub = ['UNIMARTC2C', 'FAMIC2C'].indexOf(req.cvsSub) >= 0 ? req.cvsSub : '';
+  const id = /^[0-9A-Za-z]{3,10}$/.test(str_(req.cvsId)) ? str_(req.cvsId) : '';
+  return sub && id ? { cvsId: id, cvsSub: sub } : { cvsId: '', cvsSub: '' };
+}
+function nameOk_(n) { if (/[0-9\^'`!@#%&*+\\"<>|_~$\[\]{}()=;:,.?\/]/.test(n)) return false; n = n.trim(); const w = [...n].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 2 : 1), 0); return w >= 4 && w <= 10; }
 function rcv_(req, method, def, lenient) {
   const r = req.rcv || {};
   const out = { rName: str_(r.name) || def.name || '', rPhone: str_(r.phone) || def.phone || '', rAddr: str_(r.addr) || def.addr || '' };
@@ -382,6 +405,10 @@ function rcv_(req, method, def, lenient) {
   if (!out.rName) fail_('請填寫收件人姓名');
   if (!out.rPhone) fail_('請填寫收件人電話');
   if (method === M.HOME && !out.rAddr) fail_('請填寫收件地址');
+  if (method === M.CVS || method === M.COD) {
+    if (!nameOk_(out.rName)) fail_('超商取件人姓名請填 2～5 個中文字（或 4～10 個英文字），不能有數字或符號，並與證件相同');
+    if (!/^09\d{8}$/.test(out.rPhone)) fail_('超商取件人手機請填 09 開頭的 10 碼數字');
+  }
   return out;
 }
 function storeDefRcv_(store) {
@@ -403,11 +430,13 @@ API.placeOrder = function (req, ctx) {
       if ([S.PAY, S.CONFIRM].indexOf(old.status) < 0) fail_('這張訂單已匯款或已確認，無法修改，請聯絡總部');
     }
     const r = rcv_(req, method, { name: ctx.member.name, phone: ctx.member.phone || store.tel, addr: store.addr });
+    const cv = cvsPick_(req, method);
     const c = price_(store, req.items, method, req.editId || '');
+    if ((method === M.CVS || method === M.COD) && c.total > CVS_MAX) fail_('訂單金額超過 NT$' + CVS_MAX.toLocaleString('en-US') + '，超商無法寄送，請改選大榮宅配或自取');
     const items = {}; c.lines.forEach(l => items[l.code] = l.q);
     const status = PREPAY(method) ? S.PAY : S.CONFIRM;
     const who = ctx.member.name;
-    const rec = { rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
+    const rec = { cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
     let id;
     if (old) {
       adjustSold_(JSON.parse(old.items || '{}'), -1);
@@ -421,7 +450,7 @@ API.placeOrder = function (req, ctx) {
       notifyMail_('新訂單 ' + id + '｜' + store.name + '｜NT$' + c.total, mailBody_(id, store, rec, '有一張新訂單'));
     }
     adjustSold_(items, 1);
-    if (cvs && cvs !== store.cvs) { const st = table_('Stores').rows.find(s => s.id === store.id); patch_('Stores', st._row, { cvs }); }
+    if (cvs && (cvs !== store.cvs || cv.cvsId !== store.cvsId)) { const st = table_('Stores').rows.find(s => s.id === store.id); patch_('Stores', st._row, { cvs, cvsId: cv.cvsId, cvsSub: cv.cvsSub }); }
     return { id };
   } finally { lock.releaseLock(); }
 };
@@ -435,7 +464,7 @@ function linesOf_(items) {
 }
 function orderOut_(o, withLines) {
   const items = JSON.parse(o.items || '{}');
-  const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr };
+  const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr, cvsId: o.cvsId, cvsSub: o.cvsSub, lgId: o.lgId, lgNo: o.lgNo, lgVal: o.lgVal, lgMsg: o.lgMsg };
   if (withLines) out.lines = linesOf_(items);
   return out;
 }
@@ -495,6 +524,138 @@ function autoCancel() {
     const t = table_('Sessions'); const d = today_();
     t.rows.filter(s => s.exp < d).reverse().forEach(s => t.sh.deleteRow(s._row));
   } finally { lock.releaseLock(); }
+  try { ecPoll_(); } catch (e) { console.warn(e); }
+}
+
+/* ================= 綠界物流（超商店到店） ================= */
+const EC = {
+  stage: { host: 'https://logistics-stage.ecpay.com.tw', mid: '2000933', key: 'XBERn1YOvpM9nfZc', iv: 'h1ONHk4P4yqbl5LK' },
+  prod: { host: 'https://logistics.ecpay.com.tw' }
+};
+const EC_SHIPPED = ['2030', '3024', '2068', '3032'], EC_ARRIVED = ['2073', '3018', '2063'], EC_PICKED = ['2067', '3022'], EC_NOPICK = ['2074', '3020'];
+const CVS_NAME = { UNIMARTC2C: '7-ELEVEN', FAMIC2C: '全家' };
+function ec_() {
+  const p = PropertiesService.getScriptProperties();
+  if (p.getProperty('ECPAY_ENV') !== 'prod') return Object.assign({ env: 'stage' }, EC.stage);
+  const mid = p.getProperty('ECPAY_MERCHANT_ID'), key = p.getProperty('ECPAY_HASH_KEY'), iv = p.getProperty('ECPAY_HASH_IV');
+  if (!mid || !key || !iv) fail_('綠界正式環境的商店代號或金鑰尚未設定（指令碼屬性 ECPAY_MERCHANT_ID / ECPAY_HASH_KEY / ECPAY_HASH_IV）');
+  return { env: 'prod', host: EC.prod.host, mid, key, iv };
+}
+function ecPublic_() { try { const c = ec_(); return { env: c.env, mid: c.mid, map: c.host + '/Express/map' }; } catch (e) { return null; } }
+function ecEnc_(s) { return encodeURIComponent(s).replace(/%20/g, '+').replace(/~/g, '%7e').replace(/'/g, '%27'); }
+function ecMac_(params, c) {
+  const keys = Object.keys(params).filter(k => k !== 'CheckMacValue').sort((a, b) => { const x = a.toLowerCase(), y = b.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+  const raw = 'HashKey=' + c.key + '&' + keys.map(k => k + '=' + params[k]).join('&') + '&HashIV=' + c.iv;
+  const d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, ecEnc_(raw).toLowerCase(), Utilities.Charset.UTF_8);
+  return d.map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('').toUpperCase();
+}
+function ecKv_(t) { const o = {}; String(t || '').split('&').forEach(x => { const i = x.indexOf('='); if (i > 0) o[x.slice(0, i)] = x.slice(i + 1); }); return o; }
+function ecPost_(path, params, c) {
+  params.CheckMacValue = ecMac_(params, c);
+  const r = UrlFetchApp.fetch(c.host + path, { method: 'post', payload: params, muteHttpExceptions: true });
+  return String(r.getContentText() || '');
+}
+function senderOk_() {
+  const name = settingOr_('寄件人姓名', '黃雅琪', '綠界超商寄件人：2～5 個中文字的真實姓名（退件要憑證件領取，請勿填公司名稱）');
+  const phone = settingOr_('寄件人手機', '0961355159', '綠界超商寄件人手機：09 開頭 10 碼，退件時會收到簡訊');
+  if (!nameOk_(name)) fail_('Settings 的「寄件人姓名」格式不符：需 2～5 個中文字的真實姓名');
+  if (!/^09\d{8}$/.test(phone)) fail_('Settings 的「寄件人手機」格式不符：需 09 開頭 10 碼');
+  return { name, phone };
+}
+function mapBack_(p) {
+  const q = ['cvsid=' + encodeURIComponent(p.CVSStoreID || ''), 'cvssub=' + encodeURIComponent(p.LogisticsSubType || ''), 'cvsn=' + encodeURIComponent(p.CVSStoreName || ''), 'cvsa=' + encodeURIComponent(p.CVSAddress || ''), 'cvsx=' + encodeURIComponent(p.ExtraData || '')].join('&');
+  const url = CONF.LIFF_URL + '?' + q;
+  const brand = CVS_NAME[p.LogisticsSubType] || '';
+  const h = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:-apple-system,"Noto Sans TC",sans-serif;text-align:center;padding:48px 20px;color:#1f2a2c}a{display:inline-block;margin-top:22px;background:#2a8f9c;color:#fff;padding:16px 28px;border-radius:6px;font-size:18px;font-weight:700;text-decoration:none}p{color:#667}</style></head><body>'
+    + '<h2>已選擇門市</h2><p>' + esc_(brand + ' ' + (p.CVSStoreName || '') + '（' + (p.CVSStoreID || '') + '）') + '<br>' + esc_(p.CVSAddress || '') + '</p>'
+    + '<a href="' + esc_(url) + '" target="_top">返回訂貨，完成結帳 ›</a><p style="margin-top:24px;font-size:13px">Đã chọn cửa hàng. Nhấn nút trên để quay lại đặt hàng.</p></body></html>';
+  return HtmlService.createHtmlOutput(h).setTitle('已選擇門市').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+function esc_(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+API.adminShipCvs = function (req, ctx) {
+  const a = needAdmin_(ctx);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const o = table_('Orders').rows.find(x => x.id === req.orderId); if (!o) fail_('找不到這張訂單');
+    if (o.status !== S.SHIP) fail_('只有「待出貨」的訂單可以建立寄件單');
+    if (o.lgId) fail_('這張訂單已經建立過寄件單');
+    if (!o.cvsId || !o.cvsSub) fail_('這張訂單沒有用門市地圖選擇門市，請到綠界後台手動建單');
+    if (num_(o.total) > CVS_MAX) fail_('訂單金額超過 NT$20,000，超商無法寄送');
+    if (!nameOk_(o.rName) || !/^09\d{8}$/.test(o.rPhone)) fail_('取件人姓名或手機格式不符，請先用「修改訂單」更正');
+    const apiUrl = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(str_(req.apiUrl)) ? str_(req.apiUrl) : ScriptApp.getService().getUrl();
+    const c = ec_(), snd = senderOk_(), cod = o.method === M.COD;
+    const params = { MerchantID: c.mid, MerchantTradeNo: (o.id.replace(/[^0-9A-Za-z]/g, '') + rid_(4)).slice(0, 20), MerchantTradeDate: Utilities.formatDate(new Date(), CONF.TZ, 'yyyy/MM/dd HH:mm:ss'),
+      LogisticsType: 'CVS', LogisticsSubType: o.cvsSub, GoodsAmount: String(num_(o.total)), IsCollection: cod ? 'Y' : 'N', GoodsName: 'MDOR保養品',
+      SenderName: snd.name, SenderCellPhone: snd.phone, ReceiverName: o.rName, ReceiverCellPhone: o.rPhone, ReceiverStoreID: o.cvsId, ServerReplyURL: apiUrl, TradeDesc: 'MDOR ' + o.id };
+    if (cod) params.CollectionAmount = String(num_(o.total));
+    const t = ecPost_('/Express/Create', params, c);
+    if (t.indexOf('1|') !== 0) { log_(o.id, a.name, '建立綠界寄件單失敗：' + t.slice(0, 180)); fail_('綠界建單失敗：' + t.replace(/^0\|/, '').slice(0, 200)); }
+    const k = ecKv_(t.slice(2));
+    patch_('Orders', o._row, { lgId: k.AllPayLogisticsID || '', lgNo: k.CVSPaymentNo || '', lgVal: k.CVSValidationNo || '', lgMsg: (k.RtnCode || '') + ' ' + (k.RtnMsg || ''), track: (k.CVSPaymentNo || '') + (k.CVSValidationNo || ''), updated: now_() });
+    log_(o.id, a.name, '建立綠界寄件單（' + (c.env === 'prod' ? '正式' : '測試環境') + '）：' + (CVS_NAME[o.cvsSub] || '') + ' 寄件代碼 ' + (k.CVSPaymentNo || '') + (k.CVSValidationNo || ''));
+    return API.adminOrder({ orderId: o.id }, ctx);
+  } finally { lock.releaseLock(); }
+};
+API.adminPrintCvs = function (req, ctx) {
+  needAdmin_(ctx);
+  const o = table_('Orders').rows.find(x => x.id === req.orderId); if (!o || !o.lgId) fail_('這張訂單還沒有綠界寄件單');
+  const c = ec_();
+  const f = o.cvsSub === 'UNIMARTC2C'
+    ? { path: '/Express/PrintUniMartC2COrderInfo', p: { MerchantID: c.mid, AllPayLogisticsID: o.lgId, CVSPaymentNo: o.lgNo, CVSValidationNo: o.lgVal } }
+    : { path: '/Express/PrintFAMIC2COrderInfo', p: { MerchantID: c.mid, AllPayLogisticsID: o.lgId, CVSPaymentNo: o.lgNo } };
+  f.p.CheckMacValue = ecMac_(f.p, c);
+  return { url: c.host + f.path, fields: f.p };
+};
+function ecApply_(o, code, msg, who) {
+  code = String(code || '');
+  if (!code || (String(o.lgMsg || '').split(' ')[0] === code)) return false;
+  const set = p => patch_('Orders', o._row, Object.assign(p, { lgMsg: code + ' ' + (msg || ''), updated: now_() }));
+  if (EC_PICKED.indexOf(code) >= 0 && o.status !== S.DONE && o.status !== S.CANCEL) {
+    set({ status: S.DONE }); log_(o.id, who, '綠界：已取貨（' + code + ' ' + msg + '）');
+    pushStore_(o.storeId, '【MDOR 夥伴專屬 - 訂單通知】訂單 ' + o.id + ' 已取貨完成，謝謝！\n\nĐơn hàng ' + o.id + ' đã được nhận. Cảm ơn bạn!');
+  } else if (EC_ARRIVED.indexOf(code) >= 0 && (o.status === S.SHIP || o.status === S.SHIPPED)) {
+    set({ status: S.READY }); log_(o.id, who, '綠界：已到店（' + code + ' ' + msg + '）');
+    pushStore_(o.storeId, '【MDOR 夥伴專屬 - 訂單通知】訂單 ' + o.id + ' 已送達門市，可以取貨了\n取貨門市：' + o.cvs + '\n取件人：' + o.rName + '（請攜帶證件）' + (o.method === M.COD ? '\n取貨時請付款 NT$' + o.total : '') + '\n請於 7 天內取件，逾期會退回。\n\nĐơn hàng ' + o.id + ' đã đến cửa hàng, vui lòng nhận hàng trong 7 ngày (mang theo giấy tờ tùy thân).');
+  } else if (EC_SHIPPED.indexOf(code) >= 0 && o.status === S.SHIP) {
+    set({ status: S.SHIPPED }); log_(o.id, who, '綠界：已寄出（' + code + ' ' + msg + '）');
+    pushShipped_(o, o.track || (o.lgNo || '') + (o.lgVal || ''));
+  } else if (EC_NOPICK.indexOf(code) >= 0) {
+    set({}); log_(o.id, who, '綠界：逾期未取件（' + code + ' ' + msg + '）');
+    pushStore_(o.storeId, '【MDOR 夥伴專屬 - 訂單通知】訂單 ' + o.id + ' 超過 7 天未取件，包裹將退回，請盡快聯絡總部：' + CONF_PHONE + '\n\nĐơn hàng ' + o.id + ' quá 7 ngày chưa nhận, gói hàng sẽ bị trả về. Vui lòng liên hệ tổng công ty.');
+    notifyMail_('逾期未取件 ' + o.id + '｜' + o.storeName, '<p>' + o.storeName + ' 的訂單 ' + o.id + ' 超過 7 天未取件，包裹將退回原寄件門市，請記得憑寄件人證件領回。</p>');
+  } else { set({}); log_(o.id, who, '綠界物流狀態：' + code + ' ' + msg); }
+  return true;
+}
+const CONF_PHONE = '02-2265-8258';
+function pushShipped_(o, t) {
+  if (o.method === M.CVS || o.method === M.COD) {
+    pushStore_(o.storeId, '【MDOR 夥伴專屬 - 訂單通知】訂單 ' + o.id + ' 已出貨\n取貨門市：' + o.cvs + '\n取件人：' + (o.rName || '') + '\n包裹到店後會再通知您取貨' + (o.method === M.COD ? '，取貨時請付款 NT$' + o.total : '') + '。\n\nĐơn hàng ' + o.id + ' đã được gửi đi. Khi hàng đến cửa hàng chúng tôi sẽ thông báo.');
+  } else {
+    const url = settingOr_('宅配查件網址', 'https://www.kerrytj.com/', '大榮宅配出貨通知附上的查件網址');
+    pushStore_(o.storeId, '【MDOR 夥伴專屬 - 訂單通知】訂單 ' + o.id + ' 已出貨\n' + (o.method === M.HOME ? '大榮託運單號：' + t + '\n查件：' + url + '（輸入託運單號查詢）' : '物流單號：' + t) + '\n\nĐơn hàng ' + o.id + ' đã được giao.\nMã vận đơn: ' + t + (o.method === M.HOME ? '\nTra cứu: ' + url : ''));
+  }
+}
+function ecNotify_(p) {
+  const c = ec_();
+  if (String(p.CheckMacValue || '').toUpperCase() !== ecMac_(p, c)) { console.warn('ECPay CheckMacValue 不符', JSON.stringify(p)); return '0|CheckMacValueError'; }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const o = table_('Orders').rows.find(x => x.lgId && x.lgId === String(p.AllPayLogisticsID));
+    if (o) ecApply_(o, p.RtnCode, p.RtnMsg || '', '綠界通知');
+  } finally { lock.releaseLock(); }
+  return '1|OK';
+}
+function ecPoll_() {
+  let c; try { c = ec_(); } catch (e) { return; }
+  const since = Date.now() - 30 * 864e5;
+  const list = table_('Orders').rows.filter(o => o.lgId && [S.SHIP, S.SHIPPED, S.READY].indexOf(o.status) >= 0 && num_(o.ts) > since).slice(0, 40);
+  list.forEach(o => {
+    try {
+      const t = ecPost_('/Helper/QueryLogisticsTradeInfo/V5', { MerchantID: c.mid, AllPayLogisticsID: o.lgId, TimeStamp: String(Math.floor(Date.now() / 1000)) }, c);
+      const k = ecKv_(t);
+      if (k.LogisticsStatus) ecApply_(table_('Orders').rows.find(x => x.id === o.id), k.LogisticsStatus, '', '綠界查詢');
+    } catch (e) { console.warn('ecPoll', o.id, e); }
+  });
 }
 
 /* ================= 通知 ================= */
@@ -573,9 +734,9 @@ API.adminAction = function (req, ctx) {
     }
     else if (act === 'ship') {
       if (o.status !== S.SHIP || o.method === M.PICK) fail_('狀態已改變，請重新整理');
-      const t = str_(req.track); if (!t) fail_('請輸入物流單號');
+      const t = str_(req.track) || (o.lgNo ? o.lgNo + (o.lgVal || '') : ''); if (!t) fail_('請輸入物流單號');
       set({ status: S.SHIPPED, track: t }); log_(o.id, who, '出貨，物流單號 ' + t + '（LINE 通知店家）');
-      pushStore_(o.storeId, '【MDOR 夥伴專屬 - 訂單通知】訂單 ' + o.id + ' 已出貨\n物流單號：' + t + (o.method === M.COD ? '\n取貨時請付款 NT$' + o.total : '') + '\n\nĐơn hàng ' + o.id + ' đã được giao.\nMã vận đơn: ' + t);
+      pushShipped_(o, t);
     }
     else if (act === 'ready') {
       if (o.status !== S.SHIP || o.method !== M.PICK) fail_('狀態已改變，請重新整理');
@@ -618,7 +779,8 @@ API.adminPlaceOrder = function (req, ctx) {
     const status = paid ? S.SHIP : (PREPAY(method) ? S.PAY : S.CONFIRM);
     const id = nextOrderId_();
     const r = rcv_(req, method, storeDefRcv_(store), true);
-    const rec = { rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, id, storeId: store.id, storeName: store.name, tier: store.tier, by: tag, created: date + ' ' + now_().slice(11), ts: Date.now(), method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, src: '活動', tag, paid: paid ? c.total : '', updated: now_() };
+    const cv = cvsPick_(req, method);
+    const rec = { cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, id, storeId: store.id, storeName: store.name, tier: store.tier, by: tag, created: date + ' ' + now_().slice(11), ts: Date.now(), method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, src: '活動', tag, paid: paid ? c.total : '', updated: now_() };
     insert_('Orders', rec);
     adjustSold_(items, 1);
     log_(id, a.name, '登錄活動訂單「' + tag + '」：' + rec.itemsText + '，' + method + '，應付 NT$' + c.total + (paid ? '，現場已付款' : '，待付款'));
@@ -644,6 +806,7 @@ API.adminEditOrder = function (req, ctx) {
     if (o.src === '活動' && str_(req.tag)) { rec.tag = str_(req.tag); rec.by = rec.tag; }
     const dr = storeDefRcv_(store);
     const r = rcv_(req, method, { name: o.rName || dr.name, phone: o.rPhone || dr.phone, addr: o.rAddr || store.addr }, true); rec.rName = r.rName; rec.rPhone = r.rPhone; rec.rAddr = r.rAddr;
+    if (method !== M.CVS && method !== M.COD) { rec.cvsId = ''; rec.cvsSub = ''; } else if (cvs !== o.cvs) { const cv = cvsPick_(req, method); rec.cvsId = cv.cvsId; rec.cvsSub = cv.cvsSub; }
     patch_('Orders', o._row, rec);
     adjustSold_(items, 1);
     log_(o.id, a.name, '修改訂單：' + o.itemsText + '（NT$' + o.total + '）→ ' + rec.itemsText + '（NT$' + c.total + '）' + (method !== o.method ? '，出貨方式改為' + method : ''));
