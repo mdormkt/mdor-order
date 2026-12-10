@@ -108,6 +108,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
 .kpis span{display:block;font-size:12px;color:var(--mute)}.kpis b{font-size:24px;font-weight:900}.kpis small{display:block;font-size:12px;color:var(--mute)}
 .bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--t)}
 .grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.tag.cs{background:#eef6ff;border-color:#c9defa;color:#1f5fa8;font-weight:700}
 .tag.ev{background:#fff6d6;border-color:#f0dc96;color:#7a5a00;font-weight:700}
 .lg{border:1px solid var(--line);border-radius:6px;padding:12px;background:#fafcfc}.lg b{display:block;font-size:22px;letter-spacing:1px;margin-top:2px}
 .diff{background:#fff6d6;border:1px solid #f0dc96;border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:13px}
@@ -174,7 +175,7 @@ function vOrders(){
   <div class="chips">${FILT.map(([k,l,fn,hot])=>{const n=S.orders.filter(fn).length;return `<button class="chip ${S.f===k?"on":""} ${hot&&n?"hot":""}" data-f="${esc(k)}">${l}<b>${n}</b></button>`}).join("")}</div>
   <div class="tools"><input class="in" id="q" type="search" placeholder="搜尋單號、分店、下單人或活動標籤" value="${esc(S.q)}"></div>
   <div class="card">${list.length?`<table class="stack"><thead><tr><th>單號</th><th>分店</th><th>出貨方式</th><th class="r">應付金額</th><th>狀態</th><th>下單時間</th></tr></thead><tbody>
-  ${list.map(o=>`<tr class="click" data-open="${esc(o.id)}"><td data-l="單號"><b class="num">${esc(o.id)}</b>${o.src==="活動"?' <span class="tag ev">活動</span>':""}${o.edited?' <span class="tag">已修改</span>':""}</td><td data-l="分店">${esc(o.storeName)}<div class="m">${esc(o.by)}｜${esc(o.tier)}</div></td><td data-l="出貨方式">${esc(o.method)}${o.merge?'<div class="m">合併 '+esc(o.merge)+'</div>':""}</td><td data-l="應付金額" class="r num">${nt(o.total)}</td><td data-l="狀態">${stB(o)}${payHint(o,S.me.rule.days)}</td><td data-l="下單時間" class="m">${esc(o.created.slice(5).replace("-","/"))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">這個分類目前沒有訂單</div>`}</div>`;
+  ${list.map(o=>`<tr class="click" data-open="${esc(o.id)}"><td data-l="單號"><b class="num">${esc(o.id)}</b>${o.src==="活動"?' <span class="tag ev">活動</span>':""}${o.src==="消費者"?' <span class="tag cs">消費者</span>':""}${o.edited?' <span class="tag">已修改</span>':""}</td><td data-l="分店">${esc(o.storeName)}<div class="m">${esc(o.by)}｜${esc(o.tier)}</div></td><td data-l="出貨方式">${esc(o.method)}${o.merge?'<div class="m">合併 '+esc(o.merge)+'</div>':""}</td><td data-l="應付金額" class="r num">${nt(o.total)}</td><td data-l="狀態">${stB(o)}${payHint(o,S.me.rule.days)}</td><td data-l="下單時間" class="m">${esc(o.created.slice(5).replace("-","/"))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">這個分類目前沒有訂單</div>`}</div>`;
 }
 function vDrawer(){
   const o=S.detail;if(!o)return `<div class="dw-bg" data-close="1"></div><aside class="dw"><div class="spin"></div></aside>`;

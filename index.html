@@ -224,7 +224,10 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 S.lang=ls.get("mdor-lang")==="vi"?"vi":"zh";S.token=ls.get("mdor-token");
 const $=id=>document.getElementById(id),app=$("app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const t=(k,v={})=>{let s=T[S.lang][k];if(s==null)s=T.zh[k]??k;for(const x in v)s=s.replaceAll("{"+x+"}",v[x]);return s};
+const SHOP=(()=>{const q=new URLSearchParams(location.search).get("shop");try{if(q==="1")sessionStorage.setItem("mdor-shop","1");return q==="1"||sessionStorage.getItem("mdor-shop")==="1"}catch(e){return q==="1"}})();
+const CT={zh:{login:"MDOR 美迪兒｜線上購物",loginSub:"用 LINE 帳號登入，就可以開始購物。",orig:"售價",subO:"商品合計",shipTo:"訂購人",bound:"歡迎來到 MDOR 美迪兒線上購物！",unit:"{p} × {q}",rcvHint:"第一次填寫後系統會記住，下次自動帶入。"},
+vi:{login:"MDOR 美迪兒｜Mua sắm trực tuyến",loginSub:"Đăng nhập bằng LINE để bắt đầu mua sắm.",orig:"Giá",subO:"Tổng tiền hàng",shipTo:"Người đặt",bound:"Chào mừng bạn đến với MDOR!",unit:"{p} × {q}",rcvHint:"Thông tin sẽ được ghi nhớ cho lần sau."}};
+const t=(k,v={})=>{let s=SHOP&&CT[S.lang][k]!=null?CT[S.lang][k]:T[S.lang][k];if(s==null)s=T.zh[k]??k;for(const x in v)s=s.replaceAll("{"+x+"}",v[x]);return s};
 const nt=n=>"NT$"+Number(n||0).toLocaleString("en-US");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const toast=m=>{$("toastv").innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toastv").innerHTML="",2800)};
@@ -285,7 +288,7 @@ function vShop(){
 }
 function summary(c,withFree,method){
   return `<div class="sum">${c.A?`<div><span>${t("subO")}</span><span class="num">${nt(c.A)}</span></div>
-  <div class="off"><span>${t("disc",{t:T[S.lang].tier[S.store.tier]||S.store.tier,r:zr(),p:vp()})}</span><span class="num">−${nt(c.D)}</span></div>`:""}
+  ${c.D?`<div class="off"><span>${t("disc",{t:T[S.lang].tier[S.store.tier]||S.store.tier,r:zr(),p:vp()})}</span><span class="num">−${nt(c.D)}</span></div>`:""}`:""}
   ${c.Sp?`<div><span>${t("promoSub")}</span><span class="num">${nt(c.Sp)}</span></div>`:""}
   <div><span>${t("ship")}</span><span class="num">${c.ship?nt(c.ship):t("freeShip")}</span></div>
   <div class="tot"><span>${t("pay")}</span><span class="num">${nt(c.total)}</span></div></div>
@@ -316,7 +319,7 @@ const nameOk=n=>{n=(n||"").trim();if(/[0-9\^'`!@#%&*+\\"<>|_~$\[\]{}()=;:,.?\/]/
 function openMap(sub){
   ls.set("mdor-co",JSON.stringify({store:S.store.id,method:S.method,rcv:S.rcv,edit:S.edit,cart:S.edit?S.cart:null,t:Date.now()}));
   const E=S.cat.ecpay,f=document.createElement("form");f.method="POST";f.action=E.map;
-  const v={MerchantID:E.mid,MerchantTradeNo:"MP"+Date.now().toString(36).toUpperCase(),LogisticsType:"CVS",LogisticsSubType:sub,IsCollection:S.method==="超商取貨付款"?"Y":"N",ServerReplyURL:CFG.API_URL,ExtraData:"o",Device:/Mobi|Android|iPhone/i.test(navigator.userAgent)?"1":"0"};
+  const v={MerchantID:E.mid,MerchantTradeNo:"MP"+Date.now().toString(36).toUpperCase(),LogisticsType:"CVS",LogisticsSubType:sub,IsCollection:S.method==="超商取貨付款"?"Y":"N",ServerReplyURL:CFG.API_URL,ExtraData:SHOP?"c":"o",Device:/Mobi|Android|iPhone/i.test(navigator.userAgent)?"1":"0"};
   for(const k in v){const i=document.createElement("input");i.type="hidden";i.name=k;i.value=v[k];f.appendChild(i)}
   document.body.appendChild(f);f.submit();
 }
@@ -402,7 +405,7 @@ function render(){
   $("fh").textContent=t("hours");$("lz").className=S.lang==="zh"?"on":"";$("lv").className=S.lang==="vi"?"on":"";
   document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
   const inApp=mode==="app"&&S.cat;
-  $("dock").hidden=!inApp;$("storebar").hidden=!(mode==="app"||mode==="picker")||!S.me;
+  $("dock").hidden=!inApp;$("storebar").hidden=SHOP||!(mode==="app"||mode==="picker")||!S.me;
   if(S.me){$("un").textContent=S.me.name;$("sn").textContent=S.store?S.store.name:"";$("tr").textContent=S.store?(T[S.lang].tier[S.store.tier]||S.store.tier):"";$("swb").hidden=!(S.me.stores.length>1&&mode==="app");$("swb").textContent=t("switch")}
   if(mode==="loading"){app.innerHTML=`<div class="center"><div class="spin"></div><p>${t("loading")}</p></div>`;return}
   if(mode==="login"){app.innerHTML=vMsg(t("login"),t("loginSub"),lineBtn+(modeArgs[0]?`<div class="notice">${esc(modeArgs[0])}</div>`:""));return}
@@ -421,7 +424,7 @@ const setMode=(m,...a)=>{mode=m;modeArgs=a;render()};
 
 /* ---------- boot ---------- */
 async function loadStore(id){
-  S.store=S.me.stores.find(s=>s.id===id)||S.me.stores[0];ls.set("mdor-store",S.store.id);
+  S.store=S.me.stores.find(s=>s.id===id)||S.me.stores[0];if(!SHOP)ls.set("mdor-store",S.store.id);
   setMode("loading");
   const [cat,orders]=await Promise.all([api("catalog",{storeId:S.store.id}),api("myOrders",{storeId:S.store.id})]);
   S.cat=cat;S.store=Object.assign({},S.store,cat.store);S.orders=orders;S.cvs=S.store.cvs||"";S.rcv=defRcv();S.cvsSel=S.store.cvsId&&S.store.cvsSub?{id:S.store.cvsId,sub:S.store.cvsSub,name:"",label:S.store.cvs}:null;
@@ -453,21 +456,37 @@ async function boot(){
   if(!CFG.API_URL){setMode("msg",t("err"),t("cfg"));return}
   const qs=new URLSearchParams(location.search);
   const invite=qs.get("invite"),adminInvite=qs.get("admin");
-  if(qs.get("cvsout")){S.islandBack=1;history.replaceState(null,"",location.pathname)}
-  if(qs.get("cvsid")){S.mapBack={id:qs.get("cvsid"),sub:qs.get("cvssub"),name:qs.get("cvsn")||"",addr:qs.get("cvsa")||""};history.replaceState(null,"",location.pathname)}
+  if(qs.get("cvsout")){S.islandBack=1;history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""))}
+  if(qs.get("cvsid")){S.mapBack={id:qs.get("cvsid"),sub:qs.get("cvssub"),name:qs.get("cvsn")||"",addr:qs.get("cvsa")||""};history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""))}
   try{
     if(!window.liff)throw new Error(t("net"));
     await liff.init({liffId:CFG.LIFF_ID});
+    if(SHOP){
+      let cm=S.token?await api("cme").catch(()=>null):null;
+      if(!cm){
+        if(!liff.isLoggedIn()){setMode("login");return}
+        const r=await api("clogin",{idToken:liff.getIDToken(),ref:qs.get("ref")||""});S.token=r.token;ls.set("mdor-token",r.token);
+        cm=await api("cme");S.justBound=1;
+      }
+      const st={id:cm.id,name:cm.name||cm.lineName||"",tier:"消費者",addr:cm.addr||"",tel:cm.phone||"",cvs:cm.cvs||"",cvsId:cm.cvsId||"",cvsSub:cm.cvsSub||""};
+      S.me={name:cm.name||"",phone:cm.phone||"",stores:[st]};
+      if(!ls.get("mdor-lang"))await new Promise(ok=>{
+        setMode("msg",t("pickLang"),"",`<p style="margin-top:-4px">Vui lòng chọn ngôn ngữ</p><div class="picker" style="max-width:320px;margin:18px auto 0"><button data-pl="zh"><b>中文</b><span>›</span></button><button data-pl="vi"><b>Tiếng Việt</b><span>›</span></button></div><p class="meta">${t("pickLangSub")}</p>`);
+        const h=e=>{const x=e.target.closest("[data-pl]");if(!x)return;document.removeEventListener("click",h);setLang(x.dataset.pl);setMode("loading");ok()};document.addEventListener("click",h);
+      });
+      if(S.justBound){S.justBound=0;toast(t("bound"))}
+      await loadStore(st.id);return;
+    }
     if(invite||adminInvite||!S.token){
       if(!liff.isLoggedIn()){setMode("login");return}
       let r;
       try{r=await api("login",{idToken:liff.getIDToken(),invite,adminInvite})}
       catch(e1){if(!(invite||adminInvite)||!/連結/.test(e1.message))throw e1;
         r=await api("login",{idToken:liff.getIDToken()});
-        history.replaceState(null,"",location.pathname);
+        history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""));
         if(!r.isMember&&!r.isAdmin)throw e1}
       S.token=r.token;ls.set("mdor-token",r.token);
-      if(invite||adminInvite)history.replaceState(null,"",location.pathname);
+      if(invite||adminInvite)history.replaceState(null,"",location.pathname+(SHOP?"?shop=1":""));
       if(r.bound==="admin"){setMode("msg",t("adminOk"),t("adminOkSub"),`<a class="btn p" href="admin.html" style="text-decoration:none">${t("toAdmin")}</a>`);return}
       if(!r.isMember){setMode("msg",t("login"),t("notBound"),r.isAdmin?`<a class="btn o" href="admin.html" style="text-decoration:none">${t("toAdmin")}</a>`:"");return}
       if(r.bound==="store")S.justBound=1;
@@ -490,6 +509,7 @@ async function boot(){
 
 /* ---------- events ---------- */
 const setLang=l=>{S.lang=l;ls.set("mdor-lang",l);render()};
+if(SHOP){document.title="MDOR 美迪兒｜線上購物";const sy=document.querySelector(".brand .sys");if(sy)sy.innerHTML="<span>MDOR 美迪兒</span><i>｜</i><span>線上購物</span>"}
 $("lz").onclick=()=>setLang("zh");$("lv").onclick=()=>setLang("vi");
 $("swb").onclick=()=>setMode("picker");
 document.addEventListener("input",e=>{if(e.target.id==="sq"&&!e.isComposing){S.q=e.target.value;render()}if(e.target.id==="cvs")S.cvs=e.target.value;const rk={rn:"name",rp:"phone",ra:"addr"}[e.target.id];if(rk)S.rcv[rk]=e.target.value});
