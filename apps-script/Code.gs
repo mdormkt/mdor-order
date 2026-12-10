@@ -405,6 +405,7 @@ function rcv_(req, method, def, lenient) {
   if (!out.rName) fail_('請填寫收件人姓名');
   if (!out.rPhone) fail_('請填寫收件人電話');
   if (method === M.HOME && !out.rAddr) fail_('請填寫收件地址');
+  if (method === M.HOME && ISLAND_RE.test(out.rAddr)) fail_('離島地區不提供配送，請填寫台灣本島地址');
   if (method === M.CVS || method === M.COD) {
     if (!nameOk_(out.rName)) fail_('超商取件人姓名請填 2～5 個中文字（或 4～10 個英文字），不能有數字或符號，並與證件相同');
     if (!/^09\d{8}$/.test(out.rPhone)) fail_('超商取件人手機請填 09 開頭的 10 碼數字');
@@ -562,7 +563,12 @@ function senderOk_() {
   if (!/^09\d{8}$/.test(phone)) fail_('Settings 的「寄件人手機」格式不符：需 09 開頭 10 碼');
   return { name, phone };
 }
+const ISLAND_RE = /金門|連江|馬祖|澎湖|綠島|蘭嶼|琉球鄉|小琉球|東沙|南沙|釣魚臺/;
 function mapBack_(p) {
+  if (String(p.CVSOutSide) === '1' || ISLAND_RE.test(String(p.CVSAddress || ''))) {
+    const back = CONF.LIFF_URL + '?cvsout=1';
+    return HtmlService.createHtmlOutput('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:-apple-system,"Noto Sans TC",sans-serif;text-align:center;padding:48px 20px;color:#1f2a2c}a{display:inline-block;margin-top:22px;background:#2a8f9c;color:#fff;padding:16px 28px;border-radius:6px;font-size:18px;font-weight:700;text-decoration:none}p{color:#667}</style></head><body><h2>離島門市不提供配送</h2><p>' + esc_((p.CVSStoreName || '') + '（' + (p.CVSStoreID || '') + '）') + '<br>請返回後重新選擇台灣本島的門市。</p><a href="' + esc_(back) + '" target="_top">返回重新選擇 ›</a><p style="margin-top:24px;font-size:13px">Không giao hàng đến cửa hàng ở đảo xa. Vui lòng quay lại và chọn cửa hàng khác.</p></body></html>').setTitle('離島不配送');
+  }
   const q = ['cvsid=' + encodeURIComponent(p.CVSStoreID || ''), 'cvssub=' + encodeURIComponent(p.LogisticsSubType || ''), 'cvsn=' + encodeURIComponent(p.CVSStoreName || ''), 'cvsa=' + encodeURIComponent(p.CVSAddress || ''), 'cvsx=' + encodeURIComponent(p.ExtraData || '')].join('&');
   const url = CONF.LIFF_URL + '?' + q;
   const brand = CVS_NAME[p.LogisticsSubType] || '';
