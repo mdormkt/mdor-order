@@ -23,6 +23,8 @@ const CONF = {
 const SCHEMA = {
   Settings: [['key', '項目'], ['value', '值'], ['note', '說明']],
   Campaigns: [['id', '活動ID'], ['name', '活動名稱'], ['type', '類型'], ['on', '啟用'], ['start', '開始日'], ['end', '結束日'], ['cfg', '設定'], ['desc', '顯示說明'], ['updated', '更新時間']],
+  Influencers: [['id', '網紅ID'], ['name', '名稱'], ['code', '代號'], ['rate', '分潤比例%'], ['kind', '優惠方式'], ['val', '優惠數值'], ['min', '最低消費'], ['on', '啟用'], ['lineId', 'LINE_USER_ID'], ['lineName', 'LINE名稱'], ['invite', '邀請碼'], ['note', '備註'], ['created', '建立時間']],
+  Payouts: [['id', '撥款ID'], ['infId', '網紅ID'], ['amt', '金額'], ['date', '撥款日'], ['note', '備註'], ['by', '登錄人'], ['created', '建立時間']],
   Customers: [['id', '顧客ID'], ['lineId', 'LINE_USER_ID'], ['lineName', 'LINE名稱'], ['name', '姓名'], ['phone', '手機'], ['addr', '收件地址'], ['cvs', '超商門市'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型'], ['created', '加入時間'], ['ref', '來源代碼']],
   History: [['id', 'ID'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['month', '月份'], ['amt', '業績'], ['note', '備註'], ['by', '登錄人'], ['updated', '更新時間']],
   Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型']],
@@ -30,7 +32,7 @@ const SCHEMA = {
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
-  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）'], ['ref', '網紅代號'], ['refRate', '分潤比例%']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
@@ -68,7 +70,7 @@ function zfix_(k, v) {
 function table_(name) {
   if (TC[name]) return TC[name];
   let sh = ss_().getSheetByName(name);
-  if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns')) {
+  if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns' || name === 'Influencers' || name === 'Payouts')) {
     sh = ss_().insertSheet(name);
     const h = SCHEMA[name].map(x => x[1]);
     sh.getRange(1, 1, sh.getMaxRows(), h.length).setNumberFormat('@');
@@ -283,7 +285,8 @@ function custStore_(c) { return { id: c.id, name: c.name || c.lineName || '顧�
 API.cme = function (req, ctx) {
   if (!ctx.customer) return null;
   const c = ctx.customer;
-  return { id: c.id, name: c.name || '', lineName: c.lineName, phone: c.phone, addr: c.addr, cvs: c.cvs, cvsId: c.cvsId, cvsSub: c.cvsSub };
+  const inf = table_('Influencers').rows.find(x => x.lineId && x.lineId === c.lineId);
+  return { id: c.id, name: c.name || '', lineName: c.lineName, phone: c.phone, addr: c.addr, cvs: c.cvs, cvsId: c.cvsId, cvsSub: c.cvsSub, inf: !!inf };
 };
 function actor_(ctx) { return ctx.member ? ctx.member.name + '（店家）' : ctx.customer ? (ctx.customer.name || ctx.customer.lineName) + '（消費者）' : '?'; }
 
@@ -491,6 +494,8 @@ function couponCamp_(code, store, editId, admin) {
 }
 API.ccoupon = function (req, ctx) {
   const store = myStore_(ctx, req.storeId); if (!store.consumer) fail_('AUTH');
+  const inf = infByCode_(req.code);
+  if (inf) return Object.assign({ ref: true }, infOut_(inf));
   const c = couponCamp_(req.code, store, req.editId || '', false);
   return { id: c.id, name: c.name, type: 'F', cfg: { kind: c.cfg.kind, val: c.cfg.val, min: c.cfg.min }, desc: c.desc, code: String(req.code).trim().toUpperCase() };
 };
@@ -511,7 +516,7 @@ API.adminSaveCamp = function (req, ctx) {
   if (d.type === 'C') { if (!(num_(cfg.off) > 0)) fail_('請填寫折抵金額'); }
   if (d.type === 'D') { P(cfg.gift); }
   if (d.type === 'E') { if (cfg.mode === 'bogo') { P(cfg.code); if (!(cfg.buy >= 1 && cfg.get >= 1)) fail_('請填寫買幾送幾'); } else { const ks = Object.keys(cfg.items || {}).filter(k => cfg.items[k] > 0); if (ks.length < 2) fail_('組合價至少要選 2 樣商品'); ks.forEach(P); if (!(num_(cfg.price) > 0)) fail_('請填寫組合價'); } }
-  if (d.type === 'F') { cfg.code = str_(cfg.code).toUpperCase(); if (!/^[A-Z0-9]{3,20}$/.test(cfg.code)) fail_('優惠碼請用 3～20 個英文或數字'); if (table_('Campaigns').rows.some(c => c.id !== d.id && c.type === 'F' && String(campOut_(c).cfg.code || '').toUpperCase() === cfg.code)) fail_('這個優惠碼已經存在'); }
+  if (d.type === 'F') { cfg.code = str_(cfg.code).toUpperCase(); if (!/^[A-Z0-9]{3,20}$/.test(cfg.code)) fail_('優惠碼請用 3～20 個英文或數字'); if (table_('Campaigns').rows.some(c => c.id !== d.id && c.type === 'F' && String(campOut_(c).cfg.code || '').toUpperCase() === cfg.code)) fail_('這個優惠碼已經存在'); if (table_('Influencers').rows.some(x => String(x.code).toUpperCase() === cfg.code)) fail_('這個代碼已經是網紅代號，請換一個'); }
   const rec = { name: str_(d.name), type: d.type, on: d.on ? '是' : '否', start: d.start, end: d.end, cfg: JSON.stringify(cfg), desc: str_(d.desc), updated: now_() };
   const t = table_('Campaigns'); const ex = d.id && t.rows.find(c => c.id === d.id);
   if (ex) patch_('Campaigns', ex._row, rec); else insert_('Campaigns', Object.assign({ id: 'K' + rid_(6) }, rec));
@@ -581,7 +586,7 @@ function custIn_(req) {
   return { px, extra };
 }
 function custOf_(o) { try { const c = JSON.parse(o.cust || '{}'); return { px: c.px || {}, extra: c.extra || [] }; } catch (e) { return { px: {}, extra: [] }; } }
-function price_(store, items, method, editId, admin, couponCode, cust) {
+function price_(store, items, method, editId, admin, couponCode, cust, refCode) {
   const PX = cust && cust.px || {};
   const rate = store.consumer ? 1 : (RATE[store.tier] || 0.6);
   const pm = productMap_();
@@ -617,10 +622,11 @@ function price_(store, items, method, editId, admin, couponCode, cust) {
   let camp = null;
   if (store.consumer) {
     const coupon = couponCode ? couponCamp_(couponCode, store, editId, admin) : null;
-    const r = campCalc(lines.map(l => ({ code: l.code, name: l.name, cat: (pm[l.code] || {}).cat, price: l.price, q: l.q })), activeCamps_(false), coupon);
+    const inf = refCode ? infByCode_(refCode) : null, ic = inf ? infCamp_(inf) : null;
+    const r = campCalc(lines.map(l => ({ code: l.code, name: l.name, cat: (pm[l.code] || {}).cat, price: l.price, q: l.q })), activeCamps_(false).concat(ic ? [ic] : []), coupon);
     A = r.orig; D = r.disc; Sp = 0;
     const gifts = r.gifts.filter(g => pm[g.code]).map(g => ({ code: g.code, name: pm[g.code].name, q: g.q, camp: g.name }));
-    camp = { text: r.applied.concat(r.order ? [{ name: r.order.name, amt: r.order.amt }] : []).map(x => x.name + ' −' + x.amt).join('；'), coupon: coupon && r.order && r.order.coupon ? String(couponCode).toUpperCase() : '', gifts, r };
+    camp = { text: r.applied.concat(r.order ? [{ name: r.order.name, amt: r.order.amt }] : []).map(x => x.name + ' −' + x.amt).join('；'), coupon: coupon && r.order && r.order.id === coupon.id ? String(couponCode).toUpperCase() : '', inf, gifts, r };
     lines.forEach(l => { const x = r.lines.find(y => y.code === l.code); if (x) { l.unit = x.unit; l.free = x.free; l.tag = x.tag; } });
   }
   const rule = shipRule_();
@@ -695,13 +701,15 @@ API.placeOrder = function (req, ctx) {
     const r = rcv_(req, method, store.consumer ? { name: store.name, phone: store.tel, addr: store.addr } : { name: ctx.member.name, phone: ctx.member.phone || store.tel, addr: store.addr });
     if (store.consumer) store.name = r.rName;
     const cv = cvsPick_(req, method);
-    const c = price_(store, req.items, method, req.editId || '', false, store.consumer ? req.coupon : '');
+    const refIn = store.consumer ? (old ? old.ref : str_(req.ref).toUpperCase()) : '';
+    const c = price_(store, req.items, method, req.editId || '', false, store.consumer ? req.coupon : '', null, refIn);
     if ((method === M.CVS || method === M.COD) && c.total > CVS_MAX) fail_('訂單金額超過 NT$' + CVS_MAX.toLocaleString('en-US') + '，超商無法寄送，請改選大榮宅配或自取');
     const items = {}; c.lines.forEach(l => items[l.code] = l.q);
     const status = PREPAY(method) ? S.PAY : S.CONFIRM;
     const who = store.consumer ? store.name : ctx.member.name, role = store.consumer ? '（消費者）' : '（店家）';
     const cmp = c.camp || { text: '', coupon: '', gifts: [] };
-    const rec = { camp: cmp.text, coupon: cmp.coupon, gifts: cmp.gifts.length ? JSON.stringify(cmp.gifts) : '', src: store.consumer ? CONSUMER : '', cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines, c.camp), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
+    const inf = cmp.inf && !(ctx.customer && cmp.inf.lineId && cmp.inf.lineId === ctx.customer.lineId) ? cmp.inf : null;
+    const rec = { ref: inf ? inf.code : (old ? old.ref : ''), refRate: inf ? num_(inf.rate) : (old ? old.refRate : ''), camp: cmp.text, coupon: cmp.coupon, gifts: cmp.gifts.length ? JSON.stringify(cmp.gifts) : '', src: store.consumer ? CONSUMER : '', cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines, c.camp), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
     let id;
     if (old) {
       adjustSold_(JSON.parse(old.items || '{}'), -1);
@@ -736,7 +744,7 @@ function linesOf_(items) {
 function orderOut_(o, withLines) {
   const items = JSON.parse(o.items || '{}');
   const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr, cvsId: o.cvsId, cvsSub: o.cvsSub, lgId: o.lgId, lgNo: o.lgNo, lgVal: o.lgVal, lgMsg: o.lgMsg, camp: o.camp, coupon: o.coupon, gifts: o.gifts ? JSON.parse(o.gifts) : [] };
-  const cu = custOf_(o); out.X = num_(o.X); out.cust = cu;
+  const cu = custOf_(o); out.X = num_(o.X); out.cust = cu; out.ref = o.ref || '';
   if (withLines) {
     out.lines = linesOf_(items);
     out.lines.forEach(l => { if (cu.px[l.code] != null) { l.unit = cu.px[l.code]; l.amt = l.unit * l.q; l.manual = l.unit; } });
@@ -940,6 +948,75 @@ function ecPoll_() {
   });
 }
 
+/* ================= 網紅分潤 ================= */
+function infByCode_(code) { code = String(code || '').trim().toUpperCase(); if (!code) return null; return table_('Influencers').rows.find(x => String(x.code).toUpperCase() === code && yes_(x.on)) || null; }
+function infCamp_(inf) { const v = num_(inf.val); if (!v || (inf.kind !== 'pct' && inf.kind !== 'off')) return null; return { id: 'INF' + inf.id, name: inf.name + ' 專屬優惠', type: 'F', cfg: { kind: inf.kind, val: v, min: num_(inf.min) } }; }
+function infDesc_(inf) { const v = num_(inf.val); if (!v || (inf.kind !== 'pct' && inf.kind !== 'off')) return ''; return (inf.kind === 'pct' ? (v % 10 ? String(v / 10).replace('.', '') : v / 10) + ' 折' : '折 NT$' + v) + (num_(inf.min) ? '（滿 NT$' + num_(inf.min) + '）' : ''); }
+function infOut_(inf) { return { code: String(inf.code).toUpperCase(), name: inf.name, camp: infCamp_(inf), desc: infDesc_(inf) }; }
+function commOf_(o) { return Math.round((num_(o.total) - num_(o.ship)) * num_(o.refRate) / 100); }
+function infStats_(inf, orders, pays) {
+  const mine = orders.filter(o => o.ref && String(o.ref).toUpperCase() === String(inf.code).toUpperCase() && o.status !== S.CANCEL);
+  const done = mine.filter(o => o.status === S.DONE), pend = mine.filter(o => o.status !== S.DONE);
+  const earned = done.reduce((a, o) => a + commOf_(o), 0), paid = pays.filter(p => p.infId === inf.id).reduce((a, p) => a + num_(p.amt), 0);
+  return { n: done.length, sales: done.reduce((a, o) => a + num_(o.total) - num_(o.ship), 0), earned, pendN: pend.length, pending: pend.reduce((a, o) => a + commOf_(o), 0), paid, balance: earned - paid, mine };
+}
+function infLink_(inf) { return CONF.LIFF_URL + '?shop=1&ref=' + encodeURIComponent(String(inf.code).toUpperCase()); }
+API.cref = function (req, ctx) { if (!ctx.customer) fail_('AUTH'); const inf = infByCode_(req.code); return inf ? infOut_(inf) : null; };
+API.infBind = function (req, ctx) {
+  if (!ctx.customer) fail_('AUTH');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
+  try {
+    const inf = table_('Influencers').rows.find(x => x.invite && x.invite === str_(req.invite));
+    if (!inf) fail_('網紅邀請連結無效或已使用過，請聯絡總部');
+    patch_('Influencers', inf._row, { lineId: ctx.customer.lineId, lineName: ctx.customer.lineName, invite: '' });
+    return true;
+  } finally { lock.releaseLock(); }
+};
+API.infMe = function (req, ctx) {
+  if (!ctx.customer) fail_('AUTH');
+  const inf = table_('Influencers').rows.find(x => x.lineId && x.lineId === ctx.customer.lineId); if (!inf) fail_('這個 LINE 帳號不是合作網紅');
+  const pays = table_('Payouts').rows, st = infStats_(inf, table_('Orders').rows, pays);
+  const recent = st.mine.sort((a, b) => num_(b.ts) - num_(a.ts)).slice(0, 30).map(o => ({ date: String(o.created).slice(0, 10), amt: num_(o.total) - num_(o.ship), status: o.status, comm: commOf_(o), done: o.status === S.DONE }));
+  const months = {}; st.mine.filter(o => o.status === S.DONE).forEach(o => { const k = String(o.created).slice(0, 7); months[k] = (months[k] || 0) + commOf_(o); });
+  return { name: inf.name, code: String(inf.code).toUpperCase(), rate: num_(inf.rate), desc: infDesc_(inf), on: yes_(inf.on), link: infLink_(inf), n: st.n, sales: st.sales, earned: st.earned, pendN: st.pendN, pending: st.pending, paid: st.paid, balance: st.balance, recent, months,
+    pays: pays.filter(p => p.infId === inf.id).map(p => ({ amt: num_(p.amt), date: p.date, note: p.note })).reverse() };
+};
+API.adminInfs = function (req, ctx) {
+  needAdmin_(ctx);
+  const orders = table_('Orders').rows, pays = table_('Payouts').rows;
+  return table_('Influencers').rows.map(inf => { const st = infStats_(inf, orders, pays); delete st.mine;
+    return Object.assign({ id: inf.id, name: inf.name, code: String(inf.code).toUpperCase(), rate: num_(inf.rate), kind: inf.kind || '', val: num_(inf.val), min: num_(inf.min), on: yes_(inf.on), lineName: inf.lineName, bound: !!inf.lineId, invite: inf.invite ? CONF.LIFF_URL + '?shop=1&inf=' + inf.invite : '', note: inf.note, desc: infDesc_(inf), link: infLink_(inf),
+      pays: pays.filter(p => p.infId === inf.id).map(p => ({ id: p.id, amt: num_(p.amt), date: p.date, note: p.note, by: p.by })).reverse() }, st); }).reverse();
+};
+API.adminSaveInf = function (req, ctx) {
+  const a = needAdmin_(ctx); const d = req.inf || {};
+  const name = str_(d.name).slice(0, 30); if (!name) fail_('請填寫網紅名稱');
+  const code = str_(d.code).toUpperCase(); if (!/^[A-Z0-9]{2,20}$/.test(code)) fail_('代號請用 2～20 個英文或數字');
+  const rate = num_(d.rate); if (!(rate >= 0 && rate <= 100)) fail_('分潤比例請填 0～100');
+  const kind = d.kind === 'pct' || d.kind === 'off' ? d.kind : '';
+  let val = Math.floor(num_(d.val)); if (kind === 'pct') { if (val > 0 && val <= 10) val = val * 10; if (!(val > 0 && val < 100)) fail_('折數請填 1～99（例：9 折填 9、85 折填 85）'); } else if (kind === 'off' && !(val > 0)) fail_('請填寫折抵金額');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
+  try {
+    const t = table_('Influencers');
+    if (t.rows.some(x => x.id !== d.id && String(x.code).toUpperCase() === code)) fail_('這個代號已經有其他網紅使用');
+    if (table_('Campaigns').rows.some(c => c.type === 'F' && String(campOut_(c).cfg.code || '').toUpperCase() === code)) fail_('這個代號跟優惠碼重複了，請換一個');
+    const rec = { name, code, rate, kind, val: kind ? val : '', min: kind ? Math.floor(num_(d.min)) || '' : '', on: d.on === false ? '否' : '是', note: str_(d.note).slice(0, 100) };
+    const ex = d.id && t.rows.find(x => x.id === d.id);
+    if (ex) patch_('Influencers', ex._row, rec); else insert_('Influencers', Object.assign({ id: 'I' + rid_(6), invite: rid_(10), created: now_() }, rec));
+  } finally { lock.releaseLock(); }
+  return API.adminInfs(req, ctx);
+};
+API.adminToggleInf = function (req, ctx) { needAdmin_(ctx); const x = table_('Influencers').rows.find(i => i.id === req.id); if (!x) fail_('找不到網紅'); patch_('Influencers', x._row, { on: req.on ? '是' : '否' }); return API.adminInfs(req, ctx); };
+API.adminInfInvite = function (req, ctx) { needAdmin_(ctx); const x = table_('Influencers').rows.find(i => i.id === req.id); if (!x) fail_('找不到網紅'); patch_('Influencers', x._row, { invite: rid_(10), lineId: '', lineName: '' }); return API.adminInfs(req, ctx); };
+API.adminPayout = function (req, ctx) {
+  const a = needAdmin_(ctx);
+  const x = table_('Influencers').rows.find(i => i.id === req.id); if (!x) fail_('找不到網紅');
+  const amt = Math.round(num_(req.amt)); if (!amt) fail_('請填寫撥款金額');
+  insert_('Payouts', { id: 'P' + rid_(6), infId: x.id, amt, date: /^\d{4}-\d{2}-\d{2}$/.test(req.date || '') ? req.date : today_(), note: str_(req.note).slice(0, 60), by: a.name, created: now_() });
+  return API.adminInfs(req, ctx);
+};
+API.adminDelPayout = function (req, ctx) { needAdmin_(ctx); const t = table_('Payouts'); const p = t.rows.find(x => x.id === req.id); if (!p) fail_('找不到撥款紀錄'); t.sh.deleteRow(p._row); dirty_(); return API.adminInfs(req, ctx); };
+
 /* ================= 通知 ================= */
 function sendMail_(subject, html) {
   const to = setting_('通知Email'); if (!to) return;
@@ -1014,7 +1091,7 @@ API.adminOrder = function (req, ctx) {
   const o = table_('Orders').rows.find(x => x.id === req.orderId);
   if (!o) fail_('找不到這張訂單');
   const out = orderOut_(o, true);
-  out.note = o.note;
+  out.note = o.note; out.comm = o.ref ? commOf_(o) : 0; out.refRate = num_(o.refRate);
   const st = table_('Stores').rows.find(s => s.id === o.storeId) || {};
   out.store = { name: st.name || o.storeName, tier: st.tier || o.tier, tel: st.tel || '', addr: st.addr || '' };
   out.members = table_('Members').rows.filter(m => m.stores.split(/[,，、\s]+/).indexOf(o.storeId) >= 0).map(m => ({ name: m.name, phone: m.phone }));
@@ -1110,7 +1187,7 @@ API.adminEditOrder = function (req, ctx) {
     adjustSold_(oldItems, -1);
     let c;
     const cust = req.px || req.extra ? custIn_(req) : custOf_(o);
-    try { c = price_(store, req.items, method, o.id, true, o.coupon, cust); } catch (e) { adjustSold_(oldItems, 1); throw e; }
+    try { c = price_(store, req.items, method, o.id, true, o.coupon, cust, o.ref); } catch (e) { adjustSold_(oldItems, 1); throw e; }
     const items = {}; c.lines.forEach(l => { if (!l.custom) items[l.code] = l.q; });
     let status = o.status;
     if (status === S.PAY || status === S.CONFIRM) status = PREPAY(method) ? S.PAY : S.CONFIRM;
