@@ -30,7 +30,7 @@ const SCHEMA = {
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
-  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
@@ -567,7 +567,22 @@ API.catalog = function (req, ctx) {
 };
 
 /* ================= 計價（以伺服器為準） ================= */
-function price_(store, items, method, editId, admin, couponCode) {
+function custIn_(req) {
+  const px = {}, extra = [];
+  Object.keys(req.px || {}).forEach(k => { const v = String(req.px[k]).replace(/[^\d]/g, ''); if (v !== '') px[k] = Math.min(9999999, parseInt(v, 10)); });
+  (Array.isArray(req.extra) ? req.extra : []).slice(0, 30).forEach(x => {
+    const name = str_(x && x.name).slice(0, 40), q = Math.floor(num_(x && x.q)), price = Math.floor(num_(x && x.price));
+    if (!name && !q && !price) return;
+    if (!name) fail_('自訂品項請填寫品名');
+    if (q <= 0 || q > 999) fail_('自訂品項「' + name + '」的數量不正確');
+    if (price < 0) fail_('自訂品項「' + name + '」的金額不正確');
+    extra.push({ name, q, price, bonus: !!(x && x.bonus) });
+  });
+  return { px, extra };
+}
+function custOf_(o) { try { const c = JSON.parse(o.cust || '{}'); return { px: c.px || {}, extra: c.extra || [] }; } catch (e) { return { px: {}, extra: [] }; } }
+function price_(store, items, method, editId, admin, couponCode, cust) {
+  const PX = cust && cust.px || {};
   const rate = store.consumer ? 1 : (RATE[store.tier] || 0.6);
   const pm = productMap_();
   const promos = {}; (admin ? table_('Promos').rows : activePromos_()).forEach(p => promos[p.code] = p);
@@ -585,17 +600,19 @@ function price_(store, items, method, editId, admin, couponCode) {
       const mine = orders.reduce((a, o) => a + (JSON.parse(o.items || '{}')[code] || 0), 0);
       if (!admin && lim && mine + q > lim) fail_(p.name + ' 每家限購 ' + lim + '，已超過');
       if (!admin && tot && num_(p.sold) - (editItems[code] || 0) + q > tot) fail_(p.name + ' 剩餘數量不足');
-      const u = yes_(p.disc) ? Math.round(num_(p.price) * rate) : num_(p.price);
-      Sp += u * q; lines.push({ code, name: p.name, price: num_(p.price), q, promo: true, amt: u * q, img: pm[p.base] ? pm[p.base].img : '' });
+      const u = PX[code] != null ? PX[code] : (yes_(p.disc) ? Math.round(num_(p.price) * rate) : num_(p.price));
+      Sp += u * q; lines.push({ code, name: p.name, price: num_(p.price), q, promo: true, amt: u * q, img: pm[p.base] ? pm[p.base].img : '', manual: PX[code] != null ? u : undefined });
     } else {
       const p = pm[code];
       if (!p || (!admin && !yes_(p.on))) fail_('商品 ' + code + ' 已下架');
       if (!admin && yes_(p.out)) fail_(p.name + ' 暫時缺貨');
       if (store.consumer && consumerHidden_(p.cat)) fail_(p.name + ' 不提供線上購買');
-      const price = num_(p.price), u = Math.round(price * rate);
-      A += price * q; D += (price - u) * q; lines.push({ code, name: p.name, price, q, amt: price * q, img: p.img });
+      const price = num_(p.price), u = PX[code] != null ? PX[code] : Math.round(price * rate);
+      A += price * q; D += (price - u) * q; lines.push({ code, name: p.name, price, q, amt: price * q, img: p.img, manual: PX[code] != null ? u : undefined });
     }
   });
+  let X = 0;
+  (cust && cust.extra || []).forEach(x => { const amt = x.price * x.q; if (x.bonus) Sp += amt; else X += amt; lines.push({ code: '', name: x.name, price: x.price, q: x.q, amt, custom: true, bonus: x.bonus }); });
   if (!lines.length) fail_('購物車是空的');
   let camp = null;
   if (store.consumer) {
@@ -607,7 +624,7 @@ function price_(store, items, method, editId, admin, couponCode) {
     lines.forEach(l => { const x = r.lines.find(y => y.code === l.code); if (x) { l.unit = x.unit; l.free = x.free; l.tag = x.tag; } });
   }
   const rule = shipRule_();
-  const base = A - D + Sp;
+  const base = A - D + Sp + X;
   let ship = (method === M.PICK || base >= rule.threshold) ? 0 : rule.fee, merge = '';
   if (ship) {
     const pend = orders.filter(o => NOT_SHIPPED.indexOf(o.status) >= 0 && o.method !== M.PICK);
@@ -615,7 +632,7 @@ function price_(store, items, method, editId, admin, couponCode) {
       ship = 0; merge = pend.map(o => o.id).sort().pop();
     }
   }
-  return { lines, A, D, Sp, base, ship, merge, total: base + ship, rate, camp };
+  return { lines, A, D, Sp, X, base, ship, merge, total: base + ship, rate, camp };
 }
 
 function nextOrderId_(pre) {
@@ -631,7 +648,7 @@ function adjustSold_(items, sign) {
     if (p) patch_('Promos', p._row, { sold: Math.max(0, num_(p.sold) + sign * num_(items[code])) });
   });
 }
-function itemsText_(lines, camp) { return lines.map(l => l.code + '×' + l.q).join('、') + (camp && camp.gifts && camp.gifts.length ? '＋贈 ' + camp.gifts.map(g => g.code + '×' + g.q).join('、') : ''); }
+function itemsText_(lines, camp) { return lines.map(l => (l.custom ? l.name : l.code) + '×' + l.q + (l.manual != null ? '@' + l.manual : l.custom ? '@' + l.price : '')).join('、') + (camp && camp.gifts && camp.gifts.length ? '＋贈 ' + camp.gifts.map(g => g.code + '×' + g.q).join('、') : ''); }
 
 /* ================= 店家：下單、修改、取消、回報 ================= */
 const CVS_MAX = 20000;
@@ -672,6 +689,7 @@ API.placeOrder = function (req, ctx) {
       old = table_('Orders').rows.find(o => o.id === req.editId);
       if (!old || old.storeId !== store.id) fail_('找不到這張訂單');
       if (old.src === '活動') fail_('活動訂單無法自行修改，如需調整請聯絡總部');
+      if (old.cust) fail_('這張訂單有總部設定的特殊價格，如需調整請聯絡總部');
       if ([S.PAY, S.CONFIRM].indexOf(old.status) < 0) fail_('這張訂單已匯款或已確認，無法修改，請聯絡總部');
     }
     const r = rcv_(req, method, store.consumer ? { name: store.name, phone: store.tel, addr: store.addr } : { name: ctx.member.name, phone: ctx.member.phone || store.tel, addr: store.addr });
@@ -718,7 +736,12 @@ function linesOf_(items) {
 function orderOut_(o, withLines) {
   const items = JSON.parse(o.items || '{}');
   const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr, cvsId: o.cvsId, cvsSub: o.cvsSub, lgId: o.lgId, lgNo: o.lgNo, lgVal: o.lgVal, lgMsg: o.lgMsg, camp: o.camp, coupon: o.coupon, gifts: o.gifts ? JSON.parse(o.gifts) : [] };
-  if (withLines) out.lines = linesOf_(items);
+  const cu = custOf_(o); out.X = num_(o.X); out.cust = cu;
+  if (withLines) {
+    out.lines = linesOf_(items);
+    out.lines.forEach(l => { if (cu.px[l.code] != null) { l.unit = cu.px[l.code]; l.amt = l.unit * l.q; l.manual = l.unit; } });
+    cu.extra.forEach(x => out.lines.push({ code: '', name: x.name, price: x.price, q: x.q, unit: x.price, amt: x.price * x.q, custom: true, bonus: x.bonus, img: '' }));
+  }
   return out;
 }
 
@@ -1060,13 +1083,15 @@ API.adminPlaceOrder = function (req, ctx) {
   if (paid && method === M.COD) fail_('現場已付款的訂單，請選「超商純取貨」而不是「超商取貨付款」');
   const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
-    const c = price_(store, req.items, method, '', true);
-    const items = {}; c.lines.forEach(l => items[l.code] = l.q);
+    const cust = custIn_(req);
+    const c = price_(store, req.items, method, '', true, '', cust);
+    const items = {}; c.lines.forEach(l => { if (!l.custom) items[l.code] = l.q; });
     const status = paid ? S.SHIP : (PREPAY(method) ? S.PAY : S.CONFIRM);
     const id = nextOrderId_();
     const r = rcv_(req, method, storeDefRcv_(store), true);
     const cv = cvsPick_(req, method);
     const rec = { cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, id, storeId: store.id, storeName: store.name, tier: store.tier, by: tag, created: date + ' ' + now_().slice(11), ts: Date.now(), method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, src: '活動', tag, paid: paid ? c.total : '', updated: now_() };
+    rec.cust = (Object.keys(cust.px).length || cust.extra.length) ? JSON.stringify(cust) : ''; rec.X = c.X;
     insert_('Orders', rec);
     adjustSold_(items, 1);
     log_(id, a.name, '登錄活動訂單「' + tag + '」：' + rec.itemsText + '，' + method + '，應付 NT$' + c.total + (paid ? '，現場已付款' : '，待付款'));
@@ -1084,8 +1109,9 @@ API.adminEditOrder = function (req, ctx) {
     const oldItems = JSON.parse(o.items || '{}');
     adjustSold_(oldItems, -1);
     let c;
-    try { c = price_(store, req.items, method, o.id, true, o.coupon); } catch (e) { adjustSold_(oldItems, 1); throw e; }
-    const items = {}; c.lines.forEach(l => items[l.code] = l.q);
+    const cust = req.px || req.extra ? custIn_(req) : custOf_(o);
+    try { c = price_(store, req.items, method, o.id, true, o.coupon, cust); } catch (e) { adjustSold_(oldItems, 1); throw e; }
+    const items = {}; c.lines.forEach(l => { if (!l.custom) items[l.code] = l.q; });
     let status = o.status;
     if (status === S.PAY || status === S.CONFIRM) status = PREPAY(method) ? S.PAY : S.CONFIRM;
     const rec = { camp: c.camp ? c.camp.text : (o.camp || ''), gifts: c.camp ? (c.camp.gifts.length ? JSON.stringify(c.camp.gifts) : '') : (o.gifts || ''), method, cvs, itemsText: itemsText_(c.lines, c.camp), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, edited: '是', updated: now_() };
@@ -1093,6 +1119,7 @@ API.adminEditOrder = function (req, ctx) {
     const dr = storeDefRcv_(store);
     const r = rcv_(req, method, { name: o.rName || dr.name, phone: o.rPhone || dr.phone, addr: o.rAddr || store.addr }, true); rec.rName = r.rName; rec.rPhone = r.rPhone; rec.rAddr = r.rAddr;
     if (method !== M.CVS && method !== M.COD) { rec.cvsId = ''; rec.cvsSub = ''; } else if (cvs !== o.cvs) { const cv = cvsPick_(req, method); rec.cvsId = cv.cvsId; rec.cvsSub = cv.cvsSub; }
+    rec.cust = (Object.keys(cust.px).length || cust.extra.length) ? JSON.stringify(cust) : ''; rec.X = c.X;
     patch_('Orders', o._row, rec);
     adjustSold_(items, 1);
     log_(o.id, a.name, '修改訂單：' + o.itemsText + '（NT$' + o.total + '）→ ' + rec.itemsText + '（NT$' + c.total + '）' + (method !== o.method ? '，出貨方式改為' + method : ''));

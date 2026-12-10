@@ -118,7 +118,11 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
 .diff{background:#fff6d6;border:1px solid #f0dc96;border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:13px}
 .eqrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
 .eqrow img{width:44px;height:44px;object-fit:contain;background:var(--soft);border-radius:4px}
-.eqrow .nm{font-weight:700}.eqrow.has{background:#f2fafb}
+.eqrow .nm{font-weight:700}.epx{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;margin-top:4px}.epx .in{width:110px;min-height:34px;padding:4px 10px}
+.lk{background:none;border:0;color:var(--td);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
+.exrow{display:grid;grid-template-columns:minmax(0,2fr) 80px 110px auto 90px auto;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}.exrow .in{min-height:36px;padding:6px 10px}.exrow .xb{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}.exrow>.num{text-align:right;font-weight:700}
+@media(max-width:700px){.exrow{grid-template-columns:1fr 1fr 1fr}.exrow input[data-xn]{grid-column:1/-1}}
+.eqrow.has{background:#f2fafb}
 .stp{display:flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:#fff}
 .stp button{width:34px;height:34px;font-size:18px;color:var(--td)}.stp input{width:44px;text-align:center;border:0;font:inherit;font-weight:700;height:34px}
 .egrp{padding:10px 16px;background:var(--soft);font-weight:700;font-size:12px;color:var(--sub);border-bottom:1px solid var(--line)}
@@ -206,8 +210,8 @@ function vDrawer(){
   <div class="sec"><h3>店家與出貨</h3><dl class="kv"><dt>${o.src==="消費者"?"顧客":"分店"}</dt><dd><b>${esc(o.store.name)}</b>　${esc(o.tier)}${ZR[o.tier]?`（${ZR[o.tier]}）`:""}</dd>${o.src==="活動"?`<dt>活動標籤</dt><dd><span class="tag ev">${esc(o.tag)}</span><div class="m">活動訂單（總部登錄，店家不能修改或取消）</div></dd>`:`<dt>下單人</dt><dd>${esc(o.by)}</dd>`}${o.paid!==""&&o.paid!=null?`<dt>已收金額</dt><dd class="num">${nt(o.paid)}</dd>`:""}<dt>聯絡</dt><dd>${o.members.map(m=>esc(m.name)+" "+esc(m.phone)).join("<br>")||"—"}${o.store.tel&&o.src!=="消費者"?"<br>分店 "+esc(o.store.tel):""}</dd><dt>出貨方式</dt><dd>${esc(o.method)}</dd>
   <dt>${o.method==="自取"?"取貨地點":o.cvs?"取貨門市":"收件地址"}</dt><dd>${o.method==="自取"?"總部自取":esc(o.cvs||o.rAddr||o.store.addr||"（未填）")}</dd>${o.cvsId?`<dt>門市代號</dt><dd class="num">${esc(o.cvsSub==="UNIMARTC2C"?"7-ELEVEN":"全家")} ${esc(o.cvsId)}</dd>`:""}${o.lgMsg?`<dt>物流狀態</dt><dd>${esc(o.lgMsg)}</dd>`:""}${o.rName?`<dt>${o.method==="自取"?"取貨人":"收件人"}</dt><dd>${esc(o.rName)}　<span class="num">${esc(o.rPhone)}</span>${o.method==="大榮宅配"&&o.rAddr&&o.rAddr!==o.store.addr?`<div class="m" style="color:var(--r)">⚠ 收件地址與分店建檔地址不同</div>`:""}</dd>`:""}${o.track?`<dt>物流單號</dt><dd><b>${esc(o.track)}</b></dd>`:""}${o.merge?`<dt>合併出貨</dt><dd>與 ${esc(o.merge)} 一起出貨</dd>`:""}<dt>下單時間</dt><dd>${esc(o.created)}</dd></dl></div>
   ${prepay(o.method)?`<div class="sec"><h3>匯款資訊</h3>${o.last5?`<div class="pay">${o.shotData?`<button data-zoom="1" title="點擊放大"><img class="shot" src="${o.shotData}" alt="轉帳截圖"></button>`:'<div class="m">（截圖讀取失敗）</div>'}<dl class="kv" style="grid-template-columns:6em 1fr"><dt>帳號末五碼</dt><dd><b class="num">${esc(o.last5)}</b></dd><dt>回報金額</dt><dd class="num">${nt(o.payAmt)}</dd><dt>應付金額</dt><dd class="num">${nt(o.total)}</dd><dt>匯款日期</dt><dd>${esc(o.payDate)}</dd></dl></div><span class="match ${ok?"ok":"bad"}">${ok?"✓ 金額相符":"⚠ 金額不符，差 "+nt(Math.abs(o.total-o.payAmt))}</span>`:`<div class="m">店家尚未回報匯款</div>`}</div>`:""}
-  <div class="sec"><h3>訂購明細</h3>${o.lines.map(l=>`<div class="li"><img src="${imgSrc(l.img)}" alt=""><b>${esc(l.name)}</b><span class="num">${nt(l.price*l.q)}</span><span class="m">${esc(l.code)}　${l.promo?"特惠價":"原價"} ${nt(l.price)} × ${l.q}</span><span></span></div>`).join("")}
-  <div class="sum" style="margin-top:8px">${o.A?`<div><span>商品原價合計</span><span class="num">${nt(o.A)}</span></div><div style="color:var(--g)"><span>${esc(o.tier)}折扣</span><span class="num">−${nt(o.D)}</span></div>`:""}${o.Sp?`<div><span>特惠商品</span><span class="num">${nt(o.Sp)}</span></div>`:""}<div><span>運費</span><span class="num">${o.ship?nt(o.ship):"免運"}</span></div><div class="tot"><span>應付金額</span><span class="num">${nt(o.total)}</span></div></div></div>
+  <div class="sec"><h3>訂購明細</h3>${o.lines.map(l=>l.custom?`<div class="li"><img src="${imgSrc("")}" alt=""><b>${esc(l.name)} <span class="tag">自訂</span></b><span class="num">${nt(l.amt)}</span><span class="m">單價 ${nt(l.price)} × ${l.q}｜${l.bonus?"計入業績":"不計業績"}</span><span></span></div>`:`<div class="li"><img src="${imgSrc(l.img)}" alt=""><b>${esc(l.name)}${l.manual!=null?' <span class="tag ev">手動改價</span>':""}</b><span class="num">${nt(l.manual!=null?l.amt:l.price*l.q)}</span><span class="m">${esc(l.code)}　${l.manual!=null?`收款單價 ${nt(l.manual)} × ${l.q}（${l.promo?"特惠價":"原價"} ${nt(l.price)}）`:`${l.promo?"特惠價":"原價"} ${nt(l.price)} × ${l.q}`}</span><span></span></div>`).join("")}
+  <div class="sum" style="margin-top:8px">${o.A?`<div><span>商品原價合計</span><span class="num">${nt(o.A)}</span></div><div style="color:var(--g)"><span>${o.cust&&Object.keys(o.cust.px||{}).length?"折扣（含手動改價）":esc(o.tier)+"折扣"}</span><span class="num">−${nt(o.D)}</span></div>`:""}${o.Sp?`<div><span>${o.cust&&(o.cust.extra||[]).some(x=>x.bonus)?"特惠商品＋自訂品項（計入業績）":"特惠商品"}</span><span class="num">${nt(o.Sp)}</span></div>`:""}${o.X?`<div><span>自訂品項（不計業績）</span><span class="num">${nt(o.X)}</span></div>`:""}<div><span>運費</span><span class="num">${o.ship?nt(o.ship):"免運"}</span></div><div class="tot"><span>應付金額</span><span class="num">${nt(o.total)}</span></div></div></div>
   <div class="sec"><h3>內部備註</h3><textarea class="in note" id="note" placeholder="只有總部看得到，例如：已電話確認金額">${esc(o.note)}</textarea><div class="act" style="margin-top:8px"><button class="btn o sm" data-do="note">儲存備註</button></div></div>
   <div class="sec" style="border:0"><h3>處理紀錄</h3><ul class="log">${o.logs.map(l=>`<li><span>${esc(l.time)}</span>${esc(l.who)}：${esc(l.what)}</li>`).join("")}</ul></div></aside>`;
 }
@@ -286,7 +290,12 @@ function eItems(){
   const m=x=>!kw||x.name.toLowerCase().includes(kw)||(x.code||"").toLowerCase().includes(kw)||(x.base||"").toLowerCase().includes(kw);
   return {pro:pro.filter(m),prod:prod.filter(m)}
 }
-function eRow(code,img,name,sub){const q=S.ed.items[code]||0;return `<div class="eqrow ${q?"has":""}"><img src="${imgSrc(img)}" alt=""><div><div class="nm">${name}</div><div class="m">${sub}</div></div><div class="stp"><button type="button" data-eq="${esc(code)}" data-d="-1" aria-label="減少">−</button><input data-eqi="${esc(code)}" value="${q}" inputmode="numeric" aria-label="數量"><button type="button" data-eq="${esc(code)}" data-d="1" aria-label="增加">＋</button></div></div>`}
+function eAuto(code){const st=eStore(),rate=st?RT[st.tier]||.6:.6,pr=(S.promos||[]).find(p=>p.code===code);if(pr)return pr.disc?Math.round(pr.price*rate):pr.price;const p=(S.products||[]).find(p=>p.code===code);return p?Math.round(p.price*rate):0}
+function eUnit(code){const v=(S.ed.px||{})[code];return v!=null&&v!==""?+v:eAuto(code)}
+function eRow(code,img,name,sub){const q=S.ed.items[code]||0,px=(S.ed.px||{})[code],man=px!=null&&px!=="";return `<div class="eqrow ${q?"has":""}"><img src="${imgSrc(img)}" alt=""><div><div class="nm">${name}</div><div class="m">${sub}</div></div><div class="stp"><button type="button" data-eq="${esc(code)}" data-d="-1" aria-label="減少">−</button><input data-eqi="${esc(code)}" value="${q}" inputmode="numeric" aria-label="數量"><button type="button" data-eq="${esc(code)}" data-d="1" aria-label="增加">＋</button></div>${q?`<div class="epx"><span>收款單價</span><input class="in" data-epx="${esc(code)}" value="${man?esc(px):""}" placeholder="${eAuto(code)}" inputmode="numeric"><span class="m">${man?`<b style="color:var(--r)">已手動改價</b>（系統價 ${nt(eAuto(code))}）`:"系統價，可直接改成要收的單價"}｜小計 <b class="num">${nt(eUnit(code)*q)}</b></span>${man?`<button type="button" class="lk" data-epxr="${esc(code)}">還原系統價</button>`:""}</div>`:""}</div>`}
+function eExtra(){const X=S.ed.extra||[];return `<div class="egrp">自訂品項<span class="m" style="font-weight:500;margin-left:8px">不在商品清單裡的東西，例如活動組合、體驗課程</span></div>
+  ${X.map((x,i)=>`<div class="exrow"><input class="in" data-xn="${i}" value="${esc(x.name||"")}" placeholder="品名"><input class="in" data-xq="${i}" value="${x.q||""}" placeholder="數量" inputmode="numeric"><input class="in" data-xp="${i}" value="${x.price!=null&&x.price!==""?x.price:""}" placeholder="單價" inputmode="numeric"><label class="xb"><input type="checkbox" data-xb="${i}" ${x.bonus?"checked":""}>計入達標業績</label><span class="num m">${nt((+x.q||0)*(+x.price||0))}</span><button type="button" class="lk" style="color:var(--r)" data-xdel="${i}">刪除</button></div>`).join("")}
+  <div style="padding:12px 16px"><button type="button" class="btn o sm" data-xadd="1">＋ 新增自訂品項</button></div>`}
 function eList(){
   const {pro,prod}=eItems();
   return (pro.length?`<div class="egrp">特惠活動</div>`+pro.map(p=>eRow(p.code,p.img,esc(p.name)+(p.offline?' <span class="tag ev">線下專屬</span>':""),`${esc(p.base)}｜特惠價 ${nt(p.price)}${p.disc?"（再套身分折扣）":""}`)).join(""):"")+
@@ -295,9 +304,11 @@ function eList(){
 function eSum(){
   const E=S.ed,st=eStore(),rate=st?RT[st.tier]||.6:.6;let A=0,D=0,Sp=0,n=0;
   const pm={};S.products.forEach(p=>pm[p.code]=p);const prm={};S.promos.forEach(p=>prm[p.code]=p);
-  for(const c in E.items){const q=E.items[c];if(!q)continue;n+=q;if(prm[c]){const p=prm[c];Sp+=(p.disc?Math.round(p.price*rate):p.price)*q}else if(pm[c]){A+=pm[c].price*q;D+=(pm[c].price-Math.round(pm[c].price*rate))*q}}
-  const R=S.me.rule,base=A-D+Sp,ship=!n||E.method==="自取"||base>=R.threshold?0:R.fee;
-  return `<div class="rw"><span>共 ${n} 件${st?`｜${esc(st.name)}（${esc(st.tier)} ${ZR[st.tier]||""}）`:""}</span><span></span></div>${A?`<div class="rw"><span>商品原價合計</span><span class="num">${nt(A)}</span></div><div class="rw" style="color:var(--g)"><span>身分折扣</span><span class="num">−${nt(D)}</span></div>`:""}${Sp?`<div class="rw"><span>特惠商品</span><span class="num">${nt(Sp)}</span></div>`:""}<div class="rw"><span>運費（預估）</span><span class="num">${ship?nt(ship):"免運"}</span></div><div class="rw tt"><span>應付金額（預估）</span><span class="num">${nt(base+ship)}</span></div><div class="hint">送出後由系統重新計算（包含與未出貨訂單合併免運）。</div>
+  let Xb=0,X=0;const man=Object.keys(E.px||{}).some(c=>E.items[c]&&E.px[c]!==""&&E.px[c]!=null);
+  for(const c in E.items){const q=E.items[c];if(!q)continue;n+=q;const u=eUnit(c);if(prm[c]){Sp+=u*q}else if(pm[c]){A+=pm[c].price*q;D+=(pm[c].price-u)*q}}
+  (E.extra||[]).forEach(x=>{const a=(+x.q||0)*(+x.price||0);if(!a&&!x.name)return;n+=+x.q||0;if(x.bonus)Xb+=a;else X+=a});
+  const R=S.me.rule,base=A-D+Sp+Xb+X,ship=!n||E.method==="自取"||base>=R.threshold?0:R.fee;
+  return `<div class="rw"><span>共 ${n} 件${st?`｜${esc(st.name)}（${esc(st.tier)} ${ZR[st.tier]||""}）`:""}</span><span></span></div>${A?`<div class="rw"><span>商品原價合計</span><span class="num">${nt(A)}</span></div><div class="rw" style="color:var(--g)"><span>${man?"折扣（含手動改價）":"身分折扣"}</span><span class="num">−${nt(D)}</span></div>`:""}${Sp?`<div class="rw"><span>特惠商品</span><span class="num">${nt(Sp)}</span></div>`:""}${Xb?`<div class="rw"><span>自訂品項（計入業績）</span><span class="num">${nt(Xb)}</span></div>`:""}${X?`<div class="rw"><span>自訂品項（不計業績）</span><span class="num">${nt(X)}</span></div>`:""}<div class="rw"><span>運費（預估）</span><span class="num">${ship?nt(ship):"免運"}</span></div><div class="rw tt"><span>應付金額（預估）</span><span class="num">${nt(base+ship)}</span></div><div class="hint">送出後由系統重新計算（包含與未出貨訂單合併免運）。</div>
   <div class="act" style="margin-top:10px"><button class="btn p" data-esave="1">${E.mode==="edit"?"儲存修改":"送出活動訂單"}</button><button class="btn o" data-ecancel="1">取消</button></div>`;
 }
 function vEntry(){
@@ -317,11 +328,12 @@ function vEntry(){
   ${ed?"":`<div class="full"><div class="m" style="margin-bottom:6px">付款</div><div class="rad"><label><input type="radio" name="epaid" value="1" ${E.paid?"checked":""}>現場已付款</label><label><input type="radio" name="epaid" value="0" ${!E.paid?"checked":""}>待付款（店家之後匯款）</label></div><div class="hint">${E.paid?"送出後直接進「待出貨」。":"跟一般訂單一樣，店家要在系統裡匯款並上傳截圖，"+S.me.rule.days+" 天未匯款會自動取消。"}</div></div>`}
   </div></div>
   <div class="tools" style="margin-top:14px"><input class="in" id="eq" type="search" placeholder="搜尋品名或貨號" value="${esc(E.q||"")}"></div>
+  <div class="card" id="eextra" style="margin-bottom:12px">${eExtra()}</div>
   <div class="card" id="elist">${eList()}</div>
   <div class="esum" id="esum">${eSum()}</div>`;
 }
-function eParts(){const a=$("elist"),b=$("esum");if(a)a.innerHTML=eList();if(b)b.innerHTML=eSum();const t=$("etag");if(t&&S.ed.tagAuto)t.value=eTag()}
-function openEdit(o){S.ed={mode:"edit",id:o.id,storeId:o.storeId,items:{...o.items},method:o.method,cvs:o.cvs,tag:o.tag,src:o.src,tagAuto:false,q:"",rn:o.rName||"",rp:o.rPhone||"",ra:o.rAddr||""};go("entry")}
+function eParts(x){const a=$("elist"),b=$("esum"),c=$("eextra");if(x&&c)c.innerHTML=eExtra();if(a)a.innerHTML=eList();if(b)b.innerHTML=eSum();const t=$("etag");if(t&&S.ed.tagAuto)t.value=eTag()}
+function openEdit(o){S.ed={mode:"edit",id:o.id,storeId:o.storeId,items:{...o.items},px:{...((o.cust||{}).px||{})},extra:((o.cust||{}).extra||[]).map(x=>({...x})),method:o.method,cvs:o.cvs,tag:o.tag,src:o.src,tagAuto:false,q:"",rn:o.rName||"",rp:o.rPhone||"",ra:o.rAddr||""};go("entry")}
 
 /* ---------- report ---------- */
 function vRep(){
@@ -492,6 +504,8 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
     if(x.id==="edate"){E.date=x.value||today();eParts()}
     if(x.id==="emth"){E.method=x.value;if(E.method==="超商純取貨"||E.method==="超商取貨付款"){const st=eStore();if(st&&st.cvs&&!E.cvs)E.cvs=st.cvs}render()}
     if(x.name==="epaid"){E.paid=x.value==="1";render()}
+    if(D.epx!==undefined){const v=x.value.replace(/[^\d]/g,"");S.ed.px=S.ed.px||{};if(v==="")delete S.ed.px[D.epx];else S.ed.px[D.epx]=+v;eParts()}
+    if(D.xn!==undefined||D.xq!==undefined||D.xp!==undefined||D.xb!==undefined){const i=+(D.xn??D.xq??D.xp??D.xb),r=S.ed.extra[i];if(r){if(D.xn!==undefined)r.name=x.value;if(D.xq!==undefined)r.q=x.value.replace(/[^\d]/g,"");if(D.xp!==undefined)r.price=x.value.replace(/[^\d]/g,"");if(D.xb!==undefined)r.bonus=x.checked;const sp=x.closest(".exrow")&&x.closest(".exrow").querySelector(".num");if(sp)sp.textContent=nt((+r.q||0)*(+r.price||0))}const b=$("esum");if(b)b.innerHTML=eSum()}
     if(D.eqi!==undefined){const v=Math.max(0,Math.min(999,parseInt(x.value.replace(/\D/g,""),10)||0));if(v)E.items[D.eqi]=v;else delete E.items[D.eqi];eParts()}
   }
 });
@@ -535,15 +549,23 @@ document.addEventListener("click",e=>{
   if(D.pnew){S.pf=null;S.add=S.add==="promo"?null:"promo";render();return}
   if(D.pedit||D.pcopy){const p=S.promos.find(x=>x.id===(D.pedit||D.pcopy));S.pf=D.pedit?{...p}:{...p,id:"",used:0,copy:1,start:today(),end:"",name:p.name};S.add="promo";render();window.scrollTo(0,0);return}
   if(D.pdel){const k="d"+D.pdel;if(S.sure!==k){S.sure=k;render();return}run(async()=>{S.promos=await api("adminDeletePromo",{id:D.pdel});S.sure=null;toast("特惠已刪除")});return}
-  if(D.entry){S.ed={mode:"new",storeId:"",items:{},method:"大榮宅配",cvs:"",tag:"",tagAuto:true,date:today(),paid:true,q:""};go("entry");window.scrollTo(0,0);return}
+  if(D.entry){S.ed={mode:"new",storeId:"",items:{},px:{},extra:[],method:"大榮宅配",cvs:"",tag:"",tagAuto:true,date:today(),paid:true,q:""};go("entry");window.scrollTo(0,0);return}
   if(D.eq){const E=S.ed;const v=Math.max(0,(E.items[D.eq]||0)+(+D.d));if(v)E.items[D.eq]=v;else delete E.items[D.eq];eParts();return}
   if(D.ecancel){const id=S.ed&&S.ed.mode==="edit"?S.ed.id:null;S.ed=null;go("orders").then(()=>{if(id){S.open=id;api("adminOrder",{orderId:id}).then(o=>{S.detail=o;render()})}});return}
+  if(D.xadd){S.ed.extra=S.ed.extra||[];S.ed.extra.push({name:"",q:1,price:"",bonus:false});eParts(1);const ins=document.querySelectorAll("[data-xn]");if(ins.length)ins[ins.length-1].focus();return}
+  if(D.xdel!==undefined){S.ed.extra.splice(+D.xdel,1);eParts(1);return}
+  if(D.epxr){delete S.ed.px[D.epxr];eParts();return}
   if(D.esave){const E=S.ed;
     if(!E.storeId){toast("請選擇分店");return}
-    if(!Object.keys(E.items).length){toast("請至少選一項商品");return}
+    const ex=(E.extra||[]).filter(x=>(x.name||"").trim()||+x.q||+x.price);
+    if(ex.some(x=>!(x.name||"").trim())){toast("自訂品項請填寫品名");return}
+    if(ex.some(x=>!(+x.q>0))){toast("自訂品項請填寫數量");return}
+    if(!Object.keys(E.items).length&&!ex.length){toast("請至少選一項商品");return}
+    const px={};Object.keys(E.px||{}).forEach(c=>{if(E.items[c]&&E.px[c]!==""&&E.px[c]!=null)px[c]=+E.px[c]});
+    const extra=ex.map(x=>({name:x.name.trim(),q:+x.q,price:+x.price||0,bonus:!!x.bonus}));
     if((E.method==="超商純取貨"||E.method==="超商取貨付款")&&!(E.cvs||"").trim()){toast("請填寫取貨門市");return}
     const tag=E.mode==="edit"&&E.src!=="活動"?"":eTag().trim();if((E.mode!=="edit"||E.src==="活動")&&!tag){toast("請填寫活動標籤");return}
-    run(async()=>{const o=E.mode==="edit"?await api("adminEditOrder",{orderId:E.id,items:E.items,method:E.method,cvs:E.cvs,tag,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}}):await api("adminPlaceOrder",{storeId:E.storeId,items:E.items,method:E.method,cvs:E.cvs,tag,date:E.date,paid:E.paid,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}});
+    run(async()=>{const o=E.mode==="edit"?await api("adminEditOrder",{orderId:E.id,items:E.items,px,extra,method:E.method,cvs:E.cvs,tag,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}}):await api("adminPlaceOrder",{storeId:E.storeId,items:E.items,px,extra,method:E.method,cvs:E.cvs,tag,date:E.date,paid:E.paid,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}});
       S.promos=null;S.ed=null;await go("orders",true);S.open=o.id;S.detail=o;toast(E.mode==="edit"?"訂單已修改":"活動訂單已登錄")});return}
   if(D.endp){if(S.sure!==D.endp){S.sure=D.endp;render();return}run(async()=>{S.promos=await api("adminEndPromo",{id:D.endp});S.sure=null;toast("特惠已結束，店家頁面已下架")});return}
   if(D.rmadm){if(S.sure!==D.rmadm){S.sure=D.rmadm;render();return}run(async()=>{S.admins=await api("adminRemoveAdmin",{id:D.rmadm});S.sure=null;toast("已移除後台權限")});return}
