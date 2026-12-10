@@ -22,6 +22,7 @@ const CONF = {
 
 const SCHEMA = {
   Settings: [['key', '項目'], ['value', '值'], ['note', '說明']],
+  History: [['id', 'ID'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['month', '月份'], ['amt', '業績'], ['note', '備註'], ['by', '登錄人'], ['updated', '更新時間']],
   Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型']],
   Members: [['id', '人員ID'], ['name', '姓名'], ['phone', '手機'], ['stores', '分店ID'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
@@ -53,7 +54,14 @@ function rid_(n) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for
 function fail_(msg) { throw new Error('USER:' + msg); }
 
 function table_(name) {
-  const sh = ss_().getSheetByName(name);
+  let sh = ss_().getSheetByName(name);
+  if (!sh && name === 'History') {
+    sh = ss_().insertSheet(name);
+    const h = SCHEMA[name].map(x => x[1]);
+    sh.getRange(1, 1, sh.getMaxRows(), h.length).setNumberFormat('@');
+    sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#d9f0f2');
+    sh.setFrozenRows(1);
+  }
   if (!sh) throw new Error('找不到工作表 ' + name + '，請先執行 setup');
   const vals = sh.getDataRange().getValues();
   let head = vals[0].map(h => str_(h));
@@ -265,8 +273,9 @@ function bonusAt_(tiers, amt) { let b = 0; tiers.forEach(t => { if (amt >= t.amt
 function COUNTED(st) { return [S.SHIP, S.SHIPPED, S.READY, S.DONE].indexOf(st) >= 0; }
 function PENDING(st) { return [S.PAY, S.VERIFY, S.CONFIRM].indexOf(st) >= 0; }
 function orderAmt_(o) { return num_(o.A) - num_(o.D) + num_(o.Sp); }
-function monthStats_(orders) {
+function monthStats_(orders, hist) {
   const m = {};
+  (hist || []).forEach(h => { const k = String(h.month).slice(0, 7); if (!m[k]) m[k] = { amt: 0, pending: 0, n: 0, hist: 0 }; m[k].amt += num_(h.amt); m[k].hist = (m[k].hist || 0) + num_(h.amt); });
   orders.forEach(o => {
     const k = String(o.created).slice(0, 7); if (!m[k]) m[k] = { amt: 0, pending: 0, n: 0 };
     if (COUNTED(o.status)) { m[k].amt += orderAmt_(o); m[k].n++; } else if (PENDING(o.status)) m[k].pending += orderAmt_(o);
@@ -275,7 +284,7 @@ function monthStats_(orders) {
 }
 function storeBonus_(storeId) {
   const tiers = bonusTiers_();
-  const m = monthStats_(table_('Orders').rows.filter(o => o.storeId === storeId));
+  const m = monthStats_(table_('Orders').rows.filter(o => o.storeId === storeId), table_('History').rows.filter(h => h.storeId === storeId));
   const cur = today_().slice(0, 7), y = cur.slice(0, 4);
   const c = m[cur] || { amt: 0, pending: 0, n: 0 };
   const bonus = bonusAt_(tiers, c.amt);
@@ -293,16 +302,67 @@ API.adminBonus = function (req, ctx) {
   needAdmin_(ctx);
   const tiers = bonusTiers_();
   const month = /^\d{4}-\d{2}$/.test(req.month || '') ? req.month : today_().slice(0, 7);
-  const orders = table_('Orders').rows;
+  const orders = table_('Orders').rows, hist = table_('History').rows;
   const rows = table_('Stores').rows.filter(s => yes_(s.active) || orders.some(o => o.storeId === s.id && String(o.created).slice(0, 7) === month)).map(s => {
-    const all = monthStats_(orders.filter(o => o.storeId === s.id));
+    const all = monthStats_(orders.filter(o => o.storeId === s.id), hist.filter(h => h.storeId === s.id));
     const c = all[month] || { amt: 0, pending: 0, n: 0 };
     let yearAmt = 0, yearBonus = 0;
     Object.keys(all).forEach(k => { if (k.slice(0, 4) === month.slice(0, 4) && k <= month) { yearAmt += all[k].amt; yearBonus += bonusAt_(tiers, all[k].amt); } });
     const b = bonusAt_(tiers, c.amt); const tier = tiers.filter(t => c.amt >= t.amt).pop();
-    return { id: s.id, name: s.name, tier: s.tier, amt: c.amt, pending: c.pending, n: c.n, level: tier ? tier.amt : 0, bonus: b, yearAmt, yearBonus };
+    return { id: s.id, name: s.name, tier: s.tier, amt: c.amt, hist: c.hist || 0, pending: c.pending, n: c.n, level: tier ? tier.amt : 0, bonus: b, yearAmt, yearBonus };
   }).sort((a, b) => b.amt - a.amt);
   return { month, tiers, rows };
+};
+
+function ym_(v) {
+  const t = str_(v).replace(/\s/g, '');
+  let m = t.match(/^(\d{4})[-\/年.](\d{1,2})月?$/) || t.match(/^(\d{4})(\d{2})$/);
+  if (!m) return '';
+  const mo = +m[2]; if (mo < 1 || mo > 12) return '';
+  return m[1] + '-' + ('0' + mo).slice(-2);
+}
+API.adminHistory = function (req, ctx) {
+  needAdmin_(ctx);
+  return table_('History').rows.map(h => ({ id: h.id, storeId: h.storeId, storeName: h.storeName, month: h.month, amt: num_(h.amt), note: h.note, by: h.by, updated: h.updated })).sort((a, b) => a.month < b.month ? 1 : a.month > b.month ? -1 : a.storeName.localeCompare(b.storeName));
+};
+function saveHist_(store, month, amt, note, who) {
+  const t = table_('History'); const h = t.rows.find(x => x.storeId === store.id && x.month === month);
+  const rec = { storeId: store.id, storeName: store.name, month, amt: Math.round(amt), note: note || '', by: who, updated: now_() };
+  if (h) patch_('History', h._row, rec); else insert_('History', Object.assign({ id: 'H' + rid_(6) }, rec));
+  return !!h;
+}
+API.adminSaveHistory = function (req, ctx) {
+  const a = needAdmin_(ctx);
+  const store = table_('Stores').rows.find(x => x.id === req.storeId); if (!store) fail_('請選擇分店');
+  const month = ym_(req.month); if (!month) fail_('月份格式不正確');
+  if (month >= today_().slice(0, 7)) fail_('歷史業績只能登錄過去的月份；本月起請用系統下單');
+  const amt = num_(String(req.amt).replace(/[^\d.]/g, '')); if (!(amt >= 0)) fail_('請輸入業績金額');
+  saveHist_(store, month, amt, str_(req.note), a.name);
+  return API.adminHistory(req, ctx);
+};
+API.adminDeleteHistory = function (req, ctx) {
+  needAdmin_(ctx);
+  const t = table_('History'); const h = t.rows.find(x => x.id === req.id); if (!h) fail_('找不到這筆資料');
+  t.sh.deleteRow(h._row);
+  return API.adminHistory(req, ctx);
+};
+API.adminImportHistory = function (req, ctx) {
+  const a = needAdmin_(ctx);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const stores = table_('Stores').rows, cur = today_().slice(0, 7);
+    let add = 0, upd = 0; const bad = [];
+    (req.rows || []).forEach((r, i) => {
+      const name = str_(r[0]), month = ym_(r[1]), amt = num_(String(r[2] || '').replace(/[^\d.]/g, ''));
+      if (!name && !r[1]) return;
+      const st = stores.find(x => x.name === name);
+      if (!st) { bad.push('第 ' + (i + 1) + ' 行：找不到分店「' + name + '」'); return; }
+      if (!month) { bad.push('第 ' + (i + 1) + ' 行：月份格式不正確「' + str_(r[1]) + '」'); return; }
+      if (month >= cur) { bad.push('第 ' + (i + 1) + ' 行：' + month + ' 不是過去的月份'); return; }
+      if (saveHist_(st, month, amt, '批次匯入', a.name)) upd++; else add++;
+    });
+    return { add, upd, bad, list: API.adminHistory(req, ctx) };
+  } finally { lock.releaseLock(); }
 };
 
 function bank_() { return { name: setting_('匯款戶名'), bank: setting_('匯款銀行'), acct: setting_('匯款帳號') }; }

@@ -144,7 +144,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nt=n=>"NT$"+Number(n||0).toLocaleString("en-US");
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-const S={token:ls.get("mdor-token"),me:null,v:"orders",f:"todo",q:"",orders:null,open:null,detail:null,sure:null,stores:null,products:null,promos:null,admins:null,rp:"month",acc:"members",add:null,busy:false,ed:null,pf:null,bm:""};
+const S={token:ls.get("mdor-token"),me:null,v:"orders",f:"todo",q:"",orders:null,open:null,detail:null,sure:null,stores:null,products:null,promos:null,admins:null,rp:"month",acc:"members",add:null,busy:false,ed:null,pf:null,bm:"",bt:"month",himp:null};
 const toast=m=>{$("toastv").innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toastv").innerHTML="",3000)};
 const busy=on=>{S.busy=on;let b=document.querySelector(".busy");if(on&&!b){b=document.createElement("div");b.className="busy";b.innerHTML='<div class="spin"></div>';document.body.appendChild(b)}if(!on&&b)b.remove()};
 async function api(action,data={}){
@@ -338,15 +338,33 @@ function vRep(){
 }
 
 /* ---------- 達標獎金 ---------- */
+function lastYm(){const d=new Date();const x=new Date(d.getFullYear(),d.getMonth()-1,1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")}
+function vHist(){
+  if(!S.hist||!S.stores)return `<div class="spin"></div>`;
+  const st=S.stores.stores,H=S.hist,R=S.himp;
+  return `<div class="card" style="padding:16px;margin-bottom:14px"><h3 style="margin-top:0">批次匯入</h3>
+  <p class="m" style="margin-top:0">從 Excel 複製三欄貼上：<b>分店名稱｜月份｜業績</b>（業績＝折扣後實付金額，不含運費）。月份可寫 2026-12、2026/12 或 2026年12月。同一家店同一個月重複匯入會覆蓋舊的數字。</p>
+  <textarea class="in" id="himp" placeholder="土城海山店	2026-12	52000&#10;土城海山店	2027-01	38000&#10;台中台灣大道店	2027-01	61000"></textarea>
+  <div class="act" style="margin-top:12px"><button class="btn p" data-himport="1">匯入</button></div>
+  ${R?`<div class="${R.bad.length?"warn":"hint"}" style="margin-top:10px">新增 ${R.add} 筆、更新 ${R.upd} 筆${R.bad.length?`；以下 ${R.bad.length} 行沒有匯入：<br>${R.bad.map(esc).join("<br>")}`:""}</div>`:""}</div>
+  <div class="card" style="margin-bottom:14px"><form class="form" id="hf"><label>分店<select class="in" name="storeId" required><option value="">請選擇分店</option>${st.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
+  <label>月份<input class="in" type="month" name="month" max="${lastYm()}" required></label><label>業績（折扣後、不含運費）<input class="in" name="amt" inputmode="numeric" required></label><label>備註（選填）<input class="in" name="note"></label>
+  <div class="act full"><button class="btn p">登錄這一筆</button></div></form></div>
+  <div class="card"><table class="stack"><thead><tr><th>月份</th><th>分店</th><th class="r">業績</th><th>備註</th><th>登錄人</th><th></th></tr></thead><tbody>
+  ${H.map(h=>`<tr><td data-l="月份" class="num">${esc(h.month)}</td><td data-l="分店"><b>${esc(h.storeName)}</b></td><td data-l="業績" class="r num">${nt(h.amt)}</td><td data-l="備註" class="m">${esc(h.note||"")}</td><td data-l="登錄人" class="m">${esc(h.by||"")}</td><td><button class="btn r sm ${S.sure==="h"+h.id?"sure":""}" data-hdel="${esc(h.id)}">${S.sure==="h"+h.id?"確定刪除？":"刪除"}</button></td></tr>`).join("")||`<tr><td colspan="6" class="empty">還沒有登錄任何歷史業績</td></tr>`}
+  </tbody></table></div>`;
+}
 function vBonus(){
+  const tabs=`<div class="chips" style="margin-bottom:14px"><button class="chip ${S.bt==="month"?"on":""}" data-bt="month">月獎金</button><button class="chip ${S.bt==="hist"?"on":""}" data-bt="hist">歷史業績登錄</button></div>`;
+  if(S.bt==="hist")return `<div class="ph"><div><h1>達標獎金</h1><p>系統上線前的業績，可以在這裡補登。登錄後會依級距自動計算獎金，並計入店家的年度叫貨金額與累積獎金</p></div></div>${tabs}${vHist()}`;
   const B=S.bonus;if(!B)return `<div class="spin"></div>`;
   const rows=B.rows,tb=rows.reduce((a,r)=>a+r.bonus,0),hit=rows.filter(r=>r.bonus).length;
   const ms=[];{const d=new Date();for(let i=0;i<13;i++){const x=new Date(d.getFullYear(),d.getMonth()-i,1);ms.push(x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"))}}
   S.tsv=["分店\t身分\t已列入業績\t等待確認\t達成級距\t獎金\t今年累計業績\t今年累計獎金",...rows.map(r=>`${r.name}\t${r.tier}\t${r.amt}\t${r.pending}\t${r.level||""}\t${r.bonus}\t${r.yearAmt}\t${r.yearBonus}`)].join("\n");
   return `<div class="ph"><div><h1>達標獎金</h1><p>業績＝折扣後實付金額（不含運費），依下單日期計入，確認收款或確認訂單後列入；級距可在試算表「Settings」的「獎金級距」修改</p></div><div class="act"><select class="in" id="bm">${ms.map(m=>`<option value="${m}" ${B.month===m?"selected":""}>${m.replace("-"," 年 ")} 月</option>`).join("")}</select><button class="btn o" data-cp="__tsv">複製到 Excel</button></div></div>
-  <div class="kpis"><div><span>本月應發獎金</span><b class="num">${nt(tb)}</b></div><div><span>達標分店</span><b class="num">${hit}</b><small>共 ${rows.length} 家</small></div><div><span>級距</span><b style="font-size:13px;line-height:1.6">${B.tiers.map(t=>`${t.amt/1000}K→${t.bonus.toLocaleString("en-US")}`).join("　")}</b></div></div>
+  ${tabs}<div class="kpis"><div><span>本月應發獎金</span><b class="num">${nt(tb)}</b></div><div><span>達標分店</span><b class="num">${hit}</b><small>共 ${rows.length} 家</small></div><div><span>級距</span><b style="font-size:13px;line-height:1.6">${B.tiers.map(t=>`${t.amt/1000}K→${t.bonus.toLocaleString("en-US")}`).join("　")}</b></div></div>
   <div class="card"><table class="stack"><thead><tr><th>分店</th><th class="r">已列入業績</th><th class="r">等待確認</th><th>達成級距</th><th class="r">獎金</th><th class="r">今年累計業績</th><th class="r">今年累計獎金</th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td data-l="分店"><b>${esc(r.name)}</b> <span class="m">${esc(r.tier)}</span></td><td data-l="已列入業績" class="r num">${nt(r.amt)}</td><td data-l="等待確認" class="r num m">${r.pending?nt(r.pending):"—"}</td><td data-l="達成級距">${r.level?`<span class="tag ev">${nt(r.level)}</span>`:`<span class="m">未達標${B.tiers[0]?`（差 ${nt(B.tiers[0].amt-r.amt)}）`:""}</span>`}</td><td data-l="獎金" class="r num"><b>${r.bonus?nt(r.bonus):"—"}</b></td><td data-l="今年累計業績" class="r num">${nt(r.yearAmt)}</td><td data-l="今年累計獎金" class="r num">${nt(r.yearBonus)}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">沒有資料</td></tr>`}
+  ${rows.map(r=>`<tr><td data-l="分店"><b>${esc(r.name)}</b> <span class="m">${esc(r.tier)}</span></td><td data-l="已列入業績" class="r num">${nt(r.amt)}${r.hist?`<div class="m" style="font-size:11px">含歷史登錄 ${nt(r.hist)}</div>`:""}</td><td data-l="等待確認" class="r num m">${r.pending?nt(r.pending):"—"}</td><td data-l="達成級距">${r.level?`<span class="tag ev">${nt(r.level)}</span>`:`<span class="m">未達標${B.tiers[0]?`（差 ${nt(B.tiers[0].amt-r.amt)}）`:""}</span>`}</td><td data-l="獎金" class="r num"><b>${r.bonus?nt(r.bonus):"—"}</b></td><td data-l="今年累計業績" class="r num">${nt(r.yearAmt)}</td><td data-l="今年累計獎金" class="r num">${nt(r.yearBonus)}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">沒有資料</td></tr>`}
   </tbody></table></div>`;
 }
 
@@ -375,7 +393,7 @@ function render(){
   document.body.style.overflow=S.open&&S.v==="orders"?"hidden":"";
 }
 const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],bonus:["bonus"],adm:["admins"],entry:["stores","products","promos"]};
-const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm})};
+const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
 async function go(v,force){S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
 async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
@@ -424,6 +442,7 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   }
 });
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+  if(f.id==="hf")run(async()=>{S.hist=await api("adminSaveHistory",{storeId:d.storeId,month:d.month,amt:d.amt,note:d.note});S.bonus=null;f.reset();toast("已登錄")});
   if(f.id==="stf")run(async()=>{await api("adminSaveStore",{store:{name:d.name,tier:d.tier,tel:d.tel,addr:d.addr}});S.stores=await api("adminStores");S.add=null;toast("分店已建立")});
   if(f.id==="mbf")run(async()=>{const st=[...f.querySelectorAll("input[name=st]:checked")].map(i=>i.value);await api("adminSaveMember",{member:{name:d.name,phone:d.phone,stores:st}});S.stores=await api("adminStores");S.add=null;toast("已建立，邀請連結已產生，請複製後私訊給店家")});
   if(f.id==="prf")run(async()=>{const file=f.pic.files[0];const im=file?await compress(file,900):undefined;S.products=await api("adminSaveProduct",{product:{code:d.code,name:d.name,cat:d.cat,price:parseInt(d.price.replace(/\D/g,""),10),unit:d.unit,image:im}});S.add=null;toast("商品已新增")});
@@ -444,6 +463,11 @@ document.addEventListener("click",e=>{
   if(D.close){S.open=null;S.detail=null;S.sure=null;render();return}
   if(D.zoom){$("toastv").innerHTML=`<div class="zoom" data-unzoom="1"><img src="${S.detail.shotData}" alt="轉帳截圖"></div>`;return}
   if(D.cp){const v=D.cp==="__tsv"?S.tsv:D.cp;try{navigator.clipboard.writeText(v).then(()=>toast("已複製"),()=>toast("無法自動複製，請手動選取"))}catch(_){toast("無法自動複製，請手動選取")}return}
+  if(D.bt){S.bt=D.bt;S.himp=null;render();if(D.bt==="hist")load(["hist","stores"]).then(render);else{S.bonus=null;load(["bonus"],true).then(render)}return}
+  if(D.himport){const raw=$("himp").value.trim();if(!raw){toast("請先貼上資料");return}
+    const rows=raw.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(r=>r[0]&&!/分店名稱/.test(r[0]));
+    run(async()=>{const r=await api("adminImportHistory",{rows});S.hist=r.list;S.himp=r;S.bonus=null;toast(`匯入完成：新增 ${r.add} 筆、更新 ${r.upd} 筆`)});return}
+  if(D.hdel){const k="h"+D.hdel;if(S.sure!==k){S.sure=k;render();return}run(async()=>{S.hist=await api("adminDeleteHistory",{id:D.hdel});S.sure=null;S.bonus=null;toast("已刪除")});return}
   if(D.import){const raw=$("imp").value.trim();if(!raw){toast("請先貼上資料");return}
     const rows=raw.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(r=>r[0]&&r[1]&&!/分店名稱/.test(r[0]));
     run(async()=>{const r=await api("adminImport",{rows});S.stores=await api("adminStores");S.acc="members";toast(`匯入完成：新增 ${r.stores} 家分店、${r.members} 位人員`)});return}
