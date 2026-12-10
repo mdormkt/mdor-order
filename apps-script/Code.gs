@@ -22,6 +22,7 @@ const CONF = {
 
 const SCHEMA = {
   Settings: [['key', '項目'], ['value', '值'], ['note', '說明']],
+  Campaigns: [['id', '活動ID'], ['name', '活動名稱'], ['type', '類型'], ['on', '啟用'], ['start', '開始日'], ['end', '結束日'], ['cfg', '設定'], ['desc', '顯示說明'], ['updated', '更新時間']],
   Customers: [['id', '顧客ID'], ['lineId', 'LINE_USER_ID'], ['lineName', 'LINE名稱'], ['name', '姓名'], ['phone', '手機'], ['addr', '收件地址'], ['cvs', '超商門市'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型'], ['created', '加入時間'], ['ref', '來源代碼']],
   History: [['id', 'ID'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['month', '月份'], ['amt', '業績'], ['note', '備註'], ['by', '登錄人'], ['updated', '更新時間']],
   Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型']],
@@ -29,7 +30,7 @@ const SCHEMA = {
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
-  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
@@ -58,12 +59,13 @@ function fail_(msg) { throw new Error('USER:' + msg); }
 
 function table_(name) {
   let sh = ss_().getSheetByName(name);
-  if (!sh && (name === 'History' || name === 'Customers')) {
+  if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns')) {
     sh = ss_().insertSheet(name);
     const h = SCHEMA[name].map(x => x[1]);
     sh.getRange(1, 1, sh.getMaxRows(), h.length).setNumberFormat('@');
     sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#d9f0f2');
     sh.setFrozenRows(1);
+    if (name === 'Campaigns') { SpreadsheetApp.flush(); seedCamps_(sh); }
   }
   if (!sh) throw new Error('找不到工作表 ' + name + '，請先執行 setup');
   const vals = sh.getDataRange().getValues();
@@ -113,6 +115,7 @@ function setup() {
       const head = SCHEMA[name].map(x => x[1]);
       sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#d9f0f2');
       sh.setFrozenRows(1);
+      if (name === 'Campaigns') { sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).setNumberFormat('@'); seedCamps_(sh); }
     }
     sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).setNumberFormat('@');
   });
@@ -395,6 +398,125 @@ API.adminImportHistory = function (req, ctx) {
 function cbank_() {
   return { name: settingOr_('消費者匯款戶名', '美迪兒肌膚生技有限公司', '一般消費者（線上購物）的匯款帳戶'), bank: settingOr_('消費者匯款銀行', '台北富邦銀行 012（土城分行）', ''), acct: settingOr_('消費者匯款帳號', '82120000006631', '') };
 }
+/* <campaign> */
+/* 消費者行銷活動計價（前後端共用，由 tools/build.py 注入 Code.gs 與 index.html） */
+function campCalc(lines, camps, coupon) {
+  // lines: [{code,name,cat,price,q}]；camps: 進行中的活動；coupon: 已驗證的優惠碼活動或 null
+  const R = Math.round, out = { lines: [], orig: 0, itemDisc: 0, order: null, gifts: [], tags: {}, applied: [] };
+  const all = camps.slice(); if (coupon) all.push(coupon);
+  const L = lines.filter(l => l.q > 0).map(l => ({ code: l.code, name: l.name, cat: l.cat, q: l.q, orig: l.price, unit: l.price, free: 0, tag: '' }));
+  L.forEach(l => { out.orig += l.orig * l.q; });
+  // A 單品特價：取最低價
+  all.filter(c => c.type === 'A').forEach(c => L.forEach(l => {
+    if (l.code === c.cfg.code && c.cfg.price >= 0 && c.cfg.price < l.unit) { l.unit = c.cfg.price; l.tag = c.name; }
+  }));
+  // E 買 N 送 M（同商品）
+  all.filter(c => c.type === 'E' && c.cfg.mode === 'bogo').forEach(c => L.forEach(l => {
+    const b = +c.cfg.buy || 1, g = +c.cfg.get || 1;
+    if (l.code === c.cfg.code) { const f = Math.floor(l.q / (b + g)) * g; if (f > l.free) { l.free = f; l.tag = c.name; } }
+  }));
+  let sub = 0; L.forEach(l => { l.amt = l.unit * (l.q - l.free); sub += l.amt; });
+  // E 組合價
+  let bundle = 0, bundleName = '';
+  all.filter(c => c.type === 'E' && c.cfg.mode === 'bundle').forEach(c => {
+    const need = c.cfg.items || {}; const ks = Object.keys(need).filter(k => need[k] > 0); if (!ks.length) return;
+    const n = Math.min(...ks.map(k => { const l = L.find(x => x.code === k); return l ? Math.floor((l.q - l.free) / need[k]) : 0; }));
+    if (n <= 0) return;
+    const per = ks.reduce((a, k) => a + L.find(x => x.code === k).unit * need[k], 0) - (+c.cfg.price || 0);
+    if (per > 0 && per * n > bundle) { bundle = per * n; bundleName = c.name; }
+  });
+  if (bundle) { sub -= bundle; out.applied.push({ name: bundleName, amt: bundle }); }
+  out.itemDisc = out.orig - sub;
+  L.forEach(l => { const d = (l.orig - l.unit) * l.q + l.unit * l.free; if (d > 0) out.applied.push({ name: l.tag, amt: d }); });
+  // 整筆訂單折扣（B 折扣、C 滿額折抵、F 優惠碼）：只取一個最划算的
+  let best = null;
+  const cand = (c, amt) => { amt = Math.max(0, Math.min(R(amt), sub)); if (amt > 0 && (!best || amt > best.amt)) best = { id: c.id, name: c.name, amt, coupon: c.type === 'F' }; };
+  all.forEach(c => {
+    if (c.type === 'B') { const base = c.cfg.scope === 'codes' ? L.filter(l => (c.cfg.codes || []).indexOf(l.code) >= 0).reduce((a, l) => a + l.amt, 0) : sub; cand(c, base * (100 - (+c.cfg.pct || 100)) / 100); }
+    if (c.type === 'C' && sub >= (+c.cfg.min || 0)) cand(c, +c.cfg.off || 0);
+    if (c.type === 'F' && sub >= (+c.cfg.min || 0)) cand(c, c.cfg.kind === 'pct' ? sub * (100 - (+c.cfg.val || 100)) / 100 : (+c.cfg.val || 0));
+  });
+  out.order = best;
+  const pay = sub - (best ? best.amt : 0);
+  // D 滿額贈（可與其他活動同時成立）
+  all.filter(c => c.type === 'D' && pay >= (+c.cfg.min || 0) && c.cfg.gift).forEach(c => out.gifts.push({ code: c.cfg.gift, q: +c.cfg.qty || 1, name: c.name }));
+  L.forEach(l => { if (l.tag) out.tags[l.code] = l.tag; });
+  out.lines = L; out.sub = sub; out.pay = pay; out.disc = out.orig - pay;
+  return out;
+}
+/* </campaign> */
+const CAMP_TYPE = { A: '單品特價', B: '全館／指定折扣', C: '滿額折抵', D: '滿額贈品', E: '買送／組合價', F: '優惠碼' };
+function seedCamps_(sh) {
+  const d = today_(), e = dayAdd_(30), mk = (name, type, cfg, desc) => [ 'K' + rid_(6), name, type, '否', d, e, JSON.stringify(cfg), desc, now_() ];
+  const rows = [
+    mk('泌妍煥活精華 限時特價', 'A', { code: 'ERE50', price: 2380 }, '泌妍煥活精華限時特價 NT$2,380'),
+    mk('全館 9 折', 'B', { scope: 'all', pct: 90 }, '全館商品 9 折'),
+    mk('滿 3,000 折 300', 'C', { min: 3000, off: 300 }, '購物滿 NT$3,000 現折 NT$300'),
+    mk('滿 2,000 送面膜', 'D', { min: 2000, gift: 'MASK25', qty: 1 }, '購物滿 NT$2,000 送極光保濕修護面膜 1 盒'),
+    mk('面膜買一送一', 'E', { mode: 'bogo', code: 'MASK25', buy: 1, get: 1 }, '極光保濕修護面膜買一送一'),
+    mk('精華＋面霜組合價', 'E', { mode: 'bundle', items: { ERE50: 1, HCC100: 1 }, price: 3500 }, '泌妍煥活精華＋光潤潔面霜 組合價 NT$3,500'),
+    mk('優惠碼 XMAS2026', 'F', { code: 'XMAS2026', kind: 'pct', val: 90, min: 0, total: 0, once: true }, '輸入 XMAS2026 享 9 折（每人限用一次）')
+  ];
+  sh.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
+}
+function campOut_(c) { let cfg = {}; try { cfg = JSON.parse(c.cfg || '{}'); } catch (e) {} return { id: c.id, name: c.name, type: c.type, on: yes_(c.on), start: c.start, end: c.end, cfg, desc: c.desc }; }
+function activeCamps_(withCoupon) {
+  const d = today_();
+  return table_('Campaigns').rows.filter(c => yes_(c.on) && c.start <= d && d <= c.end && (withCoupon || c.type !== 'F')).map(campOut_);
+}
+function couponUses_(code, exceptId) { return table_('Orders').rows.filter(o => o.coupon === code && o.status !== S.CANCEL && o.id !== exceptId); }
+function couponCamp_(code, store, editId, admin) {
+  code = String(code || '').trim().toUpperCase(); if (!code) return null;
+  const c = activeCamps_(true).find(x => x.type === 'F' && String(x.cfg.code || '').toUpperCase() === code);
+  if (!c) { if (admin) return null; fail_('優惠碼「' + code + '」無效或已過期'); }
+  if (!admin) {
+    const used = couponUses_(code, editId);
+    if (+c.cfg.total && used.length >= +c.cfg.total) fail_('優惠碼「' + code + '」已被使用完畢');
+    if (c.cfg.once && store && used.some(o => o.storeId === store.id)) fail_('優惠碼「' + code + '」每人限用一次，您已經使用過了');
+  }
+  return c;
+}
+API.ccoupon = function (req, ctx) {
+  const store = myStore_(ctx, req.storeId); if (!store.consumer) fail_('AUTH');
+  const c = couponCamp_(req.code, store, req.editId || '', false);
+  return { id: c.id, name: c.name, type: 'F', cfg: { kind: c.cfg.kind, val: c.cfg.val, min: c.cfg.min }, desc: c.desc, code: String(req.code).trim().toUpperCase() };
+};
+API.adminCamps = function (req, ctx) {
+  needAdmin_(ctx);
+  const orders = table_('Orders').rows.filter(o => o.status !== S.CANCEL && o.camp);
+  return table_('Campaigns').rows.map(c => { const o = campOut_(c); o.used = orders.filter(x => String(x.camp).indexOf(c.name) >= 0 || (c.type === 'F' && x.coupon === String(o.cfg.code || '').toUpperCase())).length; return o; }).reverse();
+};
+API.adminSaveCamp = function (req, ctx) {
+  needAdmin_(ctx);
+  const d = req.camp || {};
+  if (!CAMP_TYPE[d.type]) fail_('請選擇活動類型');
+  if (!str_(d.name)) fail_('請填寫活動名稱');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.start || '') || !/^\d{4}-\d{2}-\d{2}$/.test(d.end || '') || d.end < d.start) fail_('請確認活動日期');
+  const cfg = d.cfg || {}, pm = productMap_(), P = code => { if (!pm[code]) fail_('找不到商品 ' + code); };
+  if (d.type === 'A') { P(cfg.code); if (!(num_(cfg.price) >= 0)) fail_('請填寫特價'); }
+  if (d.type === 'B') { if (!(cfg.pct > 0 && cfg.pct < 100)) fail_('折數請填 1～99，例如 9 折填 90、85 折填 85'); if (cfg.scope === 'codes' && !(cfg.codes || []).length) fail_('請勾選適用商品'); }
+  if (d.type === 'C') { if (!(num_(cfg.off) > 0)) fail_('請填寫折抵金額'); }
+  if (d.type === 'D') { P(cfg.gift); }
+  if (d.type === 'E') { if (cfg.mode === 'bogo') { P(cfg.code); if (!(cfg.buy >= 1 && cfg.get >= 1)) fail_('請填寫買幾送幾'); } else { const ks = Object.keys(cfg.items || {}).filter(k => cfg.items[k] > 0); if (ks.length < 2) fail_('組合價至少要選 2 樣商品'); ks.forEach(P); if (!(num_(cfg.price) > 0)) fail_('請填寫組合價'); } }
+  if (d.type === 'F') { cfg.code = str_(cfg.code).toUpperCase(); if (!/^[A-Z0-9]{3,20}$/.test(cfg.code)) fail_('優惠碼請用 3～20 個英文或數字'); if (table_('Campaigns').rows.some(c => c.id !== d.id && c.type === 'F' && String(campOut_(c).cfg.code || '').toUpperCase() === cfg.code)) fail_('這個優惠碼已經存在'); }
+  const rec = { name: str_(d.name), type: d.type, on: d.on ? '是' : '否', start: d.start, end: d.end, cfg: JSON.stringify(cfg), desc: str_(d.desc), updated: now_() };
+  const t = table_('Campaigns'); const ex = d.id && t.rows.find(c => c.id === d.id);
+  if (ex) patch_('Campaigns', ex._row, rec); else insert_('Campaigns', Object.assign({ id: 'K' + rid_(6) }, rec));
+  return API.adminCamps(req, ctx);
+};
+API.adminToggleCamp = function (req, ctx) {
+  needAdmin_(ctx);
+  const c = table_('Campaigns').rows.find(x => x.id === req.id); if (!c) fail_('找不到活動');
+  patch_('Campaigns', c._row, { on: req.on ? '是' : '否', updated: now_() });
+  return API.adminCamps(req, ctx);
+};
+API.adminDeleteCamp = function (req, ctx) {
+  needAdmin_(ctx);
+  const t = table_('Campaigns'); const c = t.rows.find(x => x.id === req.id); if (!c) fail_('找不到活動');
+  t.sh.deleteRow(c._row);
+  return API.adminCamps(req, ctx);
+};
+
 function bank_() { return { name: setting_('匯款戶名'), bank: setting_('匯款銀行'), acct: setting_('匯款帳號') }; }
 function shipRule_() { return { threshold: num_(setting_('免運門檻')) || 2000, fee: num_(setting_('運費')), days: num_(setting_('未匯款自動取消天數')) || 3 }; }
 
@@ -416,7 +538,7 @@ API.catalog = function (req, ctx) {
       .map(p => ({ code: p.code, name: p.name, cat: p.cat, price: num_(p.price), unit: p.unit, out: yes_(p.out), img: p.img }));
     const orders = table_('Orders').rows.filter(o => o.storeId === store.id && o.status !== S.CANCEL);
     const pending = orders.filter(o => NOT_SHIPPED.indexOf(o.status) >= 0).map(o => ({ id: o.id, base: num_(o.total) - num_(o.ship), ship: num_(o.ship), method: o.method }));
-    return { consumer: true, ecpay: ecPublic_(), cvsMax: CVS_MAX, store: { id: store.id, name: store.name, tier: CONSUMER, cvs: store.cvs, cvsId: store.cvsId, cvsSub: store.cvsSub, addr: store.addr, tel: store.tel }, rate: 1, products: prods, promos: [], pending, rule: shipRule_(), bank: cbank_() };
+    return { consumer: true, camps: activeCamps_(false), ecpay: ecPublic_(), cvsMax: CVS_MAX, store: { id: store.id, name: store.name, tier: CONSUMER, cvs: store.cvs, cvsId: store.cvsId, cvsSub: store.cvsSub, addr: store.addr, tel: store.tel }, rate: 1, products: prods, promos: [], pending, rule: shipRule_(), bank: cbank_() };
   }
   const prods = table_('Products').rows.filter(p => yes_(p.on)).sort((a, b) => num_(a.sort) - num_(b.sort))
     .map(p => ({ code: p.code, name: p.name, cat: p.cat, price: num_(p.price), unit: p.unit, out: yes_(p.out), img: p.img }));
@@ -432,7 +554,7 @@ API.catalog = function (req, ctx) {
 };
 
 /* ================= 計價（以伺服器為準） ================= */
-function price_(store, items, method, editId, admin) {
+function price_(store, items, method, editId, admin, couponCode) {
   const rate = store.consumer ? 1 : (RATE[store.tier] || 0.6);
   const pm = productMap_();
   const promos = {}; (admin ? table_('Promos').rows : activePromos_()).forEach(p => promos[p.code] = p);
@@ -462,6 +584,15 @@ function price_(store, items, method, editId, admin) {
     }
   });
   if (!lines.length) fail_('購物車是空的');
+  let camp = null;
+  if (store.consumer) {
+    const coupon = couponCode ? couponCamp_(couponCode, store, editId, admin) : null;
+    const r = campCalc(lines.map(l => ({ code: l.code, name: l.name, cat: (pm[l.code] || {}).cat, price: l.price, q: l.q })), activeCamps_(false), coupon);
+    A = r.orig; D = r.disc; Sp = 0;
+    const gifts = r.gifts.filter(g => pm[g.code]).map(g => ({ code: g.code, name: pm[g.code].name, q: g.q, camp: g.name }));
+    camp = { text: r.applied.concat(r.order ? [{ name: r.order.name, amt: r.order.amt }] : []).map(x => x.name + ' −' + x.amt).join('；'), coupon: coupon && r.order && r.order.coupon ? String(couponCode).toUpperCase() : '', gifts, r };
+    lines.forEach(l => { const x = r.lines.find(y => y.code === l.code); if (x) { l.unit = x.unit; l.free = x.free; l.tag = x.tag; } });
+  }
   const rule = shipRule_();
   const base = A - D + Sp;
   let ship = (method === M.PICK || base >= rule.threshold) ? 0 : rule.fee, merge = '';
@@ -471,7 +602,7 @@ function price_(store, items, method, editId, admin) {
       ship = 0; merge = pend.map(o => o.id).sort().pop();
     }
   }
-  return { lines, A, D, Sp, base, ship, merge, total: base + ship, rate };
+  return { lines, A, D, Sp, base, ship, merge, total: base + ship, rate, camp };
 }
 
 function nextOrderId_(pre) {
@@ -487,7 +618,7 @@ function adjustSold_(items, sign) {
     if (p) patch_('Promos', p._row, { sold: Math.max(0, num_(p.sold) + sign * num_(items[code])) });
   });
 }
-function itemsText_(lines) { return lines.map(l => l.code + '×' + l.q).join('、'); }
+function itemsText_(lines, camp) { return lines.map(l => l.code + '×' + l.q).join('、') + (camp && camp.gifts && camp.gifts.length ? '＋贈 ' + camp.gifts.map(g => g.code + '×' + g.q).join('、') : ''); }
 
 /* ================= 店家：下單、修改、取消、回報 ================= */
 const CVS_MAX = 20000;
@@ -533,12 +664,13 @@ API.placeOrder = function (req, ctx) {
     const r = rcv_(req, method, store.consumer ? { name: store.name, phone: store.tel, addr: store.addr } : { name: ctx.member.name, phone: ctx.member.phone || store.tel, addr: store.addr });
     if (store.consumer) store.name = r.rName;
     const cv = cvsPick_(req, method);
-    const c = price_(store, req.items, method, req.editId || '');
+    const c = price_(store, req.items, method, req.editId || '', false, store.consumer ? req.coupon : '');
     if ((method === M.CVS || method === M.COD) && c.total > CVS_MAX) fail_('訂單金額超過 NT$' + CVS_MAX.toLocaleString('en-US') + '，超商無法寄送，請改選大榮宅配或自取');
     const items = {}; c.lines.forEach(l => items[l.code] = l.q);
     const status = PREPAY(method) ? S.PAY : S.CONFIRM;
     const who = store.consumer ? store.name : ctx.member.name, role = store.consumer ? '（消費者）' : '（店家）';
-    const rec = { src: store.consumer ? CONSUMER : '', cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
+    const cmp = c.camp || { text: '', coupon: '', gifts: [] };
+    const rec = { camp: cmp.text, coupon: cmp.coupon, gifts: cmp.gifts.length ? JSON.stringify(cmp.gifts) : '', src: store.consumer ? CONSUMER : '', cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, storeId: store.id, storeName: store.name, tier: store.tier, method, cvs, itemsText: itemsText_(c.lines, c.camp), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, updated: now_() };
     let id;
     if (old) {
       adjustSold_(JSON.parse(old.items || '{}'), -1);
@@ -571,7 +703,7 @@ function linesOf_(items) {
 }
 function orderOut_(o, withLines) {
   const items = JSON.parse(o.items || '{}');
-  const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr, cvsId: o.cvsId, cvsSub: o.cvsSub, lgId: o.lgId, lgNo: o.lgNo, lgVal: o.lgVal, lgMsg: o.lgMsg };
+  const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr, cvsId: o.cvsId, cvsSub: o.cvsSub, lgId: o.lgId, lgNo: o.lgNo, lgVal: o.lgVal, lgMsg: o.lgMsg, camp: o.camp, coupon: o.coupon, gifts: o.gifts ? JSON.parse(o.gifts) : [] };
   if (withLines) out.lines = linesOf_(items);
   return out;
 }
@@ -777,7 +909,7 @@ function notifyMail_(subject, html) {
   try { MailApp.sendEmail({ to, subject: (cs ? '【MDOR 美迪兒｜線上購物 - 訂單通知】' : '【MDOR 夥伴專屬 - 訂單通知】') + subject.replace(/^消費者/, ''), htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'MDOR 夥伴專屬｜訂貨系統' }); } catch (e) { console.error(e); }
 }
 function mailBody_(id, store, rec, title) {
-  return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>' + (store.consumer ? '顧客：' : '分店：') + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + (rec.rName ? '<br>收件人：' + rec.rName + '　' + rec.rPhone + (rec.method === M.HOME ? '<br>收件地址：' + rec.rAddr : '') : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';
+  return '<p><b>' + title + '</b></p><p>單號：' + id + '<br>' + (store.consumer ? '顧客：' : '分店：') + store.name + '（' + store.tier + '）<br>出貨方式：' + rec.method + (rec.cvs ? '（' + rec.cvs + '）' : '') + (rec.rName ? '<br>收件人：' + rec.rName + '　' + rec.rPhone + (rec.method === M.HOME ? '<br>收件地址：' + rec.rAddr : '') : '') + (rec.camp ? '<br>套用活動：' + rec.camp + (rec.coupon ? '（優惠碼 ' + rec.coupon + '）' : '') : '') + '<br>品項：' + rec.itemsText + '<br>應付金額：NT$' + rec.total + (rec.merge ? '（與 ' + rec.merge + ' 合併出貨免運）' : '') + '</p>';
 }
 function oaToken_() {
   const cache = CacheService.getScriptCache();
@@ -918,11 +1050,11 @@ API.adminEditOrder = function (req, ctx) {
     const oldItems = JSON.parse(o.items || '{}');
     adjustSold_(oldItems, -1);
     let c;
-    try { c = price_(store, req.items, method, o.id, true); } catch (e) { adjustSold_(oldItems, 1); throw e; }
+    try { c = price_(store, req.items, method, o.id, true, o.coupon); } catch (e) { adjustSold_(oldItems, 1); throw e; }
     const items = {}; c.lines.forEach(l => items[l.code] = l.q);
     let status = o.status;
     if (status === S.PAY || status === S.CONFIRM) status = PREPAY(method) ? S.PAY : S.CONFIRM;
-    const rec = { method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, edited: '是', updated: now_() };
+    const rec = { camp: c.camp ? c.camp.text : (o.camp || ''), gifts: c.camp ? (c.camp.gifts.length ? JSON.stringify(c.camp.gifts) : '') : (o.gifts || ''), method, cvs, itemsText: itemsText_(c.lines, c.camp), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, edited: '是', updated: now_() };
     if (o.src === '活動' && str_(req.tag)) { rec.tag = str_(req.tag); rec.by = rec.tag; }
     const dr = storeDefRcv_(store);
     const r = rcv_(req, method, { name: o.rName || dr.name, phone: o.rPhone || dr.phone, addr: o.rAddr || store.addr }, true); rec.rName = r.rName; rec.rPhone = r.rPhone; rec.rAddr = r.rAddr;

@@ -108,6 +108,10 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
 .kpis span{display:block;font-size:12px;color:var(--mute)}.kpis b{font-size:24px;font-weight:900}.kpis small{display:block;font-size:12px;color:var(--mute)}
 .bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--t)}
 .grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.cpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.cpc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}.cpc.live{border-color:#9fd3da;box-shadow:0 0 0 3px #e4f2f4}.cpc b{font-size:15px}
+.cpt{display:flex;justify-content:space-between;align-items:center}.st.live{background:#e3f3f5;color:var(--td)}.st.wait{background:#fbf3dc;color:#8a6400}.st.off{background:var(--soft);color:var(--mute)}
+.cpc .act{margin-top:8px;align-items:center}.chk{display:flex;flex-wrap:wrap;gap:6px 14px}.chk label{display:flex;gap:6px;align-items:center;font-size:13px}
 .tag.cs{background:#eef6ff;border-color:#c9defa;color:#1f5fa8;font-weight:700}
 .tag.ev{background:#fff6d6;border-color:#f0dc96;color:#7a5a00;font-weight:700}
 .lg{border:1px solid var(--line);border-radius:6px;padding:12px;background:#fafcfc}.lg b{display:block;font-size:22px;letter-spacing:1px;margin-top:2px}
@@ -145,7 +149,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nt=n=>"NT$"+Number(n||0).toLocaleString("en-US");
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-const S={token:ls.get("mdor-token"),me:null,v:"orders",f:"todo",q:"",orders:null,open:null,detail:null,sure:null,stores:null,products:null,promos:null,admins:null,rp:"month",acc:"members",add:null,busy:false,ed:null,pf:null,bm:"",bt:"month",himp:null};
+const S={token:ls.get("mdor-token"),me:null,v:"orders",f:"todo",q:"",orders:null,open:null,detail:null,sure:null,stores:null,products:null,promos:null,admins:null,rp:"month",acc:"members",add:null,busy:false,ed:null,pf:null,bm:"",bt:"month",himp:null,cf:null};
 const toast=m=>{$("toastv").innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toastv").innerHTML="",3000)};
 const busy=on=>{S.busy=on;let b=document.querySelector(".busy");if(on&&!b){b=document.createElement("div");b.className="busy";b.innerHTML='<div class="spin"></div>';document.body.appendChild(b)}if(!on&&b)b.remove()};
 async function api(action,data={}){
@@ -158,8 +162,8 @@ async function api(action,data={}){
 const TIERS=["加盟","經銷","特約經銷"],ZR={"加盟":"6折","經銷":"7折","特約經銷":"65折"};
 const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
-const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["rep","訂貨報表"],["bonus","達標獎金"],["adm","後台管理員"]];
+const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
+const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["camp","消費者行銷"],["rep","訂貨報表"],["bonus","達標獎金"],["adm","後台管理員"]];
 const imgSrc=s=>esc(s||"assets/logo-white.webp");
 const stB=o=>`<span class="st s-${esc(o.status)}">${esc(o.status)}</span>`;
 function payHint(o,days){if(o.status!=="待付款")return"";const d=Math.floor((Date.now()-o.ts)/864e5);return d>=(days||3)-1?`<div class="warn">第 ${d+1} 天未匯款，即將自動取消</div>`:`<div class="m">下單第 ${d+1} 天</div>`}
@@ -338,6 +342,53 @@ function vRep(){
   <div class="card"><h3>熱銷品項（數量）</h3><table style="margin-top:6px"><tbody>${top.map(([k,q])=>`<tr><td style="width:52px"><img class="pimg" src="${imgSrc((pm[k]||{}).img)}" alt=""></td><td><b>${esc((pm[k]||{}).name||k)}</b><div class="bar" style="margin-top:6px"><i style="width:${q/mq*100}%;background:var(--g)"></i></div></td><td class="r num">${q}</td></tr>`).join("")||`<tr><td class="empty">—</td></tr>`}</tbody></table></div></div>`;
 }
 
+/* ---------- 消費者行銷活動 ---------- */
+const CT={A:"單品特價",B:"全館／指定折扣",C:"滿額折抵",D:"滿額贈品",E:"買送／組合價",F:"優惠碼"};
+const zhe=p=>{p=+p;return p%10?String(p/10).replace(".","")+" 折":(p/10)+" 折"};
+function campSum(c){const P=k=>{const p=(S.products||[]).find(x=>x.code===k);return p?p.name:k},g=c.cfg||{};
+  return c.type==="A"?`${P(g.code)} 特價 ${nt(g.price)}`:c.type==="B"?`${g.scope==="codes"?"指定商品":"全館"} ${zhe(g.pct)}`:c.type==="C"?`滿 ${nt(g.min)} 折 ${nt(g.off)}`:c.type==="D"?`滿 ${nt(g.min)} 送 ${P(g.gift)} ×${g.qty||1}`:
+  c.type==="E"?(g.mode==="bogo"?`${P(g.code)} 買 ${g.buy} 送 ${g.get}`:`${Object.keys(g.items||{}).map(k=>P(k)+"×"+g.items[k]).join("＋")} 組合價 ${nt(g.price)}`):`${g.code}｜${g.kind==="pct"?zhe(g.val):"折 "+nt(g.val)}${+g.min?`｜滿 ${nt(g.min)}`:""}${g.once?"｜每人一次":""}${+g.total?`｜限 ${g.total} 次`:""}`}
+function campSt(c){const d=today();return !c.on?["停用","off"]:d<c.start?["未開始","wait"]:d>c.end?["已結束","off"]:["進行中","live"]}
+function campForm(){
+  const f=S.cf,g=f.cfg||{},ed=!!f.id,ps=(S.products||[]).filter(p=>!/^SPA/i.test(p.cat||"")),opt=v=>ps.map(p=>`<option value="${esc(p.code)}" ${v===p.code?"selected":""}>${esc(p.code)}　${esc(p.name)}（${nt(p.price)}）</option>`).join("");
+  const v=k=>g[k]==null?"":esc(g[k]),it=Object.entries(g.items||{});
+  const body={A:`<label>商品<select class="in" name="a_code">${opt(g.code)}</select></label><label>特價<input class="in" name="a_price" inputmode="numeric" value="${v("price")}" required></label>`,
+  B:`<label>折數<input class="in" name="b_pct" inputmode="decimal" placeholder="例：9 折填 9、85 折填 85" value="${g.pct?(g.pct%10?g.pct:g.pct/10):""}" required></label><label>適用範圍<select class="in" name="b_scope"><option value="all" ${g.scope!=="codes"?"selected":""}>全館</option><option value="codes" ${g.scope==="codes"?"selected":""}>指定商品</option></select></label>
+     <div class="full chk">${ps.map(p=>`<label><input type="checkbox" name="b_codes" value="${esc(p.code)}" ${(g.codes||[]).includes(p.code)?"checked":""}>${esc(p.name)}</label>`).join("")}<div class="m">選「指定商品」時，勾選要打折的商品</div></div>`,
+  C:`<label>滿額門檻<input class="in" name="c_min" inputmode="numeric" value="${v("min")}" required></label><label>折抵金額<input class="in" name="c_off" inputmode="numeric" value="${v("off")}" required></label>`,
+  D:`<label>滿額門檻<input class="in" name="d_min" inputmode="numeric" value="${v("min")}" required></label><label>贈品<select class="in" name="d_gift">${opt(g.gift)}</select></label><label>贈品數量<input class="in" name="d_qty" inputmode="numeric" value="${v("qty")||1}"></label>`,
+  E:`<label>方式<select class="in" name="e_mode" id="emode"><option value="bogo" ${g.mode!=="bundle"?"selected":""}>買 N 送 M（同一商品）</option><option value="bundle" ${g.mode==="bundle"?"selected":""}>組合價（不同商品）</option></select></label>
+     ${g.mode==="bundle"?[0,1,2].map(k=>`<label>組合商品 ${k+1}${k==2?"（選填）":""}<select class="in" name="e_i${k}"><option value="">—</option>${opt(it[k]?it[k][0]:"")}</select></label><label>數量<input class="in" name="e_q${k}" inputmode="numeric" value="${it[k]?it[k][1]:k<2?1:""}"></label>`).join("")+`<label>組合價<input class="in" name="e_price" inputmode="numeric" value="${v("price")}" required></label>`
+     :`<label>商品<select class="in" name="e_code">${opt(g.code)}</select></label><label>買幾件<input class="in" name="e_buy" inputmode="numeric" value="${v("buy")||1}"></label><label>送幾件<input class="in" name="e_get" inputmode="numeric" value="${v("get")||1}"></label>`}`,
+  F:`<label>優惠碼<input class="in" name="f_code" style="text-transform:uppercase" value="${v("code")}" placeholder="例：XMAS2026" required></label><label>優惠方式<select class="in" name="f_kind"><option value="pct" ${g.kind!=="off"?"selected":""}>打折</option><option value="off" ${g.kind==="off"?"selected":""}>折抵金額</option></select></label>
+     <label>折數或金額<input class="in" name="f_val" inputmode="decimal" placeholder="打折：9 折填 9；折抵：填金額" value="${g.val?(g.kind==="off"?g.val:(g.val%10?g.val:g.val/10)):""}" required></label><label>最低消費（選填）<input class="in" name="f_min" inputmode="numeric" value="${+g.min?g.min:""}"></label>
+     <label>總使用次數上限（選填）<input class="in" name="f_total" inputmode="numeric" value="${+g.total?g.total:""}"></label><label style="display:flex;gap:10px;align-items:center">每人限用一次 <span class="sw t"><input type="checkbox" name="f_once" ${g.once?"checked":""}><i></i></span></label>`};
+  return `<div class="card" style="margin-bottom:14px"><div style="padding:14px 16px 0;font-weight:900">${ed?"編輯活動":f.copy?"複製活動（請確認內容與日期）":"新增活動"}</div><form class="form" id="cfm">
+  <label>活動類型<select class="in" name="type" id="cftype">${Object.entries(CT).map(([k,l])=>`<option value="${k}" ${f.type===k?"selected":""}>${l}</option>`).join("")}</select></label>
+  <label>活動名稱<input class="in" name="name" value="${esc(f.name||"")}" required placeholder="例：週年慶全館 9 折"></label>
+  ${body[f.type]}
+  <label>開始日<input class="in" type="date" name="start" value="${f.start||today()}" required></label><label>結束日<input class="in" type="date" name="end" value="${f.end||""}" required></label>
+  <label class="full">顯示給客人的說明（選填）<input class="in" name="desc" value="${esc(f.desc||"")}" placeholder="例：全館商品 9 折，12/31 止"></label>
+  <label style="display:flex;gap:10px;align-items:center">儲存後立即啟用 <span class="sw t"><input type="checkbox" name="on" ${f.on?"checked":""}><i></i></span></label>
+  <div class="act full"><button class="btn p">${ed?"儲存修改":"建立活動"}</button><button type="button" class="btn o" data-cfx="1">取消</button></div></form></div>`;
+}
+function readCf(){const f=$("cfm");if(!f)return;const fd=new FormData(f),d=Object.fromEntries(fd);d.b_codes=fd.getAll("b_codes");return d}
+function cfFromForm(d){const n=x=>+String(x||"").replace(/[^\d.]/g,"")||0,pct=x=>{x=n(x);return x<=10?Math.round(x*10):Math.round(x)};
+  const c={id:S.cf.id,type:d.type,name:d.name,start:d.start,end:d.end,desc:d.desc,on:!!d.on};
+  c.cfg=d.type==="A"?{code:d.a_code,price:n(d.a_price)}:d.type==="B"?{pct:pct(d.b_pct),scope:d.b_scope,codes:d.b_codes}:d.type==="C"?{min:n(d.c_min),off:n(d.c_off)}:d.type==="D"?{min:n(d.d_min),gift:d.d_gift,qty:n(d.d_qty)||1}:
+  d.type==="E"?(d.e_mode==="bundle"?{mode:"bundle",items:Object.fromEntries([0,1,2].filter(k=>d["e_i"+k]&&n(d["e_q"+k])).map(k=>[d["e_i"+k],n(d["e_q"+k])])),price:n(d.e_price)}:{mode:"bogo",code:d.e_code,buy:n(d.e_buy)||1,get:n(d.e_get)||1}):
+  {code:(d.f_code||"").trim().toUpperCase(),kind:d.f_kind,val:d.f_kind==="pct"?pct(d.f_val):n(d.f_val),min:n(d.f_min),total:n(d.f_total),once:!!d.f_once};
+  return c}
+function vCamp(){
+  if(!S.camps||!S.products)return `<div class="spin"></div>`;
+  const list=S.camps.map(c=>{const [l,k]=campSt(c);return `<div class="cpc ${k}"><div class="cpt"><span class="tag">${CT[c.type]}</span><span class="st ${k}">${l}</span></div>
+  <b>${esc(c.name)}</b><div class="m">${esc(campSum(c))}</div>${c.desc?`<div class="m" style="color:var(--sub)">「${esc(c.desc)}」</div>`:""}<div class="m num">${c.start.replaceAll("-","/")} – ${c.end.replaceAll("-","/")}${c.used?`｜已套用 ${c.used} 張訂單`:""}</div>
+  <div class="act"><label class="sw t" title="啟用"><input type="checkbox" data-ctog="${esc(c.id)}" ${c.on?"checked":""}><i></i></label><span class="m">${c.on?"已啟用":"未啟用"}</span><span style="flex:1"></span>
+  <button class="btn o sm" data-cedit="${esc(c.id)}">編輯</button><button class="btn o sm" data-ccopy="${esc(c.id)}">複製</button><button class="btn r sm ${S.sure==="c"+c.id?"sure":""}" data-cdel="${esc(c.id)}">${S.sure==="c"+c.id?"確定刪除？":"刪除"}</button></div></div>`}).join("");
+  return `<div class="ph"><div><h1>消費者行銷活動</h1><p>只會出現在消費者的「線上購物」頁。打開「啟用」並在活動期間內才會生效；同時有多個折扣時，自動套用對客人最划算的一個（單品特價、買送、組合價與贈品可同時成立）</p></div><button class="btn p" data-cnew="1">＋ 新增活動</button></div>
+  ${S.cf?campForm():""}<div class="cpg">${list||`<div class="empty">還沒有活動</div>`}</div>`;
+}
+
 /* ---------- 達標獎金 ---------- */
 function lastYm(){const d=new Date();const x=new Date(d.getFullYear(),d.getMonth()-1,1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")}
 function vHist(){
@@ -388,13 +439,13 @@ function render(){
   const n=S.orders?S.orders.filter(todo).length:0;
   $("side").innerHTML=NAV.map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
   const keep=document.activeElement&&(document.activeElement.id==="q"||document.activeElement.id==="eq")?document.activeElement.id:null;
-  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,adm:vAdm,entry:vEntry,bonus:vBonus}[S.v]();
+  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,adm:vAdm,entry:vEntry,bonus:vBonus,camp:vCamp}[S.v]();
   if(keep){const q=$(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
   $("dwv").innerHTML=S.v==="orders"&&S.open?vDrawer():"";
   document.body.style.overflow=S.open&&S.v==="orders"?"hidden":"";
 }
-const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],bonus:["bonus"],adm:["admins"],entry:["stores","products","promos"]};
-const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory")};
+const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],bonus:["bonus"],camp:["camps","products"],adm:["admins"],entry:["stores","products","promos"]};
+const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
 async function go(v,force){S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
 async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
@@ -433,6 +484,8 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if(D.tier)run(async()=>{const s=S.stores.stores.find(y=>y.id===D.tier);await api("adminSaveStore",{store:{...s,tier:x.value}});S.stores=await api("adminStores");toast(`${s.name} 身分改為 ${x.value}（${ZR[x.value]}），之後的新訂單套用`)});
   if(D.addr)run(async()=>{const s=S.stores.stores.find(y=>y.id===D.addr);await api("adminSaveStore",{store:{...s,addr:x.value}});S.stores=await api("adminStores");toast("收件地址已更新")});
   if(x.id==="rp"){S.rp=x.value;render()}
+  if((x.id==="cftype"||x.id==="emode")&&S.cf){const d=readCf();const c=cfFromForm(d);if(x.id==="cftype")c.cfg=x.value==="B"?{scope:"all"}:x.value==="E"?{mode:"bogo"}:{};else c.cfg={mode:x.value};S.cf={...S.cf,...c};render()}
+  if(D.ctog){const on=x.checked;run(async()=>{S.camps=await api("adminToggleCamp",{id:D.ctog,on});toast(on?"活動已啟用":"活動已停用")})}
   if(x.id==="bm"){S.bm=x.value;S.bonus=null;render();load(["bonus"],true).then(render)}
   if(S.ed){const E=S.ed;
     if(x.id==="est"){E.storeId=x.value;const st=eStore();if(st&&st.cvs&&!E.cvs)E.cvs=st.cvs;render()}
@@ -443,6 +496,7 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   }
 });
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+  if(f.id==="cfm"){const c=cfFromForm(readCf());run(async()=>{S.camps=await api("adminSaveCamp",{camp:c});S.cf=null;toast(c.id?"活動已更新":"活動已建立")});return}
   if(f.id==="hf")run(async()=>{S.hist=await api("adminSaveHistory",{storeId:d.storeId,month:d.month,amt:d.amt,note:d.note});S.bonus=null;f.reset();toast("已登錄")});
   if(f.id==="stf")run(async()=>{await api("adminSaveStore",{store:{name:d.name,tier:d.tier,tel:d.tel,addr:d.addr}});S.stores=await api("adminStores");S.add=null;toast("分店已建立")});
   if(f.id==="mbf")run(async()=>{const st=[...f.querySelectorAll("input[name=st]:checked")].map(i=>i.value);await api("adminSaveMember",{member:{name:d.name,phone:d.phone,stores:st}});S.stores=await api("adminStores");S.add=null;toast("已建立，邀請連結已產生，請複製後私訊給店家")});
@@ -464,6 +518,10 @@ document.addEventListener("click",e=>{
   if(D.close){S.open=null;S.detail=null;S.sure=null;render();return}
   if(D.zoom){$("toastv").innerHTML=`<div class="zoom" data-unzoom="1"><img src="${S.detail.shotData}" alt="轉帳截圖"></div>`;return}
   if(D.cp){const v=D.cp==="__tsv"?S.tsv:D.cp;try{navigator.clipboard.writeText(v).then(()=>toast("已複製"),()=>toast("無法自動複製，請手動選取"))}catch(_){toast("無法自動複製，請手動選取")}return}
+  if(D.cnew){S.cf={type:"B",on:false,cfg:{scope:"all"}};render();window.scrollTo(0,0);return}
+  if(D.cedit||D.ccopy){const c=S.camps.find(x=>x.id===(D.cedit||D.ccopy));S.cf=D.cedit?JSON.parse(JSON.stringify(c)):{...JSON.parse(JSON.stringify(c)),id:"",copy:1,on:false,start:today(),end:"",name:c.name+"（複製）"};if(D.ccopy&&c.type==="F")S.cf.cfg.code="";render();window.scrollTo(0,0);return}
+  if(D.cfx){S.cf=null;render();return}
+  if(D.cdel){const k="c"+D.cdel;if(S.sure!==k){S.sure=k;render();return}run(async()=>{S.camps=await api("adminDeleteCamp",{id:D.cdel});S.sure=null;toast("活動已刪除")});return}
   if(D.bt){S.bt=D.bt;S.himp=null;render();if(D.bt==="hist")load(["hist","stores"]).then(render);else{S.bonus=null;load(["bonus"],true).then(render)}return}
   if(D.himport){const raw=$("himp").value.trim();if(!raw){toast("請先貼上資料");return}
     const rows=raw.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(r=>r[0]&&!/分店名稱/.test(r[0]));
