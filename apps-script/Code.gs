@@ -30,7 +30,7 @@ const SCHEMA = {
   Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型']],
   Members: [['id', '人員ID'], ['name', '姓名'], ['phone', '手機'], ['stores', '分店ID'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
-  Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架']],
+  Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架'], ['pcStock', 'Pancake庫存'], ['pcAt', 'Pancake同步時間']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
   Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）'], ['ref', '網紅代號'], ['refRate', '分潤比例%'], ['refBase', '分潤計算金額']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
@@ -305,6 +305,10 @@ function myStore_(ctx, storeId) {
 }
 const BONUS_DEFAULT = '36000:1440, 60000:2400, 90000:3200, 120000:4800, 240000:9600';
 const BONUS_NOTE = '加盟經銷月業績達標獎金。格式「月業績:獎金」，用逗號分隔。業績＝折扣後實付金額（不含運費），依下單日期計入，總部確認後才列入';
+function setSetting_(key, value, note) {
+  const r = table_('Settings').rows.find(x => x.key === key);
+  if (r) patch_('Settings', r._row, { value }); else insert_('Settings', { key, value, note: note || '' });
+}
 function settingOr_(key, def, note) {
   let v = setting_(key);
   if (v === '' || v === undefined || v === null) { try { if (!table_('Settings').rows.some(r => r.key === key)) insert_('Settings', { key, value: def, note: note || '' }); } catch (e) {} v = def; }
@@ -816,7 +820,72 @@ function autoCancel() {
     t.rows.filter(s => s.exp < d).reverse().forEach(s => t.sh.deleteRow(s._row)); dirty_();
   } finally { lock.releaseLock(); }
   try { ecPoll_(); } catch (e) { console.warn(e); }
+  try { if (pc_()) pcSync_('系統（每小時）'); } catch (e) { console.warn('pancake', e); }
 }
+
+/* ================= Pancake POS（第 1 階段：商品、售價、庫存） ================= */
+const PC_HOST = 'https://pos.pages.fm/api/v1';
+function pcProps_() { const all = PropertiesService.getScriptProperties().getProperties(), P = {}; Object.keys(all).forEach(k => { P[k.trim().toUpperCase()] = String(all[k] || '').trim(); }); return P; }
+function pc_() { const P = pcProps_(); if (!P.PANCAKE_API_KEY) return null; return { key: P.PANCAKE_API_KEY, shop: P.PANCAKE_SHOP_ID || '', wh: P.PANCAKE_WAREHOUSE_ID || '', sku: (P.PANCAKE_SKU_FIELD || 'display_id') }; }
+function pcFetch_(path, q, method, body) {
+  const c = pc_(); if (!c) fail_('還沒設定 PANCAKE_API_KEY');
+  const qs = Object.keys(q || {}).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(q[k])).join('&');
+  const url = PC_HOST + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + encodeURIComponent(c.key) + (qs ? '&' + qs : '');
+  const opt = { method: method || 'get', muteHttpExceptions: true }; if (body) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(body); }
+  const r = UrlFetchApp.fetch(url, opt), code = r.getResponseCode(); let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) { }
+  if (code >= 300 || !j) fail_('Pancake 回應錯誤（' + code + '）' + (j && (j.message || j.error) ? '：' + (j.message || j.error) : ''));
+  if (j.success === false) fail_('Pancake：' + (j.message || '操作失敗'));
+  return j;
+}
+function pcShop_() {
+  const c = pc_(); if (c.shop) return c.shop;
+  const j = pcFetch_('/shops'), sh = (j.shops || j.data || [])[0]; if (!sh) fail_('這把 API Key 找不到任何商店');
+  PropertiesService.getScriptProperties().setProperty('PANCAKE_SHOP_ID', String(sh.id)); return String(sh.id);
+}
+function pcSkuOf_(v, f) { return String(v[f] || '').trim().toUpperCase(); }
+function pcStock_(v, wh) {
+  if (wh && Array.isArray(v.variations_warehouses)) { const w = v.variations_warehouses.find(x => String(x.warehouse_id) === String(wh)); return w ? num_(w.remain_quantity) : 0; }
+  if (v.remain_quantity != null) return num_(v.remain_quantity);
+  return (v.variations_warehouses || []).reduce((a, w) => a + num_(w.remain_quantity), 0);
+}
+function pcAllVariations_() {
+  const shop = pcShop_(), out = []; let page = 1, pages = 1;
+  do { const j = pcFetch_('/shops/' + shop + '/products/variations', { page_size: 100, page_number: page }); (j.data || []).forEach(v => out.push(v)); pages = num_(j.total_pages) || 1; page++; } while (page <= pages && page <= 50);
+  return out;
+}
+function pcSync_(who) {
+  const c = pc_(); if (!c) fail_('還沒設定 PANCAKE_API_KEY');
+  const vars = pcAllVariations_(), map = {};
+  vars.forEach(v => { const k = pcSkuOf_(v, c.sku); if (k && !map[k]) map[k] = v; });
+  const lock = LockService.getScriptLock(); lock.waitLock(30000); dirty_();
+  const res = { total: vars.length, matched: 0, changed: 0, out: 0, missing: [] };
+  try {
+    table_('Products').rows.forEach(p => {
+      const v = map[String(p.code).trim().toUpperCase()]; if (!v) { res.missing.push(p.code); return; }
+      res.matched++;
+      const name = str_((v.product && v.product.name) || v.name || p.name), price = num_(v.retail_price), stock = pcStock_(v, c.wh), out = stock <= 0 ? '是' : '否';
+      if (out === '是') res.out++;
+      const patch = {}; if (name && name !== p.name) patch.name = name; if (price > 0 && price !== num_(p.price)) patch.price = price; if (out !== (yes_(p.out) ? '是' : '否')) patch.out = out;
+      if (Object.keys(patch).length) { patch.pcStock = stock; patch.pcAt = now_(); patch_('Products', p._row, patch); res.changed++; }
+      else if (String(p.pcStock) !== String(stock)) patch_('Products', p._row, { pcStock: stock, pcAt: now_() });
+    });
+  } finally { lock.releaseLock(); }
+  setSetting_('Pancake最後同步', now_() + '｜' + (who || '') + '｜對應 ' + res.matched + ' 項、更新 ' + res.changed + ' 項、缺貨 ' + res.out + ' 項' + (res.missing.length ? '、Pancake 找不到 ' + res.missing.length + ' 項' : ''));
+  return res;
+}
+API.adminPcTest = function (req, ctx) {
+  needAdmin_(ctx); const c = pc_(); if (!c) fail_('還沒設定 PANCAKE_API_KEY，請先到 Apps Script「指令碼屬性」新增');
+  const sj = pcFetch_('/shops'), shops = (sj.shops || sj.data || []).map(x => ({ id: String(x.id), name: x.name }));
+  const shop = pcShop_();
+  let whs = []; try { const w = pcFetch_('/shops/' + shop + '/warehouses'); whs = (w.data || []).map(x => ({ id: String(x.id), name: x.name })); } catch (e) { }
+  const j = pcFetch_('/shops/' + shop + '/products/variations', { page_size: 8, page_number: 1 });
+  const ours = {}; table_('Products').rows.forEach(p => ours[String(p.code).trim().toUpperCase()] = p.name);
+  const sample = (j.data || []).map(v => ({ display_id: v.display_id || '', custom_id: v.custom_id || '', barcode: v.barcode || '', name: (v.product && v.product.name) || v.name || '', price: num_(v.retail_price), stock: pcStock_(v, c.wh),
+    hit: ['display_id', 'custom_id', 'barcode'].filter(f => ours[pcSkuOf_(v, f)]) }));
+  return { shop, shops, warehouses: whs, field: c.sku, wh: c.wh, total: num_(j.total_entries), sample };
+};
+API.adminPcLast = function (req, ctx) { needAdmin_(ctx); return { last: setting_('Pancake最後同步'), on: !!pc_() }; };
+API.adminPcSync = function (req, ctx) { const a = needAdmin_(ctx); const r = pcSync_(a.name); r.last = setting_('Pancake最後同步'); return r; };
 
 /* ================= 綠界物流（超商店到店） ================= */
 const EC = {
