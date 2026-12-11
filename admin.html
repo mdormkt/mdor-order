@@ -112,6 +112,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
 .ifg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--soft);border-radius:8px;padding:10px 12px;margin:4px 0}.ifg small{display:block;color:var(--mute);font-size:11.5px}.ifg b{font-size:15px}
 .payl{border:1px solid var(--line);border-radius:8px;padding:6px 12px}.payl>div{display:grid;grid-template-columns:90px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.payl>div:last-child{border:0}.payl b{text-align:right}
 .payf{border:1px solid #f0dc96;background:#fffaea;border-radius:8px}
+.pco{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13px;margin-top:4px}.pco label{display:flex;gap:5px;align-items:center}
 .pcbar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}.pcbar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .cpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .cpc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}.cpc.live{border-color:#9fd3da;box-shadow:0 0 0 3px #e4f2f4}.cpc b{font-size:15px}
@@ -247,12 +248,15 @@ function vAcc(){
 function pcTestView(){const r=S.pct;if(r.err)return `<div class="notice" style="margin-bottom:14px">${esc(r.err)}</div>`;
   return `<div class="card" style="margin-bottom:14px;padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><b>連線成功：商店 ${esc((r.shops.find(x=>x.id===r.shop)||{}).name||r.shop)}（ID ${esc(r.shop)}）</b><button class="lk" data-pctx="1">關閉</button></div>
   <div class="m">Pancake 共 ${r.total} 個商品規格｜倉庫：${r.warehouses.map(w=>esc(w.name)+"（"+esc(w.id)+"）").join("、")||"—"}｜目前用「${esc(r.field)}」當貨號比對</div>
-  <table class="stack" style="margin-top:8px"><thead><tr><th>display_id</th><th>custom_id</th><th>barcode</th><th>品名</th><th class="r">售價</th><th class="r">庫存</th><th>對到我們的貨號</th></tr></thead><tbody>${r.sample.map(v=>`<tr><td>${esc(v.display_id)}</td><td>${esc(v.custom_id)}</td><td>${esc(v.barcode)}</td><td>${esc(v.name)}</td><td class="r num">${nt(v.price)}</td><td class="r num">${v.stock}</td><td>${v.hit.length?`<span class="st s-待出貨">${v.hit.join("、")}</span>`:`<span class="m">沒有</span>`}</td></tr>`).join("")}</tbody></table>
+  <table class="stack" style="margin-top:8px"><thead><tr><th>display_id</th><th>custom_id</th><th>barcode</th><th>品名</th><th class="r">售價</th><th class="r">庫存</th><th>對到我們的貨號</th></tr></thead><tbody>${r.sample.map(v=>`<tr><td>${esc(v.display_id)}</td><td>${esc(v.custom_id)}</td><td>${esc(v.barcode)}</td><td>${esc(v.name)}</td><td class="r num">${nt(v.price)}</td><td class="r num">${S.pcWh?((v.whs.find(w=>w.id===S.pcWh)||{q:0}).q):v.stock}</td><td>${v.hit.length?`<span class="st s-待出貨">${v.hit.join("、")}</span>`:`<span class="m">沒有</span>`}</td></tr>`).join("")}</tbody></table>
   <div class="m" style="margin-top:8px">「對到我們的貨號」顯示哪一個欄位的值跟訂貨系統的貨號一樣。截圖這個畫面給 Claude 確認即可。</div></div>`}
 function vProd(){
   if(!S.products)return `<div class="spin"></div>`;
   return `<div class="ph"><div><h1>商品管理</h1><p>價格為原價，店家結帳時依身分自動打折；缺貨開關打開後店家就不能下單；改價只影響之後的新訂單</p></div><button class="btn p" data-add="prod">＋ 新增商品</button></div>
-  <div class="pcbar"><div><b>Pancake 同步</b><span class="m">${S.pcLast?esc(S.pcLast):"尚未同步"}</span><span class="m">品名、原價、缺貨以 Pancake 為主，每小時自動同步一次；只同步這裡已有的貨號</span></div><div class="act"><button class="btn o sm" data-pctest="1">連線測試</button><button class="btn p sm" data-pcsync="1">立即同步</button></div></div>
+  <div class="pcbar"><div><b>Pancake 同步</b><span class="m">${S.pcLast?esc(S.pcLast):"尚未同步"}</span>
+    <div class="pco"><span class="m">同步項目：</span>${[["name","品名"],["price","原價"],["stock","缺貨（庫存 0 以下自動缺貨）"]].map(([k,l])=>`<label><input type="checkbox" data-pco="${k}" ${S.pcOpt&&S.pcOpt[k]?"checked":""}>${l}</label>`).join("")}</div>
+    <div class="pco"><span class="m">庫存倉庫：</span>${S.pcWhs?`<select class="in" data-pcwh="1" style="min-height:32px;padding:2px 8px;width:auto"><option value="">全部倉庫加總</option>${S.pcWhs.map(w=>`<option value="${esc(w.id)}" ${S.pcWh===w.id?"selected":""}>${esc(w.name)}</option>`).join("")}</select>`:`<span class="m">${S.pcWh?"已設定":"全部倉庫加總"}（按「連線測試」可選擇倉庫）</span>`}</div>
+    <span class="m">只同步這裡已有的貨號；勾選的項目每小時自動同步一次，都不勾就不會同步</span></div><div class="act"><button class="btn o sm" data-pctest="1">連線測試</button><button class="btn p sm" data-pcsync="1">立即同步</button></div></div>
   ${S.pct?pcTestView():""}
   ${S.add==="prod"?`<div class="card" style="margin-bottom:14px"><form class="form" id="prf"><label>貨號<input class="in" name="code" required></label><label>品名<input class="in" name="name" required></label><label>類別<select class="in" name="cat"><option>保養品</option><option>SPA品項</option></select></label><label>原價<input class="in" name="price" inputmode="numeric" required></label><label>單位<input class="in" name="unit" value="瓶"></label><label>產品照<input class="in" type="file" accept="image/*" name="pic"></label><div class="act full"><button class="btn p">新增</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
   <div class="card"><table class="stack"><thead><tr><th></th><th>貨號／品名</th><th>類別</th><th class="r">原價</th><th>缺貨</th><th>上架</th><th>換照片</th></tr></thead><tbody>
@@ -502,7 +506,7 @@ function render(){
 const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins"],entry:["stores","products","promos"]};
 const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),infs:()=>api("adminInfs")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
-async function go(v,force){S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
+async function go(v,force){S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
 async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
 function compress(file,max=1400){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.85))};img.onerror=rej;img.src=url})}
 
@@ -540,6 +544,8 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if(D.addr)run(async()=>{const s=S.stores.stores.find(y=>y.id===D.addr);await api("adminSaveStore",{store:{...s,addr:x.value}});S.stores=await api("adminStores");toast("收件地址已更新")});
   if(x.id==="rp"){S.rp=x.value;render()}
   if((x.id==="cftype"||x.id==="emode")&&S.cf){const d=readCf();const c=cfFromForm(d);if(x.id==="cftype")c.cfg=x.value==="B"?{scope:"all"}:x.value==="E"?{mode:"bogo"}:{};else c.cfg={mode:x.value};S.cf={...S.cf,...c};render()}
+  if(D.pco){const o={...(S.pcOpt||{})};o[D.pco]=x.checked;run(async()=>{const r=await api("adminPcSet",{opt:o});S.pcOpt=r.opt;toast("同步設定已儲存")})}
+  if(D.pcwh){const o={...(S.pcOpt||{})};run(async()=>{const r=await api("adminPcSet",{opt:o,wh:x.value});S.pcWh=r.wh;toast("庫存倉庫已儲存")})}
   if(D.itog){const on=x.checked;run(async()=>{S.infs=await api("adminToggleInf",{id:D.itog,on});toast(on?"已恢復合作":"已暫停，連結與代號暫時失效")})}
   if(D.ctog){const on=x.checked;run(async()=>{S.camps=await api("adminToggleCamp",{id:D.ctog,on});toast(on?"活動已啟用":"活動已停用")})}
   if(x.id==="bm"){S.bm=x.value;S.bonus=null;render();load(["bonus"],true).then(render)}
@@ -579,8 +585,9 @@ document.addEventListener("click",e=>{
   if(D.zoom){$("toastv").innerHTML=`<div class="zoom" data-unzoom="1"><img src="${S.detail.shotData}" alt="轉帳截圖"></div>`;return}
   if(D.cp){const v=D.cp==="__tsv"?S.tsv:D.cp;try{navigator.clipboard.writeText(v).then(()=>toast("已複製"),()=>toast("無法自動複製，請手動選取"))}catch(_){toast("無法自動複製，請手動選取")}return}
   if(D.icall!==undefined){document.querySelectorAll('#infm [name=codes]').forEach(c=>c.checked=D.icall==="1");return}
-  if(D.pctest){run(async()=>{try{S.pct=await api("adminPcTest")}catch(e){S.pct={err:e.message}}});return}
+  if(D.pctest){run(async()=>{try{S.pct=await api("adminPcTest");S.pcWhs=S.pct.warehouses}catch(e){S.pct={err:e.message}}});return}
   if(D.pctx){S.pct=null;render();return}
+  if(D.pcsync&&!(S.pcOpt&&(S.pcOpt.name||S.pcOpt.price||S.pcOpt.stock))){toast("請先勾選要同步的項目");return}
   if(D.pcsync){run(async()=>{const r=await api("adminPcSync");S.pcLast=r.last;S.products=await api("adminProducts");toast(`同步完成：對應 ${r.matched} 項、更新 ${r.changed} 項`+(r.missing.length?`；Pancake 找不到 ${r.missing.join("、")}`:""))});return}
   if(D.inew){S.inff={on:true};render();window.scrollTo(0,0);return}
   if(D.iedit){S.inff=JSON.parse(JSON.stringify(S.infs.find(x=>x.id===D.iedit)));render();window.scrollTo(0,0);return}

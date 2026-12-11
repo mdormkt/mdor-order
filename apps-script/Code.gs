@@ -820,13 +820,14 @@ function autoCancel() {
     t.rows.filter(s => s.exp < d).reverse().forEach(s => t.sh.deleteRow(s._row)); dirty_();
   } finally { lock.releaseLock(); }
   try { ecPoll_(); } catch (e) { console.warn(e); }
-  try { if (pc_()) pcSync_('系統（每小時）'); } catch (e) { console.warn('pancake', e); }
+  try { const c = pc_(); if (c && (c.opt.name || c.opt.price || c.opt.stock)) pcSync_('系統（每小時）'); } catch (e) { console.warn('pancake', e); }
 }
 
 /* ================= Pancake POS（第 1 階段：商品、售價、庫存） ================= */
 const PC_HOST = 'https://pos.pages.fm/api/v1';
 function pcProps_() { const all = PropertiesService.getScriptProperties().getProperties(), P = {}; Object.keys(all).forEach(k => { P[k.trim().toUpperCase()] = String(all[k] || '').trim(); }); return P; }
-function pc_() { const P = pcProps_(); if (!P.PANCAKE_API_KEY) return null; return { key: P.PANCAKE_API_KEY, shop: P.PANCAKE_SHOP_ID || '', wh: P.PANCAKE_WAREHOUSE_ID || '', sku: (P.PANCAKE_SKU_FIELD || 'display_id') }; }
+function pc_() { const P = pcProps_(); if (!P.PANCAKE_API_KEY) return null; return { key: P.PANCAKE_API_KEY, shop: P.PANCAKE_SHOP_ID || '', wh: setting_('Pancake倉庫ID') || P.PANCAKE_WAREHOUSE_ID || '', sku: (P.PANCAKE_SKU_FIELD || 'display_id'), opt: pcOpt_() }; }
+function pcOpt_() { const v = String(setting_('Pancake同步項目') || ''); return { name: /品名/.test(v), price: /價格/.test(v), stock: /庫存/.test(v) }; }
 function pcFetch_(path, q, method, body) {
   const c = pc_(); if (!c) fail_('還沒設定 PANCAKE_API_KEY');
   const qs = Object.keys(q || {}).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(q[k])).join('&');
@@ -864,8 +865,8 @@ function pcSync_(who) {
       const v = map[String(p.code).trim().toUpperCase()]; if (!v) { res.missing.push(p.code); return; }
       res.matched++;
       const name = str_((v.product && v.product.name) || v.name || p.name), price = num_(v.retail_price), stock = pcStock_(v, c.wh), out = stock <= 0 ? '是' : '否';
-      if (out === '是') res.out++;
-      const patch = {}; if (name && name !== p.name) patch.name = name; if (price > 0 && price !== num_(p.price)) patch.price = price; if (out !== (yes_(p.out) ? '是' : '否')) patch.out = out;
+      if (out === '是' && c.opt.stock) res.out++;
+      const patch = {}; if (c.opt.name && name && name !== p.name) patch.name = name; if (c.opt.price && price > 0 && price !== num_(p.price)) patch.price = price; if (c.opt.stock && out !== (yes_(p.out) ? '是' : '否')) patch.out = out;
       if (Object.keys(patch).length) { patch.pcStock = stock; patch.pcAt = now_(); patch_('Products', p._row, patch); res.changed++; }
       else if (String(p.pcStock) !== String(stock)) patch_('Products', p._row, { pcStock: stock, pcAt: now_() });
     });
@@ -881,10 +882,16 @@ API.adminPcTest = function (req, ctx) {
   const j = pcFetch_('/shops/' + shop + '/products/variations', { page_size: 8, page_number: 1 });
   const ours = {}; table_('Products').rows.forEach(p => ours[String(p.code).trim().toUpperCase()] = p.name);
   const sample = (j.data || []).map(v => ({ display_id: v.display_id || '', custom_id: v.custom_id || '', barcode: v.barcode || '', name: (v.product && v.product.name) || v.name || '', price: num_(v.retail_price), stock: pcStock_(v, c.wh),
-    hit: ['display_id', 'custom_id', 'barcode'].filter(f => ours[pcSkuOf_(v, f)]) }));
+    hit: ['display_id', 'custom_id', 'barcode'].filter(f => ours[pcSkuOf_(v, f)]), whs: (v.variations_warehouses || []).map(w => ({ id: String(w.warehouse_id), q: num_(w.remain_quantity) })) }));
   return { shop, shops, warehouses: whs, field: c.sku, wh: c.wh, total: num_(j.total_entries), sample };
 };
-API.adminPcLast = function (req, ctx) { needAdmin_(ctx); return { last: setting_('Pancake最後同步'), on: !!pc_() }; };
+API.adminPcLast = function (req, ctx) { needAdmin_(ctx); const c = pc_(); return { last: setting_('Pancake最後同步'), on: !!c, opt: c ? c.opt : pcOpt_(), wh: c ? c.wh : '' }; };
+API.adminPcSet = function (req, ctx) {
+  needAdmin_(ctx);
+  const o = req.opt || {}; setSetting_('Pancake同步項目', ['品名', '價格', '庫存'].filter((k, i) => o[['name', 'price', 'stock'][i]]).join('、'), '勾選的項目才會從 Pancake 同步');
+  if (req.wh != null) setSetting_('Pancake倉庫ID', str_(req.wh), '庫存只看這個倉庫');
+  return API.adminPcLast(req, ctx);
+};
 API.adminPcSync = function (req, ctx) { const a = needAdmin_(ctx); const r = pcSync_(a.name); r.last = setting_('Pancake最後同步'); return r; };
 
 /* ================= 綠界物流（超商店到店） ================= */
