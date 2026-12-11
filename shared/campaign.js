@@ -33,7 +33,8 @@ function campCalc(lines, camps, coupon) {
   all.forEach(c => {
     if (c.type === 'B') { const base = c.cfg.scope === 'codes' ? L.filter(l => (c.cfg.codes || []).indexOf(l.code) >= 0).reduce((a, l) => a + l.amt, 0) : sub; cand(c, base * (100 - (+c.cfg.pct || 100)) / 100); }
     if (c.type === 'C' && sub >= (+c.cfg.min || 0)) cand(c, +c.cfg.off || 0);
-    if (c.type === 'F' && sub >= (+c.cfg.min || 0)) cand(c, c.cfg.kind === 'pct' ? sub * (100 - (+c.cfg.val || 100)) / 100 : (+c.cfg.val || 0));
+    if (c.type === 'F') { const cs = c.cfg.codes && c.cfg.codes.length ? c.cfg.codes : null, base = cs ? L.filter(l => cs.indexOf(l.code) >= 0).reduce((a, l) => a + l.amt, 0) : sub;
+      if (base > 0 && base >= (+c.cfg.min || 0)) cand(c, Math.min(base, c.cfg.kind === 'pct' ? base * (100 - (+c.cfg.val || 100)) / 100 : (+c.cfg.val || 0))); }
   });
   out.order = best;
   const pay = sub - (best ? best.amt : 0);
