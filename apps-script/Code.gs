@@ -549,6 +549,12 @@ function activePromos_() {
 }
 function productMap_() { const o = {}; table_('Products').rows.forEach(p => o[p.code] = p); return o; }
 
+API.cboot = function (req, ctx) {
+  // 消費者開啟頁面一次拿齊：會員、商品、訂單、網紅推薦
+  const me = API.cme(req, ctx); if (!me) return { me: null };
+  const inf = req.ref ? infByCode_(req.ref) : null;
+  return { me, cat: API.catalog({ storeId: me.id }, ctx), orders: API.myOrders({ storeId: me.id }, ctx), ref: inf ? infOut_(inf) : null };
+};
 API.catalog = function (req, ctx) {
   const store = myStore_(ctx, req.storeId);
   if (store.consumer) {
