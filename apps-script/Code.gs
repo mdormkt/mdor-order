@@ -1108,7 +1108,7 @@ API.adminDelPayout = function (req, ctx) { needAdmin_(ctx); const t = table_('Pa
 
 /* ================= 通知 ================= */
 function sendMail_(subject, html) {
-  const to = setting_('通知Email'); if (!to) return;
+  const to = String(setting_('通知Email') || '').split(/[,，、;；\s]+/).map(x => x.trim()).filter(x => /@/.test(x)).join(','); if (!to) return;
   const cs = /\bMC\d{8}-\d{3}/.test(subject);
   try { MailApp.sendEmail({ to, subject: (cs ? '【MDOR 美迪兒｜線上購物 - 訂單通知】' : '【MDOR 夥伴專屬 - 訂單通知】') + subject.replace(/^消費者/, ''), htmlBody: html + '<p style="color:#888">後台：' + setting_('網站網址') + 'admin.html</p>', name: 'MDOR 夥伴專屬｜訂貨系統' }); } catch (e) { console.error(e); }
 }
