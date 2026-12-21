@@ -113,6 +113,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
 .payl{border:1px solid var(--line);border-radius:8px;padding:6px 12px}.payl>div{display:grid;grid-template-columns:90px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.payl>div:last-child{border:0}.payl b{text-align:right}
 .payf{border:1px solid #f0dc96;background:#fffaea;border-radius:8px}
 .pco{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13px;margin-top:4px}.pco label{display:flex;gap:5px;align-items:center}
+.mact{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .pcbar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}.pcbar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .cpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .cpc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}.cpc.live{border-color:#9fd3da;box-shadow:0 0 0 3px #e4f2f4}.cpc b{font-size:15px}
@@ -169,7 +170,7 @@ async function api(action,data={}){
   if(!j.ok){if(j.code==="AUTH"){S.token=null;ls.set("mdor-token",null);setTimeout(()=>location.reload(),1200)}throw new Error(j.error)}
   return j.data;
 }
-const TIERS=["加盟","經銷","特約經銷"],ZR={"加盟":"6折","經銷":"7折","特約經銷":"65折"};
+const TIERS=["加盟","經銷","特約經銷","員工"],ZR={"加盟":"6折","經銷":"7折","特約經銷":"65折","員工":"65折"};
 const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',inf:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
@@ -231,16 +232,16 @@ function vAcc(){
   <div class="card" style="padding:16px"><p class="m" style="margin-top:0">欄位順序：<b>分店名稱｜代表人｜手機｜身分｜收件地址｜分店電話</b>（不要包含標題列；身分空白會當作「加盟」）。同一家店有兩位代表人就貼兩列；同一位代表人管理兩家店也貼兩列，系統會自動合併成同一個人。</p>
   <textarea class="in" id="imp" placeholder="土城海山店	李氏金竹	0975-878-935	加盟	新北市土城區…	02-22658258"></textarea>
   <div class="act" style="margin-top:12px"><button class="btn p" data-import="1">匯入</button><span class="m" id="impn"></span></div></div>`;
-  if(S.acc==="stores")return `<div class="ph"><div><h1>分店</h1><p>身分決定折數：加盟 6 折、經銷 7 折、特約經銷 65 折</p></div><button class="btn p" data-add="store">＋ 新增分店</button></div>${tabs}
+  if(S.acc==="stores")return `<div class="ph"><div><h1>分店</h1><p>身分決定折數：加盟 6 折、經銷 7 折、特約經銷 65 折、員工 65 折（員工不計達標獎金）</p></div><button class="btn p" data-add="store">＋ 新增分店</button></div>${tabs}
   ${S.add==="store"?`<div class="card" style="margin-bottom:14px"><form class="form" id="stf"><label>分店名稱<input class="in" name="name" required></label><label>身分<select class="in" name="tier">${TIERS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>分店電話<input class="in" name="tel"></label><label class="full">收件地址<input class="in" name="addr"></label><div class="act full"><button class="btn p">建立</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
   <div class="card"><table class="stack"><thead><tr><th>分店</th><th>身分</th><th>收件地址</th><th>超商門市</th><th>代表人</th></tr></thead><tbody>
   ${stores.map(s=>`<tr><td data-l="分店"><b>${esc(s.name)}</b>${s.tel?`<div class="m">${esc(s.tel)}</div>`:""}</td><td data-l="身分"><select class="in" style="min-height:34px;padding:4px 8px" data-tier="${esc(s.id)}">${TIERS.map(k=>`<option ${s.tier===k?"selected":""}>${k}</option>`).join("")}</select></td><td data-l="收件地址"><input class="in" style="width:100%" data-addr="${esc(s.id)}" value="${esc(s.addr)}"></td><td data-l="超商門市" class="m">${esc(s.cvs||"—")}</td><td data-l="代表人">${members.filter(m=>m.stores.includes(s.id)&&m.active).map(m=>`<span class="tag">${esc(m.name)}</span>`).join("")||'<span class="m">—</span>'}</td></tr>`).join("")}</tbody></table></div>`;
   return `<div class="ph"><div><h1>人員與 LINE 綁定</h1><p>產生專屬邀請連結，用官方帳號私訊給店家；店家點連結用 LINE 登入即完成綁定（連結 7 天內有效、限用一次）</p></div><button class="btn p" data-add="member">＋ 新增人員</button></div>${tabs}
-  ${S.add==="member"?`<div class="card" style="margin-bottom:14px"><form class="form" id="mbf"><label>姓名<input class="in" name="name" required></label><label>手機<input class="in" name="phone" inputmode="tel"></label><label class="full">負責分店（可複選）<div class="checks">${stores.map(s=>`<label><input type="checkbox" name="st" value="${esc(s.id)}">${esc(s.name)}</label>`).join("")}</div></label><div class="act full"><button class="btn p">建立並產生邀請連結</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  ${S.add==="member"||S.edm?(()=>{const e=S.edm?members.find(m=>m.id===S.edm)||{}:{};return `<div class="card" style="margin-bottom:14px"><form class="form" id="mbf">${S.edm?`<div class="full" style="font-weight:900">編輯人員</div>`:""}<label>姓名<input class="in" name="name" required value="${esc(e.name||"")}"></label><label>手機<input class="in" name="phone" inputmode="tel" value="${esc(e.phone||"")}"></label><label class="full">負責分店（可複選）<div class="checks">${stores.map(s=>`<label><input type="checkbox" name="st" value="${esc(s.id)}" ${(e.stores||[]).includes(s.id)?"checked":""}>${esc(s.name)}</label>`).join("")}</div></label><div class="act full"><button class="btn p">${S.edm?"儲存修改":"建立並產生邀請連結"}</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`})():""}
   <div class="card"><table class="stack"><thead><tr><th>姓名／手機</th><th>負責分店</th><th>LINE 綁定</th><th></th></tr></thead><tbody>
   ${members.filter(m=>m.active).map(m=>{const link=m.invite?S.stores.liff+"?invite="+m.invite:"";return `<tr><td data-l="姓名"><b>${esc(m.name)}</b><div class="m">${esc(m.phone)}</div></td><td data-l="分店">${m.stores.map(id=>`<span class="tag">${esc(sn(id))}</span>`).join("")}</td>
   <td data-l="LINE">${m.bound?`<span class="st s-待出貨">已綁定</span> <span class="m">${esc(m.lineName)}</span>`:link?`<span class="st s-待付款">邀請中</span><div class="link"><span style="flex:1">${esc(link)}</span><button class="btn o sm" data-cp="${esc(link)}">複製</button></div><div class="m">${esc(m.inviteExp)} 前有效${m.inviteExp&&m.inviteExp<today()?'，<b class="warn">已過期</b>':""}</div>`:`<span class="st s-已完成">未綁定</span>`}</td>
-  <td data-l="" class="r">${m.bound?`<button class="btn r sm ${S.sure===m.id?"sure":""}" data-unbind="${esc(m.id)}">${S.sure===m.id?"確定解除？":"解除綁定"}</button>`:`<button class="btn o sm" data-inv="${esc(m.id)}">${link?"重新產生連結":"產生邀請連結"}</button>`}</td></tr>`}).join("")||`<tr><td class="empty">還沒有人員，請先到「批次匯入」</td></tr>`}</tbody></table></div>
+  <td data-l="" class="r"><div class="mact"><button class="btn o sm" data-edm="${esc(m.id)}">編輯</button>${m.bound?`<button class="btn r sm ${S.sure===m.id?"sure":""}" data-unbind="${esc(m.id)}">${S.sure===m.id?"確定解除？":"解除綁定"}</button>`:`<button class="btn o sm" data-inv="${esc(m.id)}">${link?"重新產生連結":"產生邀請連結"}</button>`}<button class="btn r sm ${S.sure==="dm"+m.id?"sure":""}" data-delm="${esc(m.id)}">${S.sure==="dm"+m.id?"確定刪除？":"刪除"}</button></div></td></tr>`}).join("")||`<tr><td class="empty">還沒有人員，請先到「批次匯入」</td></tr>`}</tbody></table></div>
   <p class="m" style="margin-top:10px">店家換手機或換 LINE 帳號時：先「解除綁定」，再產生新的邀請連結傳給店家。</p>`;
 }
 
@@ -295,7 +296,7 @@ function vPromo(){
 }
 
 /* ---------- 活動訂單登錄／修改訂單 ---------- */
-const RT={"加盟":.6,"經銷":.7,"特約經銷":.65},MTH=["大榮宅配","超商純取貨","超商取貨付款","自取"];
+const RT={"加盟":.6,"經銷":.7,"特約經銷":.65,"員工":.65},MTH=["大榮宅配","超商純取貨","超商取貨付款","自取"];
 const md=d=>(+d.slice(5,7))+"/"+(+d.slice(8,10));
 function eStore(){return S.stores.stores.find(s=>s.id===S.ed.storeId)}
 function eTag(){const E=S.ed;if(!E.tagAuto)return E.tag;const pr=(S.promos||[]).find(p=>p.offline&&E.items[p.code]);return (pr?pr.name:"線下活動")+"｜"+md(E.date)}
@@ -565,7 +566,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=Obj
   if(f.id==="cfm"){const c=cfFromForm(readCf());run(async()=>{S.camps=await api("adminSaveCamp",{camp:c});S.cf=null;toast(c.id?"活動已更新":"活動已建立")});return}
   if(f.id==="hf")run(async()=>{S.hist=await api("adminSaveHistory",{storeId:d.storeId,month:d.month,amt:d.amt,note:d.note});S.bonus=null;f.reset();toast("已登錄")});
   if(f.id==="stf")run(async()=>{await api("adminSaveStore",{store:{name:d.name,tier:d.tier,tel:d.tel,addr:d.addr}});S.stores=await api("adminStores");S.add=null;toast("分店已建立")});
-  if(f.id==="mbf")run(async()=>{const st=[...f.querySelectorAll("input[name=st]:checked")].map(i=>i.value);await api("adminSaveMember",{member:{name:d.name,phone:d.phone,stores:st}});S.stores=await api("adminStores");S.add=null;toast("已建立，邀請連結已產生，請複製後私訊給店家")});
+  if(f.id==="mbf")run(async()=>{const st=[...f.querySelectorAll("input[name=st]:checked")].map(i=>i.value),ed=S.edm;await api("adminSaveMember",{member:{id:ed||undefined,name:d.name,phone:d.phone,stores:st}});S.stores=await api("adminStores");S.add=null;S.edm=null;if(ed){toast("已儲存");return}toast("已建立，邀請連結已產生，請複製後私訊給店家")});
   if(f.id==="prf")run(async()=>{const file=f.pic.files[0];const im=file?await compress(file,900):undefined;S.products=await api("adminSaveProduct",{product:{code:d.code,name:d.name,cat:d.cat,price:parseInt(d.price.replace(/\D/g,""),10),unit:d.unit,image:im}});S.add=null;toast("商品已新增")});
   if(f.id==="pmf")run(async()=>{S.promos=await api("adminSavePromo",{promo:{id:d.pid||undefined,name:d.name,base:d.base,price:d.price,start:d.start,end:d.end,limit:d.limit,total:d.total,disc:!!d.disc,offline:!!d.offline}});S.add=null;S.pf=null;toast(d.pid?"特惠已更新":d.offline?"線下活動專屬特惠已建立（店家頁面看不到）":"特惠已建立，到開始日會自動上架")});
   if(f.id==="admf")run(async()=>{S.admins=await api("adminAddAdmin",{name:d.name});S.add=null;toast("已產生管理員開通連結，複製後私訊給同事")});
@@ -579,7 +580,7 @@ document.addEventListener("click",e=>{
   if(D.reload){run(async()=>{await load(["orders"],true)});return}
   if(D.f){S.f=D.f;render();return}
   if(D.acc){S.acc=D.acc;S.add=null;render();return}
-  if(D.add!==undefined){S.add=S.add===D.add?null:D.add||null;render();return}
+  if(D.add!==undefined){S.add=S.add===D.add?null:D.add||null;S.edm=null;render();return}
   if(D.open){S.open=D.open;S.detail=null;S.sure=null;render();api("adminOrder",{orderId:D.open}).then(o=>{if(S.open===o.id){S.detail=o;render()}}).catch(err=>{toast(err.message);S.open=null;render()});return}
   if(D.close){S.open=null;S.detail=null;S.sure=null;render();return}
   if(D.zoom){$("toastv").innerHTML=`<div class="zoom" data-unzoom="1"><img src="${S.detail.shotData}" alt="轉帳截圖"></div>`;return}
@@ -589,6 +590,8 @@ document.addEventListener("click",e=>{
   if(D.pctx){S.pct=null;render();return}
   if(D.pcsync&&!(S.pcOpt&&(S.pcOpt.name||S.pcOpt.price||S.pcOpt.stock))){toast("請先勾選要同步的項目");return}
   if(D.pcsync){run(async()=>{const r=await api("adminPcSync");S.pcLast=r.last;S.products=await api("adminProducts");toast(`同步完成：對應 ${r.matched} 項、更新 ${r.changed} 項`+(r.missing.length?`；Pancake 找不到 ${r.missing.join("、")}`:""))});return}
+  if(D.edm){S.edm=D.edm;S.add=null;render();window.scrollTo(0,0);return}
+  if(D.delm){const k="dm"+D.delm;if(S.sure!==k){S.sure=k;render();return}run(async()=>{await api("adminDeleteMember",{memberId:D.delm});S.stores=await api("adminStores");S.sure=null;toast("已刪除，這位人員無法再登入")});return}
   if(D.inew){S.inff={on:true};render();window.scrollTo(0,0);return}
   if(D.iedit){S.inff=JSON.parse(JSON.stringify(S.infs.find(x=>x.id===D.iedit)));render();window.scrollTo(0,0);return}
   if(D.infx){S.inff=null;render();return}

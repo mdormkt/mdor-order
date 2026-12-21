@@ -37,7 +37,8 @@ const SCHEMA = {
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
 
-const RATE = { '加盟': 0.6, '經銷': 0.7, '特約經銷': 0.65 };
+const RATE = { '加盟': 0.6, '經銷': 0.7, '特約經銷': 0.65, '員工': 0.65 };
+const NO_BONUS = { '員工': 1 }; // 這些身分不計達標獎金
 const CONSUMER = '消費者';
 function consumerHidden_(cat) { return /^SPA/i.test(String(cat || '').trim()); }
 const M = { HOME: '大榮宅配', CVS: '超商純取貨', COD: '超商取貨付款', PICK: '自取' };
@@ -347,13 +348,13 @@ function storeBonus_(storeId) {
   });
   return { month: cur, amt: c.amt, pending: c.pending, bonus, next: next ? { amt: next.amt, bonus: next.bonus, gap: next.amt - c.amt } : null, tiers, yearAmt, yearBonus, allBonus, months: months.slice(0, 12) };
 }
-API.myBonus = function (req, ctx) { const store = myStore_(ctx, req.storeId); return storeBonus_(store.id); };
+API.myBonus = function (req, ctx) { const store = myStore_(ctx, req.storeId); return NO_BONUS[store.tier] ? null : storeBonus_(store.id); };
 API.adminBonus = function (req, ctx) {
   needAdmin_(ctx);
   const tiers = bonusTiers_();
   const month = /^\d{4}-\d{2}$/.test(req.month || '') ? req.month : today_().slice(0, 7);
   const orders = table_('Orders').rows, hist = table_('History').rows;
-  const rows = table_('Stores').rows.filter(s => yes_(s.active) || orders.some(o => o.storeId === s.id && String(o.created).slice(0, 7) === month)).map(s => {
+  const rows = table_('Stores').rows.filter(s => !NO_BONUS[s.tier]).filter(s => yes_(s.active) || orders.some(o => o.storeId === s.id && String(o.created).slice(0, 7) === month)).map(s => {
     const all = monthStats_(orders.filter(o => o.storeId === s.id), hist.filter(h => h.storeId === s.id));
     const c = all[month] || { amt: 0, pending: 0, n: 0 };
     let yearAmt = 0, yearBonus = 0;
@@ -579,7 +580,7 @@ API.catalog = function (req, ctx) {
     return { code: p.code, name: p.name, base: p.base, img: pm[p.base] ? pm[p.base].img : '', orig: pm[p.base] ? num_(pm[p.base].price) : 0, price: num_(p.price), disc: yes_(p.disc), end: p.end, limit: num_(p.limit), left: total ? Math.max(0, total - num_(p.sold)) : null, mine, items: {} };
   });
   const pending = orders.filter(o => NOT_SHIPPED.indexOf(o.status) >= 0).map(o => ({ id: o.id, base: num_(o.total) - num_(o.ship), ship: num_(o.ship), method: o.method }));
-  return { ecpay: ecPublic_(), cvsMax: CVS_MAX, bonus: storeBonus_(store.id), store: { id: store.id, name: store.name, tier: store.tier, cvs: store.cvs, cvsId: store.cvsId, cvsSub: store.cvsSub, addr: store.addr, tel: store.tel }, rate: RATE[store.tier] || 0.6, products: prods, promos, pending, rule: shipRule_(), bank: bank_() };
+  return { ecpay: ecPublic_(), cvsMax: CVS_MAX, bonus: NO_BONUS[store.tier] ? null : storeBonus_(store.id), store: { id: store.id, name: store.name, tier: store.tier, cvs: store.cvs, cvsId: store.cvsId, cvsSub: store.cvsSub, addr: store.addr, tel: store.tel }, rate: RATE[store.tier] || 0.6, products: prods, promos, pending, rule: shipRule_(), bank: bank_() };
 };
 
 /* ================= 計價（以伺服器為準） ================= */
@@ -1343,6 +1344,13 @@ API.adminInvite = function (req, ctx) {
   return { link: CONF.LIFF_URL + '?invite=' + code, exp: dayAdd_(CONF.INVITE_DAYS) };
 };
 
+API.adminDeleteMember = function (req, ctx) {
+  needAdmin_(ctx);
+  const m = table_('Members').rows.find(x => x.id === req.memberId); if (!m) fail_('找不到人員');
+  // 保留資料列供歷史訂單參照，只停用並移除登入
+  patch_('Members', m._row, { active: '否', lineId: '', lineName: '', invite: '', inviteExp: '' });
+  return { ok: true };
+};
 API.adminUnbind = function (req, ctx) {
   needAdmin_(ctx);
   const m = table_('Members').rows.find(x => x.id === req.memberId); if (!m) fail_('找不到人員');
