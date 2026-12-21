@@ -1313,7 +1313,7 @@ API.adminSaveStore = function (req, ctx) {
     patch_('Stores', s._row, { name: str_(d.name), tier: d.tier, tel: str_(d.tel), addr: str_(d.addr), cvs: str_(d.cvs), active: d.active === false ? '否' : '是' });
     return { id: d.id };
   }
-  if (t.rows.find(x => x.name === str_(d.name))) fail_('已經有同名的分店');
+  if (t.rows.find(x => x.name === str_(d.name) && yes_(x.active))) fail_('已經有同名的分店');
   const id = 'S' + rid_(5);
   insert_('Stores', { id, name: str_(d.name), tier: d.tier, tel: str_(d.tel), addr: str_(d.addr), cvs: str_(d.cvs), active: '是' });
   return { id };
@@ -1344,6 +1344,19 @@ API.adminInvite = function (req, ctx) {
   return { link: CONF.LIFF_URL + '?invite=' + code, exp: dayAdd_(CONF.INVITE_DAYS) };
 };
 
+API.adminDeleteStore = function (req, ctx) {
+  needAdmin_(ctx);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
+  try {
+    const st = table_('Stores').rows.find(x => x.id === req.storeId); if (!st) fail_('找不到分店');
+    const open = table_('Orders').rows.filter(o => o.storeId === st.id && [S.PAY, S.VERIFY, S.CONFIRM, S.SHIP, S.SHIPPED, S.READY].indexOf(o.status) >= 0);
+    if (open.length) fail_('這家分店還有 ' + open.length + ' 張進行中的訂單，請先處理完再刪除');
+    // 保留資料列供歷史訂單與報表參照，只停用
+    patch_('Stores', st._row, { active: '否' });
+    table_('Members').rows.forEach(m => { const ids = String(m.stores || '').split(/[,，、\s]+/).filter(Boolean); if (ids.indexOf(st.id) >= 0) patch_('Members', m._row, { stores: ids.filter(x => x !== st.id).join(',') }); });
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+};
 API.adminDeleteMember = function (req, ctx) {
   needAdmin_(ctx);
   const m = table_('Members').rows.find(x => x.id === req.memberId); if (!m) fail_('找不到人員');
