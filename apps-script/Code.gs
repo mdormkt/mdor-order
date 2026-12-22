@@ -29,7 +29,7 @@ const SCHEMA = {
   History: [['id', 'ID'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['month', '月份'], ['amt', '業績'], ['note', '備註'], ['by', '登錄人'], ['updated', '更新時間']],
   Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型']],
   Members: [['id', '人員ID'], ['name', '姓名'], ['phone', '手機'], ['stores', '分店ID'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
-  Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
+  Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用'], ['role', '權限']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架'], ['pcStock', 'Pancake庫存'], ['pcAt', 'Pancake同步時間']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
   Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['byId', '下單人ID'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）'], ['ref', '網紅代號'], ['refRate', '分潤比例%'], ['refBase', '分潤計算金額']],
@@ -212,7 +212,7 @@ function doPost(e) {
     const req = JSON.parse(e.postData.contents || '{}');
     const fn = API[req.action];
     if (!fn) fail_('未知的操作');
-    const ctx = (req.action === 'login' || req.action === 'clogin') ? {} : auth_(req.token); ACTOR = /^admin/.test(req.action) ? null : ctx;
+    const ctx = (req.action === 'login' || req.action === 'clogin') ? {} : auth_(req.token); ACTOR = /^admin/.test(req.action) ? null : ctx; roleGuard_(req.action, req, ctx);
     res = { ok: true, data: fn(req, ctx) };
   } catch (err) {
     const m = String(err && err.message || err);
@@ -1169,10 +1169,19 @@ function pushStore_(storeId, text) {
 
 /* ================= 總部後台 ================= */
 function needAdmin_(ctx) { if (!ctx.admin) fail_('沒有後台管理權限'); return ctx.admin; }
+const SHIPPER = '出貨人員';
+// 出貨人員只能使用這些後台功能
+const SHIPPER_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminAction: 1, adminShipCvs: 1, adminPrintCvs: 1 };
+const SHIPPER_ACTS = { paid: 1, reject: 1, settle: 1, confirm: 1, ship: 1, ready: 1, done: 1, note: 1, tag: 1 };
+function roleGuard_(action, req, ctx) {
+  if (!/^admin/.test(action) || !ctx.admin || ctx.admin.role !== SHIPPER) return;
+  if (!SHIPPER_OK[action]) fail_('出貨人員沒有這個權限');
+  if (action === 'adminAction' && !SHIPPER_ACTS[req.act]) fail_('出貨人員不能取消或修改訂單，請聯絡管理員');
+}
 
 API.adminBoot = function (req, ctx) {
   const a = needAdmin_(ctx);
-  return { name: a.name, bank: bank_(), rule: shipRule_() };
+  return { name: a.name, role: a.role === SHIPPER ? SHIPPER : '管理員', bank: bank_(), rule: shipRule_() };
 };
 
 API.adminOrders = function (req, ctx) {
@@ -1469,12 +1478,19 @@ API.adminEndPromo = function (req, ctx) {
 /* ----- 管理員 ----- */
 API.adminAdmins = function (req, ctx) {
   const me = needAdmin_(ctx);
-  return table_('Admins').rows.filter(a => yes_(a.active)).map(a => ({ id: a.id, name: a.name, lineName: a.lineName, bound: !!a.lineId, me: a.id === me.id, link: a.invite ? CONF.LIFF_URL + '?admin=' + a.invite : '', exp: a.inviteExp }));
+  return table_('Admins').rows.filter(a => yes_(a.active)).map(a => ({ id: a.id, name: a.name, role: a.role === SHIPPER ? SHIPPER : '管理員', lineName: a.lineName, bound: !!a.lineId, me: a.id === me.id, link: a.invite ? CONF.LIFF_URL + '?admin=' + a.invite : '', exp: a.inviteExp }));
 };
 API.adminAddAdmin = function (req, ctx) {
   needAdmin_(ctx);
   if (!str_(req.name)) fail_('請填寫姓名');
-  insert_('Admins', { id: 'A' + rid_(6), name: str_(req.name), invite: rid_(8), inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是' });
+  insert_('Admins', { id: 'A' + rid_(6), name: str_(req.name), invite: rid_(8), inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是', role: req.role === SHIPPER ? SHIPPER : '' });
+  return API.adminAdmins(req, ctx);
+};
+API.adminSetRole = function (req, ctx) {
+  const me = needAdmin_(ctx);
+  if (req.id === me.id) fail_('不能修改自己的權限');
+  const a = table_('Admins').rows.find(x => x.id === req.id); if (!a) fail_('找不到管理員');
+  patch_('Admins', a._row, { role: req.role === SHIPPER ? SHIPPER : '' });
   return API.adminAdmins(req, ctx);
 };
 API.adminRemoveAdmin = function (req, ctx) {

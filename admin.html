@@ -174,6 +174,7 @@ const TIERS=["加盟","經銷","特約經銷","員工"],ZR={"加盟":"6折","經
 const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',inf:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
+const SHIP=()=>S.me&&S.me.role==="出貨人員";
 const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["camp","消費者行銷"],["inf","網紅分潤"],["rep","訂貨報表"],["bonus","達標獎金"],["adm","後台管理員"]];
 const imgSrc=s=>esc(s||"assets/logo-white.webp");
 const stB=o=>`<span class="st s-${esc(o.status)}">${esc(o.status)}</span>`;
@@ -186,7 +187,7 @@ function vOrders(){
   if(!S.orders)return `<div class="spin"></div>`;
   const f=FILT.find(x=>x[0]===S.f),kw=S.q.trim().toLowerCase();
   const list=S.orders.filter(f[2]).filter(o=>!kw||o.id.toLowerCase().includes(kw)||o.storeName.toLowerCase().includes(kw)||(o.by||"").toLowerCase().includes(kw));
-  return `<div class="ph"><div><h1>訂單管理</h1><p>待對帳：核對轉帳截圖後確認收款｜待確認：取貨付款與自取訂單，確認後店家就不能再修改</p></div><div class="act"><button class="btn p" data-entry="new">＋ 活動訂單登錄</button><button class="btn o" data-reload="1">重新整理</button></div></div>
+  return `<div class="ph"><div><h1>訂單管理</h1><p>待對帳：核對轉帳截圖後確認收款｜待確認：取貨付款與自取訂單，確認後店家就不能再修改</p></div><div class="act">${SHIP()?"":`<button class="btn p" data-entry="new">＋ 活動訂單登錄</button>`}<button class="btn o" data-reload="1">重新整理</button></div></div>
   <div class="chips">${FILT.map(([k,l,fn,hot])=>{const n=S.orders.filter(fn).length;return `<button class="chip ${S.f===k?"on":""} ${hot&&n?"hot":""}" data-f="${esc(k)}">${l}<b>${n}</b></button>`}).join("")}</div>
   <div class="tools"><input class="in" id="q" type="search" placeholder="搜尋單號、分店、下單人或活動標籤" value="${esc(S.q)}"></div>
   <div class="card">${list.length?`<table class="stack"><thead><tr><th>單號</th><th>分店</th><th>出貨方式</th><th class="r">應付金額</th><th>狀態</th><th>下單時間</th></tr></thead><tbody>
@@ -194,7 +195,7 @@ function vOrders(){
 }
 function vDrawer(){
   const o=S.detail;if(!o)return `<div class="dw-bg" data-close="1"></div><aside class="dw"><div class="spin"></div></aside>`;
-  const sure=S.sure===o.id,cx=`<button class="btn r ${sure?"sure":""}" data-do="cancel">${sure?"確定取消？再按一次":"取消訂單"}</button>`;
+  const sure=S.sure===o.id,cx=SHIP()?"":`<button class="btn r ${sure?"sure":""}" data-do="cancel">${sure?"確定取消？再按一次":"取消訂單"}</button>`;
   let act="";
   if(o.status==="待對帳"){const ok=Number(o.payAmt)===o.total;act=`<div class="act"><button class="btn p" data-do="paid">確認收款</button><button class="btn o" data-do="reject">資料有誤，退回</button>${cx}</div><input class="in" id="rjr" style="width:100%;margin-top:8px" placeholder="退回原因（按「退回」時會用 LINE 傳給店家，可留空）"><div class="hint">${ok?"回報金額與應付金額相符。":"店家回報金額與應付金額不同，請先跟店家確認。"}確認收款後，店家就不能再修改。「退回」會讓訂單回到待付款，並用 LINE 通知店家重新回報。</div>`}
   else if(o.status==="待確認")act=`<div class="act"><button class="btn p" data-do="confirm">確認訂單</button>${cx}</div><div class="hint">${o.method==="自取"?"自取：店家到總部取貨時現場付款。":"超商取貨付款：店家取貨時付款。"}確認後店家就不能再修改。</div>`;
@@ -207,7 +208,7 @@ function vDrawer(){
   else if(o.status==="待付款")act=`${payHint(o,S.me.rule.days)}<div class="act" style="margin-top:8px">${cx}</div><div class="hint">店家還沒匯款，店家可以自行修改或取消；超過 ${S.me.rule.days} 天未匯款會自動取消。</div>`;
   else act=`<div class="m">這張訂單${esc(o.status)}，不需要處理。</div>`;
   if(o.src==="活動"&&o.status==="待付款")act=act.replace("店家還沒匯款，店家可以自行修改或取消；","活動訂單：店家還沒匯款，店家不能自行修改或取消；");
-  const canEdit=!["已出貨","可取貨","已完成","已取消"].includes(o.status);
+  const canEdit=!SHIP()&&!["已出貨","可取貨","已完成","已取消"].includes(o.status);
   if(canEdit)act+=`<div class="act" style="margin-top:10px"><button class="btn o" data-do="edit">修改訂單（商品、數量、出貨方式${o.src==="活動"?"、活動標籤":""}）</button></div>`;
   if(o.paid!==""&&o.paid!=null&&o.paid!==o.total&&o.status!=="已取消"){const d=o.total-o.paid;act=`<div class="diff"><b>⚠ 訂單金額已變更</b><br>已收 ${nt(o.paid)}，現在應付 ${nt(o.total)}，<b>${d>0?"需向店家補收":"需退還店家"} ${nt(Math.abs(d))}</b><div class="act" style="margin-top:8px"><button class="btn o sm" data-do="settle">差額已處理</button></div></div>`+act}
   const ok=Number(o.payAmt)===o.total;
@@ -483,10 +484,10 @@ function vBonus(){
 /* ---------- admins ---------- */
 function vAdm(){
   if(!S.admins)return `<div class="spin"></div>`;
-  return `<div class="ph"><div><h1>後台管理員</h1><p>同事各自用 LINE 登入；所有管理員權限相同，系統會記錄是誰按了確認收款、出貨</p></div><button class="btn p" data-add="adm">＋ 新增管理員</button></div>
-  ${S.add==="adm"?`<div class="card" style="margin-bottom:14px"><form class="form" id="admf"><label>同事姓名<input class="in" name="name" required></label><div class="act"><button class="btn p">產生管理員開通連結</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
-  <div class="card"><table class="stack"><thead><tr><th>姓名</th><th>LINE</th><th>狀態</th><th></th></tr></thead><tbody>
-  ${S.admins.map(a=>`<tr><td data-l="姓名"><b>${esc(a.name)}</b>${a.me?' <span class="tag">我</span>':""}</td><td data-l="LINE">${esc(a.lineName||"—")}</td><td data-l="狀態">${a.bound?`<span class="st s-待出貨">可使用</span>`:a.link?`<span class="st s-待付款">等待開通</span><div class="link"><span style="flex:1">${esc(a.link)}</span><button class="btn o sm" data-cp="${esc(a.link)}">複製</button></div><div class="m">${esc(a.exp)} 前有效，請同事用手機 LINE 打開</div>`:"—"}</td>
+  return `<div class="ph"><div><h1>後台管理員</h1><p>同事各自用 LINE 登入，系統會記錄是誰按了確認收款、出貨。「出貨人員」只看得到訂單管理，可以確認收款和出貨，不能取消、修改訂單</p></div><button class="btn p" data-add="adm">＋ 新增管理員</button></div>
+  ${S.add==="adm"?`<div class="card" style="margin-bottom:14px"><form class="form" id="admf"><label>同事姓名<input class="in" name="name" required></label><label>權限<select class="in" name="role"><option value="管理員">管理員（全部功能）</option><option value="出貨人員">出貨人員（只有訂單：確認收款、出貨）</option></select></label><div class="act"><button class="btn p">產生管理員開通連結</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  <div class="card"><table class="stack"><thead><tr><th>姓名</th><th>權限</th><th>LINE</th><th>狀態</th><th></th></tr></thead><tbody>
+  ${S.admins.map(a=>`<tr><td data-l="姓名"><b>${esc(a.name)}</b>${a.me?' <span class="tag">我</span>':""}</td><td data-l="權限">${a.me?esc(a.role||"管理員"):`<select class="in" style="min-height:34px;padding:4px 8px;width:auto" data-role="${esc(a.id)}"><option ${a.role!=="出貨人員"?"selected":""}>管理員</option><option ${a.role==="出貨人員"?"selected":""}>出貨人員</option></select>`}</td><td data-l="LINE">${esc(a.lineName||"—")}</td><td data-l="狀態">${a.bound?`<span class="st s-待出貨">可使用</span>`:a.link?`<span class="st s-待付款">等待開通</span><div class="link"><span style="flex:1">${esc(a.link)}</span><button class="btn o sm" data-cp="${esc(a.link)}">複製</button></div><div class="m">${esc(a.exp)} 前有效，請同事用手機 LINE 打開</div>`:"—"}</td>
   <td class="r" data-l="">${a.me?"":`<button class="btn r sm ${S.sure===a.id?"sure":""}" data-rmadm="${esc(a.id)}">${S.sure===a.id?"確定移除？":"移除"}</button>`}</td></tr>`).join("")}</tbody></table></div>
   <p class="m" style="margin-top:10px">同事離職時按「移除」，他的 LINE 就無法再登入後台。</p>`;
 }
@@ -497,7 +498,7 @@ function render(){
   $("center").hidden=true;$("shell").hidden=false;
   $("me").innerHTML=`${esc(S.me.name)}<button data-logout="1">登出</button>`;
   const n=S.orders?S.orders.filter(todo).length:0;
-  $("side").innerHTML=NAV.map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
+  $("side").innerHTML=NAV.filter(([k])=>!SHIP()||k==="orders").map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
   const keep=document.activeElement&&(document.activeElement.id==="q"||document.activeElement.id==="eq")?document.activeElement.id:null;
   $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,adm:vAdm,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
   if(keep){const q=$(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
@@ -507,7 +508,7 @@ function render(){
 const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins"],entry:["stores","products","promos"]};
 const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),infs:()=>api("adminInfs")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
-async function go(v,force){S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
+async function go(v,force){if(SHIP()&&v!=="orders")v="orders";S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
 // 先更新畫面，背景送出；失敗時提示並重新載入
 function bg(fn,reload){fn().catch(async e=>{toast(e.message);try{await reload()}catch(_){}render()})}
 async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
@@ -549,6 +550,7 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if((x.id==="cftype"||x.id==="emode")&&S.cf){const d=readCf();const c=cfFromForm(d);if(x.id==="cftype")c.cfg=x.value==="B"?{scope:"all"}:x.value==="E"?{mode:"bogo"}:{};else c.cfg={mode:x.value};S.cf={...S.cf,...c};render()}
   if(D.pco){const o={...(S.pcOpt||{})};o[D.pco]=x.checked;run(async()=>{const r=await api("adminPcSet",{opt:o});S.pcOpt=r.opt;toast("同步設定已儲存")})}
   if(D.pcwh){const o={...(S.pcOpt||{})};run(async()=>{const r=await api("adminPcSet",{opt:o,wh:x.value});S.pcWh=r.wh;toast("庫存倉庫已儲存")})}
+  if(D.role){const id=D.role,v=x.value;run(async()=>{S.admins=await api("adminSetRole",{id,role:v});toast("權限已改為「"+v+"」，對方重新整理後生效")})}
   if(D.itog){const on=x.checked;run(async()=>{S.infs=await api("adminToggleInf",{id:D.itog,on});toast(on?"已恢復合作":"已暫停，連結與代號暫時失效")})}
   if(D.ctog){const on=x.checked;run(async()=>{S.camps=await api("adminToggleCamp",{id:D.ctog,on});toast(on?"活動已啟用":"活動已停用")})}
   if(x.id==="bm"){S.bm=x.value;S.bonus=null;render();load(["bonus"],true).then(render)}
@@ -571,7 +573,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=Obj
   if(f.id==="mbf")run(async()=>{const st=[...f.querySelectorAll("input[name=st]:checked")].map(i=>i.value),ed=S.edm;await api("adminSaveMember",{member:{id:ed||undefined,name:d.name,phone:d.phone,stores:st}});S.stores=await api("adminStores");S.add=null;S.edm=null;if(ed){toast("已儲存");return}toast("已建立，邀請連結已產生，請複製後私訊給店家")});
   if(f.id==="prf")run(async()=>{const file=f.pic.files[0];const im=file?await compress(file,900):undefined;S.products=await api("adminSaveProduct",{product:{code:d.code,name:d.name,cat:d.cat,price:parseInt(d.price.replace(/\D/g,""),10),unit:d.unit,image:im}});S.add=null;toast("商品已新增")});
   if(f.id==="pmf")run(async()=>{S.promos=await api("adminSavePromo",{promo:{id:d.pid||undefined,name:d.name,base:d.base,price:d.price,start:d.start,end:d.end,limit:d.limit,total:d.total,disc:!!d.disc,offline:!!d.offline}});S.add=null;S.pf=null;toast(d.pid?"特惠已更新":d.offline?"線下活動專屬特惠已建立（店家頁面看不到）":"特惠已建立，到開始日會自動上架")});
-  if(f.id==="admf")run(async()=>{S.admins=await api("adminAddAdmin",{name:d.name});S.add=null;toast("已產生管理員開通連結，複製後私訊給同事")});
+  if(f.id==="admf")run(async()=>{S.admins=await api("adminAddAdmin",{name:d.name,role:d.role});S.add=null;toast("已產生管理員開通連結，複製後私訊給同事")});
 });
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-unzoom]")){$("toastv").innerHTML="";return}
