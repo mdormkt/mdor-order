@@ -508,6 +508,8 @@ const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","
 const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),infs:()=>api("adminInfs")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
 async function go(v,force){S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
+// 先更新畫面，背景送出；失敗時提示並重新載入
+function bg(fn,reload){fn().catch(async e=>{toast(e.message);try{await reload()}catch(_){}render()})}
 async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
 function compress(file,max=1400){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.85))};img.onerror=rej;img.src=url})}
 
@@ -541,8 +543,8 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if(D.on!==undefined)run(async()=>{S.products=await api("adminSaveProduct",{product:{code:D.on,on:x.checked}});toast(x.checked?"已上架":"已下架，店家看不到這個商品")});
   if(D.price!==undefined){const v=parseInt(x.value.replace(/\D/g,""),10);if(v>0)run(async()=>{S.products=await api("adminSaveProduct",{product:{code:D.price,price:v}});toast("原價已更新，之後的新訂單套用")})}
   if(D.pic!==undefined&&x.files[0])run(async()=>{const im=await compress(x.files[0],900);S.products=await api("adminSaveProduct",{product:{code:D.pic,image:im}});toast("產品照已更新")});
-  if(D.tier)run(async()=>{const s=S.stores.stores.find(y=>y.id===D.tier);await api("adminSaveStore",{store:{...s,tier:x.value}});S.stores=await api("adminStores");toast(`${s.name} 身分改為 ${x.value}（${ZR[x.value]}），之後的新訂單套用`)});
-  if(D.addr)run(async()=>{const s=S.stores.stores.find(y=>y.id===D.addr);await api("adminSaveStore",{store:{...s,addr:x.value}});S.stores=await api("adminStores");toast("收件地址已更新")});
+  if(D.tier){const s=S.stores.stores.find(y=>y.id===D.tier),old=s.tier;s.tier=x.value;toast(`${s.name} 身分改為 ${x.value}（${ZR[x.value]}），之後的新訂單套用`);bg(()=>api("adminSaveStore",{store:{...s}}),async()=>{s.tier=old;S.stores=await api("adminStores")})}
+  if(D.addr){const s=S.stores.stores.find(y=>y.id===D.addr);s.addr=x.value;toast("收件地址已更新");bg(()=>api("adminSaveStore",{store:{...s}}),async()=>{S.stores=await api("adminStores")})}
   if(x.id==="rp"){S.rp=x.value;render()}
   if((x.id==="cftype"||x.id==="emode")&&S.cf){const d=readCf();const c=cfFromForm(d);if(x.id==="cftype")c.cfg=x.value==="B"?{scope:"all"}:x.value==="E"?{mode:"bogo"}:{};else c.cfg={mode:x.value};S.cf={...S.cf,...c};render()}
   if(D.pco){const o={...(S.pcOpt||{})};o[D.pco]=x.checked;run(async()=>{const r=await api("adminPcSet",{opt:o});S.pcOpt=r.opt;toast("同步設定已儲存")})}
@@ -590,9 +592,9 @@ document.addEventListener("click",e=>{
   if(D.pctx){S.pct=null;render();return}
   if(D.pcsync&&!(S.pcOpt&&(S.pcOpt.name||S.pcOpt.price||S.pcOpt.stock))){toast("請先勾選要同步的項目");return}
   if(D.pcsync){run(async()=>{const r=await api("adminPcSync");S.pcLast=r.last;S.products=await api("adminProducts");toast(`同步完成：對應 ${r.matched} 項、更新 ${r.changed} 項`+(r.missing.length?`；Pancake 找不到 ${r.missing.join("、")}`:""))});return}
-  if(D.dels){const k="ds"+D.dels;if(S.sure!==k){S.sure=k;render();return}run(async()=>{try{await api("adminDeleteStore",{storeId:D.dels});toast("分店已刪除")}finally{S.sure=null;S.stores=await api("adminStores")}});return}
+  if(D.dels){const k="ds"+D.dels;if(S.sure!==k){S.sure=k;render();return}const id=D.dels,st=S.stores.stores.find(y=>y.id===id);S.sure=null;st.active=false;S.stores.members.forEach(m=>m.stores=m.stores.filter(z=>z!==id));render();toast("分店已刪除");bg(()=>api("adminDeleteStore",{storeId:id}),async()=>{S.stores=await api("adminStores")});return}
   if(D.edm){S.edm=D.edm;S.add=null;render();window.scrollTo(0,0);return}
-  if(D.delm){const k="dm"+D.delm;if(S.sure!==k){S.sure=k;render();return}run(async()=>{await api("adminDeleteMember",{memberId:D.delm});S.stores=await api("adminStores");S.sure=null;toast("已刪除，這位人員無法再登入")});return}
+  if(D.delm){const k="dm"+D.delm;if(S.sure!==k){S.sure=k;render();return}const id=D.delm,m=S.stores.members.find(y=>y.id===id);S.sure=null;m.active=false;render();toast("已刪除，這位人員無法再登入");bg(()=>api("adminDeleteMember",{memberId:id}),async()=>{S.stores=await api("adminStores")});return}
   if(D.inew){S.inff={on:true};render();window.scrollTo(0,0);return}
   if(D.iedit){S.inff=JSON.parse(JSON.stringify(S.infs.find(x=>x.id===D.iedit)));render();window.scrollTo(0,0);return}
   if(D.infx){S.inff=null;render();return}
