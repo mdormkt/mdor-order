@@ -942,15 +942,15 @@ function senderOk_() {
 const ISLAND_RE = /金門|連江|馬祖|澎湖|綠島|蘭嶼|琉球鄉|小琉球|東沙|南沙|釣魚臺/;
 function mapBack_(p) {
   if (String(p.CVSOutSide) === '1' || ISLAND_RE.test(String(p.CVSAddress || ''))) {
-    const back = CONF.LIFF_URL + '?' + (p.ExtraData === 'c' ? 'shop=1&' : '') + 'cvsout=1';
+    const back = (p.ExtraData === 'a' ? CONF.LIFF_URL + '/admin.html?' : CONF.LIFF_URL + '?' + (p.ExtraData === 'c' ? 'shop=1&' : '')) + 'cvsout=1';
     return HtmlService.createHtmlOutput('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:-apple-system,"Noto Sans TC",sans-serif;text-align:center;padding:48px 20px;color:#1f2a2c}a{display:inline-block;margin-top:22px;background:#2a8f9c;color:#fff;padding:16px 28px;border-radius:6px;font-size:18px;font-weight:700;text-decoration:none}p{color:#667}</style></head><body><h2>離島門市不提供配送</h2><p>' + esc_((p.CVSStoreName || '') + '（' + (p.CVSStoreID || '') + '）') + '<br>請返回後重新選擇台灣本島的門市。</p><a href="' + esc_(back) + '" target="_top">返回重新選擇 ›</a><p style="margin-top:24px;font-size:13px">Không giao hàng đến cửa hàng ở đảo xa. Vui lòng quay lại và chọn cửa hàng khác.</p></body></html>').setTitle('離島不配送');
   }
   const q = ['cvsid=' + encodeURIComponent(p.CVSStoreID || ''), 'cvssub=' + encodeURIComponent(p.LogisticsSubType || ''), 'cvsn=' + encodeURIComponent(p.CVSStoreName || ''), 'cvsa=' + encodeURIComponent(p.CVSAddress || ''), 'cvsx=' + encodeURIComponent(p.ExtraData || '')].join('&');
-  const url = CONF.LIFF_URL + '?' + (p.ExtraData === 'c' ? 'shop=1&' : '') + q;
+  const url = (p.ExtraData === 'a' ? CONF.LIFF_URL + '/admin.html?' : CONF.LIFF_URL + '?' + (p.ExtraData === 'c' ? 'shop=1&' : '')) + q;
   const brand = CVS_NAME[p.LogisticsSubType] || '';
   const h = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:-apple-system,"Noto Sans TC",sans-serif;text-align:center;padding:48px 20px;color:#1f2a2c}a{display:inline-block;margin-top:22px;background:#2a8f9c;color:#fff;padding:16px 28px;border-radius:6px;font-size:18px;font-weight:700;text-decoration:none}p{color:#667}</style></head><body>'
     + '<h2>已選擇門市</h2><p>' + esc_(brand + ' ' + (p.CVSStoreName || '') + '（' + (p.CVSStoreID || '') + '）') + '<br>' + esc_(p.CVSAddress || '') + '</p>'
-    + '<a href="' + esc_(url) + '" target="_top">返回訂貨，完成結帳 ›</a><p style="margin-top:24px;font-size:13px">Đã chọn cửa hàng. Nhấn nút trên để quay lại đặt hàng.</p></body></html>';
+    + '<a href="' + esc_(url) + '" target="_top">' + (p.ExtraData === 'a' ? '返回後台，完成代客下單' : '返回訂貨，完成結帳') + ' ›</a><p style="margin-top:24px;font-size:13px">Đã chọn cửa hàng. Nhấn nút trên để quay lại đặt hàng.</p></body></html>';
   return HtmlService.createHtmlOutput(h).setTitle('已選擇門市').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 function esc_(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
@@ -1198,7 +1198,7 @@ function roleGuard_(action, req, ctx) {
 
 API.adminBoot = function (req, ctx) {
   const a = needAdmin_(ctx);
-  return { name: a.name, role: ROLES.indexOf(a.role) >= 0 ? a.role : '管理員', bank: bank_(), rule: shipRule_() };
+  return { name: a.name, role: ROLES.indexOf(a.role) >= 0 ? a.role : '管理員', bank: bank_(), rule: shipRule_(), ecpay: ecPublic_(), cvsMax: CVS_MAX };
 };
 
 API.adminOrders = function (req, ctx) {
@@ -1400,7 +1400,7 @@ function mergeOffline_(custId, phone) {
 API.adminCustomers = function (req, ctx) {
   needAdmin_(ctx); const q = str_(req.q).toLowerCase().replace(/[^\w\u4e00-\u9fff]/g, ''); if (q.length < 2) return [];
   return table_('Customers').rows.filter(c => c.phone && ((c.name || '').toLowerCase().indexOf(q) >= 0 || (c.lineName || '').toLowerCase().indexOf(q) >= 0 || c.phone.indexOf(q) >= 0)).slice(0, 15)
-    .map(c => ({ id: c.id, name: c.name || c.lineName, lineName: c.lineName, phone: c.phone, addr: c.addr, cvs: c.cvs, line: !!c.lineId }));
+    .map(c => ({ id: c.id, name: c.name || c.lineName, lineName: c.lineName, phone: c.phone, addr: c.addr, cvs: c.cvs, cvsId: c.cvsId, cvsSub: c.cvsSub, line: !!c.lineId }));
 };
 API.adminSales = function (req, ctx) { needAdmin_(ctx); return table_('Sales').rows.filter(x => yes_(x.active)).map(x => ({ id: x.id, name: x.name })); };
 API.adminSaveSales = function (req, ctx) {

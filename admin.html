@@ -118,6 +118,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
 .cres{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;margin:6px 0;overflow:hidden}.cres button{display:flex;gap:12px;align-items:center;padding:9px 12px;background:#fff;border:0;border-bottom:1px solid var(--line);text-align:left;cursor:pointer;font:inherit}.cres button:hover{background:var(--soft)}
 .sbars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px}.sbars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.sbars i{display:block;width:70%;background:#cfe6e9;border-radius:4px 4px 0 0}.sbars i.cur{background:var(--t)}.sbars span{font-size:11px;color:var(--sub)}.sbars small{font-size:11.5px;color:var(--mute)}
 tr.on td{background:#eef7f8}
+.cvsb{display:flex;gap:10px;flex-wrap:wrap}.cvsbtn{display:flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;font-weight:700;min-height:48px}.cvsbtn img{height:30px;width:auto}.cvsbtn:hover{border-color:var(--t)}
 .mact{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .pcbar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}.pcbar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .cpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
@@ -433,6 +434,14 @@ function eSum(){
   return `<div class="rw"><span>共 ${n} 件${st?`｜${esc(st.name)}（${esc(st.tier)} ${ZR[st.tier]||""}）`:""}</span><span></span></div>${A?`<div class="rw"><span>商品原價合計</span><span class="num">${nt(A)}</span></div><div class="rw" style="color:var(--g)"><span>${man?"折扣（含手動改價）":"身分折扣"}</span><span class="num">−${nt(D)}</span></div>`:""}${Sp?`<div class="rw"><span>特惠商品</span><span class="num">${nt(Sp)}</span></div>`:""}${Xb?`<div class="rw"><span>自訂品項（計入業績）</span><span class="num">${nt(Xb)}</span></div>`:""}${X?`<div class="rw"><span>自訂品項（不計業績）</span><span class="num">${nt(X)}</span></div>`:""}<div class="rw"><span>運費（預估）</span><span class="num">${ship?nt(ship):"免運"}</span></div><div class="rw tt"><span>應付金額（預估）</span><span class="num">${nt(base+ship)}</span></div><div class="hint">送出後由系統重新計算（包含與未出貨訂單合併免運）。</div>
   <div class="act" style="margin-top:10px"><button class="btn p" data-esave="1">${E.mode==="edit"?"儲存修改":E.src==="代訂"?"送出代訂單":"送出活動訂單"}</button><button class="btn o" data-ecancel="1">取消</button></div>`;
 }
+function openMapA(sub){
+  const E=S.me.ecpay;if(!E){toast("綠界尚未設定");return}
+  try{localStorage.setItem("mdor-aco",JSON.stringify({ed:S.ed,t:Date.now()}))}catch(_){}
+  const f=document.createElement("form");f.method="POST";f.action=E.map;
+  const v={MerchantID:E.mid,MerchantTradeNo:"MA"+Date.now().toString(36).toUpperCase(),LogisticsType:"CVS",LogisticsSubType:sub,IsCollection:S.ed.method==="超商取貨付款"?"Y":"N",ServerReplyURL:CFG.API_URL,ExtraData:"a",Device:/Mobi|Android|iPhone/i.test(navigator.userAgent)?"1":"0"};
+  for(const k in v){const i=document.createElement("input");i.type="hidden";i.name=k;i.value=v[k];f.appendChild(i)}
+  document.body.appendChild(f);f.submit();
+}
 function eCustPick(){const E=S.ed;
   if(E.cust)return `<div class="full"><div class="cpk"><b>${esc(E.cust.name)}</b><span class="num">${esc(E.cust.phone)}</span>${E.cust.isNew?'<span class="tag">新客人</span>':E.cust.line?'<span class="tag">已用 LINE</span>':'<span class="tag">未用 LINE</span>'}<button type="button" class="lk" data-ecx="1">更換</button></div></div>`;
   return `<div class="full"><div class="cpk2"><input class="in" id="ecq" placeholder="輸入客人姓名或手機搜尋（至少 2 個字）" value="${esc(E.cq||"")}"><button type="button" class="btn o sm" data-ecs="1">搜尋</button></div>
@@ -451,7 +460,9 @@ function vEntry(){
   ${ev?`<label>活動標籤<input class="in" id="etag" value="${esc(eTag())}" placeholder="例：泌妍買一送一｜12/20"></label>`:""}
   ${ed||E.src!=="活動"?"":`<label>訂單日期（活動當天）<input class="in" type="date" id="edate" value="${esc(E.date)}"></label>`}
   <label>出貨方式<select class="in" id="emth">${MTH.map(m=>`<option ${E.method===m?"selected":""}>${m}</option>`).join("")}</select></label>
-  ${cv?`<label>取貨門市<input class="in" id="ecvs" value="${esc(E.cvs||"")}" placeholder="例：7-ELEVEN 海山門市（店號 123456）"></label>`:""}
+  ${cv?`<div class="full"><div class="m" style="margin-bottom:6px">取貨門市</div>${E.cvs?`<div class="cpk" style="margin-bottom:8px"><b>${esc(E.cvs)}</b>${E.cvsId?`<span class="tag">門市代號 ${esc(E.cvsId)}</span>`:'<span class="tag" style="color:var(--r)">手動輸入（沒有門市代號，無法一鍵建立綠界寄件單）</span>'}</div>`:""}
+    ${S.me.ecpay?`<div class="cvsb"><button type="button" class="cvsbtn" data-amap="UNIMARTC2C"><img src="assets/cvs-711.webp" alt="7-ELEVEN"><span>${E.cvs?"重選":"選擇"} 7-ELEVEN 門市</span></button><button type="button" class="cvsbtn" data-amap="FAMIC2C"><img src="assets/cvs-fami.webp" alt="全家"><span>${E.cvs?"重選":"選擇"}全家門市</span></button></div>`:""}
+    ${E.cvsManual||!S.me.ecpay?`<input class="in" id="ecvs" style="margin-top:8px" value="${esc(E.cvsId?"":(E.cvs||""))}" placeholder="例：7-ELEVEN 海山門市（店號 123456）">`:`<button type="button" class="lk" data-cvsman="1">或手動輸入門市</button>`}</div>`:""}
   <label>${E.method==="自取"?"取貨人":"收件人"}<input class="in" id="ern" value="${esc(E.rn||"")}" placeholder="空白＝分店代表人"></label>
   <label>收件手機<input class="in" id="erp" value="${esc(E.rp||"")}" placeholder="空白＝代表人手機"></label>
   ${E.method==="大榮宅配"?`<label class="full">收件地址<input class="in" id="era" value="${esc(E.ra||"")}" placeholder="空白＝分店建檔地址"></label>`:""}
@@ -463,7 +474,7 @@ function vEntry(){
   <div class="esum" id="esum">${eSum()}</div>`;
 }
 function eParts(x){const a=$("elist"),b=$("esum"),c=$("eextra");if(x&&c)c.innerHTML=eExtra();if(a)a.innerHTML=eList();if(b)b.innerHTML=eSum();const t=$("etag");if(t&&S.ed.tagAuto)t.value=eTag()}
-function openEdit(o){S.ed={mode:"edit",id:o.id,storeId:o.storeId,items:{...o.items},px:{...((o.cust||{}).px||{})},extra:((o.cust||{}).extra||[]).map(x=>({...x})),method:o.method,cvs:o.cvs,tag:o.tag,src:o.src,tagAuto:false,q:"",rn:o.rName||"",rp:o.rPhone||"",ra:o.rAddr||""};go("entry")}
+function openEdit(o){S.ed={mode:"edit",id:o.id,storeId:o.storeId,cvsId:o.cvsId||"",cvsSub:o.cvsSub||"",items:{...o.items},px:{...((o.cust||{}).px||{})},extra:((o.cust||{}).extra||[]).map(x=>({...x})),method:o.method,cvs:o.cvs,tag:o.tag,src:o.src,tagAuto:false,q:"",rn:o.rName||"",rp:o.rPhone||"",ra:o.rAddr||""};go("entry")}
 
 /* ---------- 業務業績（只算已完成的代訂單；業績＝商品實付金額，不含運費） ---------- */
 const perfAmt=o=>o.total-(o.ship||0);
@@ -672,6 +683,12 @@ async function boot(){
       const r=await api("login",{idToken:liff.getIDToken()});S.token=r.token;ls.set("mdor-token",r.token);
     }
     S.me=await api("adminBoot");
+    const aq=new URLSearchParams(location.search);let draft=null;try{draft=JSON.parse(localStorage.getItem("mdor-aco")||"null")}catch(_){}
+    if((aq.get("cvsid")||aq.get("cvsout"))&&draft&&draft.ed&&Date.now()-draft.t<3600e3){
+      localStorage.removeItem("mdor-aco");history.replaceState(null,"",location.pathname);S.ed=draft.ed;
+      if(aq.get("cvsout"))toast("離島門市不提供配送，請改選本島門市");
+      else{const N={UNIMARTC2C:"7-ELEVEN",FAMIC2C:"全家"};Object.assign(S.ed,{cvsId:aq.get("cvsid"),cvsSub:aq.get("cvssub"),cvs:`${N[aq.get("cvssub")]||""} ${aq.get("cvsn")||""}（${aq.get("cvsid")}）`.trim(),cvsManual:0})}
+      render();await go("entry");return}
     render();await go("orders");
   }catch(e){
     if(/權限/.test(e.message))screen("沒有後台權限","這個 LINE 帳號還沒有開通管理員權限，請向 Carol 索取管理員開通連結。");
@@ -683,7 +700,7 @@ document.addEventListener("input",e=>{const x=e.target;if(x.id==="q"&&!e.isCompo
   if(!S.ed)return;
   if(x.id==="eq"&&!e.isComposing){S.ed.q=x.value;eParts()}
   if(x.id==="etag"){S.ed.tag=x.value;S.ed.tagAuto=false}
-  if(x.id==="ecvs")S.ed.cvs=x.value;
+  if(x.id==="ecvs"){S.ed.cvs=x.value;S.ed.cvsId="";S.ed.cvsSub=""}
   if(x.id==="ern")S.ed.rn=x.value;if(x.id==="erp")S.ed.rp=x.value;if(x.id==="era")S.ed.ra=x.value;});
 document.addEventListener("compositionend",e=>{if(e.target.id==="q"){S.q=e.target.value;render()}if(e.target.id==="aq"){S.aq=e.target.value;render()}if(e.target.id==="eq"&&S.ed){S.ed.q=e.target.value;eParts()}});
 document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
@@ -703,7 +720,7 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if(D.ctog){const on=x.checked;run(async()=>{S.camps=await api("adminToggleCamp",{id:D.ctog,on});toast(on?"活動已啟用":"活動已停用")})}
   if(x.id==="bm"){S.bm=x.value;S.bonus=null;render();load(["bonus"],true).then(render)}
   if(S.ed){const E=S.ed;
-    if(x.id==="est"){E.storeId=x.value;const st=eStore();if(st&&st.cvs&&!E.cvs)E.cvs=st.cvs;render()}
+    if(x.id==="est"){E.storeId=x.value;const st=eStore();if(st&&st.cvs&&!E.cvs){E.cvs=st.cvs;E.cvsId=st.cvsId||"";E.cvsSub=st.cvsSub||""}render()}
     if(x.id==="edate"){E.date=x.value||today();eParts()}
     if(x.id==="emth"){E.method=x.value;if(E.method==="超商純取貨"||E.method==="超商取貨付款"){const st=eStore();if(st&&st.cvs&&!E.cvs)E.cvs=st.cvs}render()}
     if(x.name==="epaid"){E.paid=x.value==="1";render()}
@@ -782,8 +799,10 @@ document.addEventListener("click",e=>{
   if(D.xadd){S.ed.extra=S.ed.extra||[];S.ed.extra.push({name:"",q:1,price:"",bonus:false});eParts(1);const ins=document.querySelectorAll("[data-xn]");if(ins.length)ins[ins.length-1].focus();return}
   if(D.xdel!==undefined){S.ed.extra.splice(+D.xdel,1);eParts(1);return}
   if(D.epxr){delete S.ed.px[D.epxr];eParts();return}
+  if(D.cvsman){S.ed.cvsManual=1;render();return}
+  if(D.amap){openMapA(D.amap);return}
   if(D.ecs){const q=($("ecq").value||"").trim();S.ed.cq=q;if(q.length<2){toast("請輸入至少 2 個字");return}run(async()=>{S.ed.cres=await api("adminCustomers",{q})});return}
-  if(D.ecpick){const c=S.ed.cres.find(x=>x.id===D.ecpick);S.ed.cust=c;S.ed.storeId=c.id;S.ed.rn=c.name;S.ed.rp=c.phone;S.ed.ra=c.addr||"";render();return}
+  if(D.ecpick){const c=S.ed.cres.find(x=>x.id===D.ecpick);S.ed.cust=c;S.ed.storeId=c.id;S.ed.rn=c.name;S.ed.rp=c.phone;S.ed.ra=c.addr||"";if(c.cvs&&!S.ed.cvs){S.ed.cvs=c.cvs;S.ed.cvsId=c.cvsId||"";S.ed.cvsSub=c.cvsSub||""}render();return}
   if(D.ecnewf){S.ed.cnew=1;render();return}
   if(D.ecnew){const n=($("ecn").value||"").trim(),ph=($("ecp").value||"").replace(/[^\d]/g,"");S.ed.cname=n;S.ed.cphone=ph;if(!n){toast("請填寫客人姓名");return}if(!/^09\d{8}$/.test(ph)){toast("手機格式不正確（09 開頭 10 碼）");return}S.ed.cust={name:n,phone:ph,isNew:1};S.ed.storeId="NEW";S.ed.rn=n;S.ed.rp=ph;render();return}
   if(D.ecx){Object.assign(S.ed,{cust:null,storeId:"",cres:null,cnew:0});render();return}
@@ -798,7 +817,7 @@ document.addEventListener("click",e=>{
     const extra=ex.map(x=>({name:x.name.trim(),q:+x.q,price:+x.price||0,bonus:!!x.bonus}));
     if((E.method==="超商純取貨"||E.method==="超商取貨付款")&&!(E.cvs||"").trim()){toast("請填寫取貨門市");return}
     const tag=E.src!=="活動"?"":eTag().trim();if(E.src==="活動"&&!tag){toast("請填寫活動標籤");return}
-    run(async()=>{const o=E.mode==="edit"?await api("adminEditOrder",{orderId:E.id,items:E.items,px,extra,method:E.method,cvs:E.cvs,tag,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}}):await api("adminPlaceOrder",{src:E.src,sales:E.sales,storeId:E.storeId==="NEW"?"":E.storeId,newCustomer:E.storeId==="NEW"?{name:E.cust.name,phone:E.cust.phone}:null,items:E.items,px,extra,method:E.method,cvs:E.cvs,tag,date:E.date,paid:E.paid,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}});
+    run(async()=>{const o=E.mode==="edit"?await api("adminEditOrder",{orderId:E.id,items:E.items,px,extra,method:E.method,cvs:E.cvs,cvsId:E.cvsId||"",cvsSub:E.cvsSub||"",tag,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}}):await api("adminPlaceOrder",{src:E.src,sales:E.sales,storeId:E.storeId==="NEW"?"":E.storeId,newCustomer:E.storeId==="NEW"?{name:E.cust.name,phone:E.cust.phone}:null,items:E.items,px,extra,method:E.method,cvs:E.cvs,cvsId:E.cvsId||"",cvsSub:E.cvsSub||"",tag,date:E.date,paid:E.paid,rcv:{name:(E.rn||"").trim(),phone:(E.rp||"").trim(),addr:(E.ra||"").trim()}});
       S.promos=null;S.ed=null;await go("orders",true);S.open=o.id;S.detail=o;toast(E.mode==="edit"?"訂單已修改":E.src==="代訂"?"代訂單已建立":"活動訂單已登錄")});return}
   if(D.endp){if(S.sure!==D.endp){S.sure=D.endp;render();return}run(async()=>{S.promos=await api("adminEndPromo",{id:D.endp});S.sure=null;toast("特惠已結束，店家頁面已下架")});return}
   if(D.rmadm){if(S.sure!==D.rmadm){S.sure=D.rmadm;render();return}run(async()=>{S.admins=await api("adminRemoveAdmin",{id:D.rmadm});S.sure=null;toast("已移除後台權限")});return}

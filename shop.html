@@ -657,6 +657,10 @@ async function boot(){
   try{
     if(!window.liff)throw new Error(t("net"));
     await liff.init({liffId:CFG.LIFF_ID});
+    // 在 LINE 內建瀏覽器（非 LIFF）打開 github.io 網址時，登入會被導到 Safari 而失敗；改用 LIFF 網址開啟
+    if(/ Line\//i.test(navigator.userAgent)&&!liff.isInClient()&&!liff.isLoggedIn()&&/github\.io$/.test(location.hostname)){
+      const sp=new URLSearchParams(location.search);if(SHOP)sp.delete("shop");const q=sp.toString();
+      location.replace("https://liff.line.me/"+CFG.LIFF_ID+(SHOP?"/shop.html":"")+(q?"?"+q:""));return}
     if(SHOP){
       const q2=new URLSearchParams(location.search),refQ=(q2.get("ref")||qs.get("ref")||"").trim().toUpperCase(),infQ=q2.get("inf")||qs.get("inf");
       if(refQ){try{sessionStorage.setItem("mdor-ref",refQ);sessionStorage.setItem("mdor-refsrc","link")}catch(_){}}
