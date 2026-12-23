@@ -1181,7 +1181,7 @@ function salesOf_(admin) {
   return x;
 }
 // 出貨人員只能使用這些後台功能
-const SHIPPER_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminAction: 1, adminShipCvs: 1, adminPrintCvs: 1 };
+const SHIPPER_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminAction: 1, adminShipCvs: 1, adminPrintCvs: 1, adminPlaceOrder: 1, adminStores: 1, adminProducts: 1, adminPromos: 1, adminSales: 1, adminCamps: 1, adminCustomers: 1 };
 const SHIPPER_ACTS = { paid: 1, reject: 1, settle: 1, confirm: 1, ship: 1, ready: 1, done: 1, note: 1, tag: 1 };
 function roleGuard_(action, req, ctx) {
   if (!/^admin/.test(action) || !ctx.admin) return;
@@ -1192,6 +1192,7 @@ function roleGuard_(action, req, ctx) {
   }
   if (ctx.admin.role !== SHIPPER) return;
   if (!SHIPPER_OK[action]) fail_('出貨人員沒有這個權限');
+  if (action === 'adminPlaceOrder') { req.src = '代訂'; req.sales = salesOf_(ctx.admin).id; req.px = {}; req.extra = []; }
   if (action === 'adminAction' && !SHIPPER_ACTS[req.act]) fail_('出貨人員不能取消或修改訂單，請聯絡管理員');
 }
 
