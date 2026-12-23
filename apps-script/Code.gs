@@ -1171,31 +1171,45 @@ function pushStore_(storeId, text) {
 
 /* ================= 總部後台 ================= */
 function needAdmin_(ctx) { if (!ctx.admin) fail_('沒有後台管理權限'); return ctx.admin; }
-const SHIPPER = '出貨人員';
+const SHIPPER = '出貨人員', SALES = '業務';
+const ROLES = [SHIPPER, SALES];
+// 業務只能代客下單、看自己代訂的單
+const SALES_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminPlaceOrder: 1, adminStores: 1, adminProducts: 1, adminPromos: 1, adminSales: 1, adminCamps: 1, adminCustomers: 1 };
+function salesOf_(admin) {
+  const t = table_('Sales'); let x = t.rows.find(y => yes_(y.active) && y.name === admin.name);
+  if (!x) { insert_('Sales', { id: 'S' + rid_(6), name: admin.name, active: '是', created: now_() }); x = table_('Sales').rows.find(y => yes_(y.active) && y.name === admin.name); }
+  return x;
+}
 // 出貨人員只能使用這些後台功能
 const SHIPPER_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminAction: 1, adminShipCvs: 1, adminPrintCvs: 1 };
 const SHIPPER_ACTS = { paid: 1, reject: 1, settle: 1, confirm: 1, ship: 1, ready: 1, done: 1, note: 1, tag: 1 };
 function roleGuard_(action, req, ctx) {
-  if (!/^admin/.test(action) || !ctx.admin || ctx.admin.role !== SHIPPER) return;
+  if (!/^admin/.test(action) || !ctx.admin) return;
+  if (ctx.admin.role === SALES) {
+    if (!SALES_OK[action]) fail_('業務沒有這個權限');
+    if (action === 'adminPlaceOrder') { req.src = '代訂'; req.sales = salesOf_(ctx.admin).id; req.paid = false; req.px = {}; req.extra = []; }
+    return;
+  }
+  if (ctx.admin.role !== SHIPPER) return;
   if (!SHIPPER_OK[action]) fail_('出貨人員沒有這個權限');
   if (action === 'adminAction' && !SHIPPER_ACTS[req.act]) fail_('出貨人員不能取消或修改訂單，請聯絡管理員');
 }
 
 API.adminBoot = function (req, ctx) {
   const a = needAdmin_(ctx);
-  return { name: a.name, role: a.role === SHIPPER ? SHIPPER : '管理員', bank: bank_(), rule: shipRule_() };
+  return { name: a.name, role: ROLES.indexOf(a.role) >= 0 ? a.role : '管理員', bank: bank_(), rule: shipRule_() };
 };
 
 API.adminOrders = function (req, ctx) {
-  needAdmin_(ctx);
-  const rows = table_('Orders').rows.map(o => orderOut_(o)).sort((a, b) => b.ts - a.ts);
+  const me = needAdmin_(ctx);
+  const rows = table_('Orders').rows.filter(o => me.role !== SALES || (o.src === '代訂' && o.sales === me.name)).map(o => orderOut_(o)).sort((a, b) => b.ts - a.ts);
   return rows.slice(0, num_(req.limit) || 1000);
 };
 
 API.adminOrder = function (req, ctx) {
-  needAdmin_(ctx);
+  const me = needAdmin_(ctx);
   const o = table_('Orders').rows.find(x => x.id === req.orderId);
-  if (!o) fail_('找不到這張訂單');
+  if (!o || (me.role === SALES && !(o.src === '代訂' && o.sales === me.name))) fail_('找不到這張訂單');
   const out = orderOut_(o, true);
   out.note = o.note; out.comm = o.ref ? commOf_(o) : 0; out.refRate = num_(o.refRate);
   const st = table_('Stores').rows.find(s => s.id === o.storeId) || {};
@@ -1513,19 +1527,20 @@ API.adminEndPromo = function (req, ctx) {
 /* ----- 管理員 ----- */
 API.adminAdmins = function (req, ctx) {
   const me = needAdmin_(ctx);
-  return table_('Admins').rows.filter(a => yes_(a.active)).map(a => ({ id: a.id, name: a.name, role: a.role === SHIPPER ? SHIPPER : '管理員', lineName: a.lineName, bound: !!a.lineId, me: a.id === me.id, link: a.invite ? CONF.LIFF_URL + '?admin=' + a.invite : '', exp: a.inviteExp }));
+  return table_('Admins').rows.filter(a => yes_(a.active)).map(a => ({ id: a.id, name: a.name, role: ROLES.indexOf(a.role) >= 0 ? a.role : '管理員', lineName: a.lineName, bound: !!a.lineId, me: a.id === me.id, link: a.invite ? CONF.LIFF_URL + '?admin=' + a.invite : '', exp: a.inviteExp }));
 };
 API.adminAddAdmin = function (req, ctx) {
   needAdmin_(ctx);
   if (!str_(req.name)) fail_('請填寫姓名');
-  insert_('Admins', { id: 'A' + rid_(6), name: str_(req.name), invite: rid_(8), inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是', role: req.role === SHIPPER ? SHIPPER : '' });
+  insert_('Admins', { id: 'A' + rid_(6), name: str_(req.name), invite: rid_(8), inviteExp: dayAdd_(CONF.INVITE_DAYS), active: '是', role: ROLES.indexOf(req.role) >= 0 ? req.role : '' });
+  if (req.role === SALES) salesOf_({ name: str_(req.name) });
   return API.adminAdmins(req, ctx);
 };
 API.adminSetRole = function (req, ctx) {
   const me = needAdmin_(ctx);
   if (req.id === me.id) fail_('不能修改自己的權限');
   const a = table_('Admins').rows.find(x => x.id === req.id); if (!a) fail_('找不到管理員');
-  patch_('Admins', a._row, { role: req.role === SHIPPER ? SHIPPER : '' });
+  patch_('Admins', a._row, { role: ROLES.indexOf(req.role) >= 0 ? req.role : '' }); if (req.role === SALES) salesOf_(a);
   return API.adminAdmins(req, ctx);
 };
 API.adminRemoveAdmin = function (req, ctx) {

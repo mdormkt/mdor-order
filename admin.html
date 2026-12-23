@@ -177,7 +177,7 @@ const TIERS=["加盟","經銷","特約經銷","員工"],ZR={"加盟":"6折","經
 const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',inf:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
-const SHIP=()=>S.me&&S.me.role==="出貨人員";
+const SHIP=()=>S.me&&S.me.role==="出貨人員",SALESR=()=>S.me&&S.me.role==="業務",LIMITED=()=>SHIP()||SALESR();
 const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["camp","消費者行銷"],["inf","網紅分潤"],["rep","訂貨報表"],["bonus","達標獎金"],["adm","後台管理員"]];
 const imgSrc=s=>esc(s||"assets/logo-white.webp");
 const stB=o=>`<span class="st s-${esc(o.status)}">${esc(o.status)}</span>`;
@@ -190,7 +190,7 @@ function vOrders(){
   if(!S.orders)return `<div class="spin"></div>`;
   const f=FILT.find(x=>x[0]===S.f),kw=S.q.trim().toLowerCase();
   const list=S.orders.filter(f[2]).filter(o=>!kw||o.id.toLowerCase().includes(kw)||o.storeName.toLowerCase().includes(kw)||(o.by||"").toLowerCase().includes(kw));
-  return `<div class="ph"><div><h1>訂單管理</h1><p>待對帳：核對轉帳截圖後確認收款｜待確認：取貨付款與自取訂單，確認後店家就不能再修改</p></div><div class="act">${SHIP()?"":`<button class="btn p" data-entry="new">＋ 代客下單／活動訂單</button>`}<button class="btn o" data-reload="1">重新整理</button></div></div>
+  return `<div class="ph"><div><h1>訂單管理</h1><p>待對帳：核對轉帳截圖後確認收款｜待確認：取貨付款與自取訂單，確認後店家就不能再修改</p></div><div class="act">${SHIP()?"":`<button class="btn p" data-entry="new">${SALESR()?"＋ 代客下單":"＋ 代客下單／活動訂單"}</button>`}<button class="btn o" data-reload="1">重新整理</button></div></div>
   <div class="chips">${FILT.map(([k,l,fn,hot])=>{const n=S.orders.filter(fn).length;return `<button class="chip ${S.f===k?"on":""} ${hot&&n?"hot":""}" data-f="${esc(k)}">${l}<b>${n}</b></button>`}).join("")}</div>
   <div class="tools"><input class="in" id="q" type="search" placeholder="搜尋單號、分店、下單人或活動標籤" value="${esc(S.q)}"></div>
   <div class="card">${list.length?`<table class="stack"><thead><tr><th>單號</th><th>分店</th><th>出貨方式</th><th class="r">應付金額</th><th>狀態</th><th>下單時間</th></tr></thead><tbody>
@@ -246,6 +246,7 @@ function vDrawer(){
   if(canEdit)act+=`<div class="act" style="margin-top:10px"><button class="btn o" data-do="edit">修改訂單（商品、數量、出貨方式${o.src==="活動"?"、活動標籤":""}）</button></div>`;
   if(o.paid!==""&&o.paid!=null&&o.paid!==o.total&&o.status!=="已取消"){const d=o.total-o.paid;act=`<div class="diff"><b>⚠ 訂單金額已變更</b><br>已收 ${nt(o.paid)}，現在應付 ${nt(o.total)}，<b>${d>0?"需向店家補收":"需退還店家"} ${nt(Math.abs(d))}</b><div class="act" style="margin-top:8px"><button class="btn o sm" data-do="settle">差額已處理</button></div></div>`+act}
   const ok=Number(o.payAmt)===o.total;
+  if(SALESR())act=act.match(/<div class="prt">[\s\S]*?<\/div>/)?act.match(/<div class="prt">[\s\S]*?<\/div>/)[0]+`<div class="hint">付款確認、出貨由總部處理，狀態更新後這裡會同步顯示。</div>`:"";
   return `<div class="dw-bg" data-close="1"></div><aside class="dw" role="dialog" aria-label="訂單 ${esc(o.id)}">
   <div class="dw-h"><h2 class="num">${esc(o.id)}</h2>${stB(o)}<button class="x" data-close="1" aria-label="關閉">×</button></div>
   <div class="sec"><h3>要做的事</h3>${act}</div>
@@ -254,7 +255,7 @@ function vDrawer(){
   ${prepay(o.method)?`<div class="sec"><h3>匯款資訊</h3>${o.last5?`<div class="pay">${o.shotData?`<button data-zoom="1" title="點擊放大"><img class="shot" src="${o.shotData}" alt="轉帳截圖"></button>`:'<div class="m">（截圖讀取失敗）</div>'}<dl class="kv" style="grid-template-columns:6em 1fr"><dt>帳號末五碼</dt><dd><b class="num">${esc(o.last5)}</b></dd><dt>回報金額</dt><dd class="num">${nt(o.payAmt)}</dd><dt>應付金額</dt><dd class="num">${nt(o.total)}</dd><dt>匯款日期</dt><dd>${esc(o.payDate)}</dd></dl></div><span class="match ${ok?"ok":"bad"}">${ok?"✓ 金額相符":"⚠ 金額不符，差 "+nt(Math.abs(o.total-o.payAmt))}</span>`:`<div class="m">店家尚未回報匯款</div>`}</div>`:""}
   <div class="sec"><h3>訂購明細</h3>${o.lines.map(l=>l.custom?`<div class="li"><img src="${imgSrc("")}" alt=""><b>${esc(l.name)} <span class="tag">自訂</span></b><span class="num">${nt(l.amt)}</span><span class="m">單價 ${nt(l.price)} × ${l.q}｜${l.bonus?"計入業績":"不計業績"}</span><span></span></div>`:`<div class="li"><img src="${imgSrc(l.img)}" alt=""><b>${esc(l.name)}${l.manual!=null?' <span class="tag ev">手動改價</span>':""}</b><span class="num">${nt(l.manual!=null?l.amt:l.price*l.q)}</span><span class="m">${esc(l.code)}　${l.manual!=null?`收款單價 ${nt(l.manual)} × ${l.q}（${l.promo?"特惠價":"原價"} ${nt(l.price)}）`:`${l.promo?"特惠價":"原價"} ${nt(l.price)} × ${l.q}`}</span><span></span></div>`).join("")}
   <div class="sum" style="margin-top:8px">${o.A?`<div><span>商品原價合計</span><span class="num">${nt(o.A)}</span></div><div style="color:var(--g)"><span>${o.cust&&Object.keys(o.cust.px||{}).length?"折扣（含手動改價）":esc(o.tier)+"折扣"}</span><span class="num">−${nt(o.D)}</span></div>`:""}${o.Sp?`<div><span>${o.cust&&(o.cust.extra||[]).some(x=>x.bonus)?"特惠商品＋自訂品項（計入業績）":"特惠商品"}</span><span class="num">${nt(o.Sp)}</span></div>`:""}${o.X?`<div><span>自訂品項（不計業績）</span><span class="num">${nt(o.X)}</span></div>`:""}<div><span>運費</span><span class="num">${o.ship?nt(o.ship):"免運"}</span></div><div class="tot"><span>應付金額</span><span class="num">${nt(o.total)}</span></div></div></div>
-  <div class="sec"><h3>內部備註</h3><textarea class="in note" id="note" placeholder="只有總部看得到，例如：已電話確認金額">${esc(o.note)}</textarea><div class="act" style="margin-top:8px"><button class="btn o sm" data-do="note">儲存備註</button></div></div>
+  ${SALESR()?"":`<div class="sec"><h3>內部備註</h3><textarea class="in note" id="note" placeholder="只有總部看得到，例如：已電話確認金額">${esc(o.note)}</textarea><div class="act" style="margin-top:8px"><button class="btn o sm" data-do="note">儲存備註</button></div>`}</div>
   <div class="sec" style="border:0"><h3>處理紀錄</h3><ul class="log">${o.logs.map(l=>`<li><span>${esc(l.time)}</span>${esc(l.who)}：${esc(l.what)}</li>`).join("")}</ul></div></aside>`;
 }
 
@@ -393,7 +394,7 @@ function eItems(){
 }
 function eAuto(code){const st=eStore();if(st&&st.consumer){const p=(S.products||[]).find(p=>p.code===code);return p?p.price:0}const rate=st?RT[st.tier]||.6:.6,pr=(S.promos||[]).find(p=>p.code===code);if(pr)return pr.disc?Math.round(pr.price*rate):pr.price;const p=(S.products||[]).find(p=>p.code===code);return p?Math.round(p.price*rate):0}
 function eUnit(code){const v=(S.ed.px||{})[code];return v!=null&&v!==""?+v:eAuto(code)}
-function eRow(code,img,name,sub){const q=S.ed.items[code]||0,px=(S.ed.px||{})[code],man=px!=null&&px!=="";return `<div class="eqrow ${q?"has":""}"><img src="${imgSrc(img)}" alt=""><div><div class="nm">${name}</div><div class="m">${sub}</div></div><div class="stp"><button type="button" data-eq="${esc(code)}" data-d="-1" aria-label="減少">−</button><input data-eqi="${esc(code)}" value="${q}" inputmode="numeric" aria-label="數量"><button type="button" data-eq="${esc(code)}" data-d="1" aria-label="增加">＋</button></div>${q&&!(eStore()&&eStore().consumer)?`<div class="epx"><span>收款單價</span><input class="in" data-epx="${esc(code)}" value="${man?esc(px):""}" placeholder="${eAuto(code)}" inputmode="numeric"><span class="m">${man?`<b style="color:var(--r)">已手動改價</b>（系統價 ${nt(eAuto(code))}）`:"系統價，可直接改成要收的單價"}｜小計 <b class="num">${nt(eUnit(code)*q)}</b></span>${man?`<button type="button" class="lk" data-epxr="${esc(code)}">還原系統價</button>`:""}</div>`:""}</div>`}
+function eRow(code,img,name,sub){const q=S.ed.items[code]||0,px=(S.ed.px||{})[code],man=px!=null&&px!=="";return `<div class="eqrow ${q?"has":""}"><img src="${imgSrc(img)}" alt=""><div><div class="nm">${name}</div><div class="m">${sub}</div></div><div class="stp"><button type="button" data-eq="${esc(code)}" data-d="-1" aria-label="減少">−</button><input data-eqi="${esc(code)}" value="${q}" inputmode="numeric" aria-label="數量"><button type="button" data-eq="${esc(code)}" data-d="1" aria-label="增加">＋</button></div>${q&&!SALESR()&&!(eStore()&&eStore().consumer)?`<div class="epx"><span>收款單價</span><input class="in" data-epx="${esc(code)}" value="${man?esc(px):""}" placeholder="${eAuto(code)}" inputmode="numeric"><span class="m">${man?`<b style="color:var(--r)">已手動改價</b>（系統價 ${nt(eAuto(code))}）`:"系統價，可直接改成要收的單價"}｜小計 <b class="num">${nt(eUnit(code)*q)}</b></span>${man?`<button type="button" class="lk" data-epxr="${esc(code)}">還原系統價</button>`:""}</div>`:""}</div>`}
 function eExtra(){const X=S.ed.extra||[];return `<div class="egrp">自訂品項<span class="m" style="font-weight:500;margin-left:8px">不在商品清單裡的東西，例如活動組合、體驗課程</span></div>
   ${X.map((x,i)=>`<div class="exrow"><input class="in" data-xn="${i}" value="${esc(x.name||"")}" placeholder="品名"><input class="in" data-xq="${i}" value="${x.q||""}" placeholder="數量" inputmode="numeric"><input class="in" data-xp="${i}" value="${x.price!=null&&x.price!==""?x.price:""}" placeholder="單價" inputmode="numeric"><label class="xb"><input type="checkbox" data-xb="${i}" ${x.bonus?"checked":""}>計入達標業績</label><span class="num m">${nt((+x.q||0)*(+x.price||0))}</span><button type="button" class="lk" style="color:var(--r)" data-xdel="${i}">刪除</button></div>`).join("")}
   <div style="padding:12px 16px"><button type="button" class="btn o sm" data-xadd="1">＋ 新增自訂品項</button></div>`}
@@ -433,12 +434,12 @@ function vEntry(){
   if(!S.stores||!S.products||!S.promos||!S.ed)return `<div class="spin"></div>`;
   const E=S.ed,ed=E.mode==="edit",ev=ed?E.src==="活動":E.src==="活動",st=S.stores.stores.filter(s=>s.active||s.id===E.storeId),cs=eStore()&&eStore().consumer;
   const cv=E.method==="超商純取貨"||E.method==="超商取貨付款";
-  return `<div class="ph"><div><h1>${ed?"修改訂單 "+esc(E.id):"代客下單／活動訂單"}</h1><p>${ed?"修改後系統會重新計算金額；已付款的訂單如果金額變動，訂單頁會顯示要補收或退還的差額":(E.src==="代訂"?"業務幫客人（加盟店、員工或一般消費者）建立訂單；客人在 LINE 看得到，但不能自行修改或取消":"線下活動的紙本訂購單，回公司後在這裡登錄。店家只會看到活動標籤，不能自行修改或取消")}</p></div></div>
+  return `<div class="ph"><div><h1>${ed?"修改訂單 "+esc(E.id):SALESR()?"代客下單":"代客下單／活動訂單"}</h1><p>${ed?"修改後系統會重新計算金額；已付款的訂單如果金額變動，訂單頁會顯示要補收或退還的差額":(E.src==="代訂"?"業務幫客人（加盟店、員工或一般消費者）建立訂單；客人在 LINE 看得到，但不能自行修改或取消":"線下活動的紙本訂購單，回公司後在這裡登錄。店家只會看到活動標籤，不能自行修改或取消")}</p></div></div>
   <div class="card"><div class="form">
-  ${ed?"":`<div class="full"><div class="m" style="margin-bottom:6px">訂單類型</div><div class="rad"><label><input type="radio" name="esrc" value="代訂" ${E.src==="代訂"?"checked":""}>代客下單（業務幫客人訂）</label><label><input type="radio" name="esrc" value="活動" ${E.src==="活動"?"checked":""}>活動訂單（線下活動紙本單）</label></div></div>
-  <div class="full"><div class="m" style="margin-bottom:6px">客人</div><div class="rad"><label><input type="radio" name="ekind" value="store" ${E.kind!=="cust"?"checked":""}>加盟經銷／員工</label><label><input type="radio" name="ekind" value="cust" ${E.kind==="cust"?"checked":""}>一般消費者</label></div></div>`}
+  ${ed||SALESR()?"":`<div class="full"><div class="m" style="margin-bottom:6px">訂單類型</div><div class="rad"><label><input type="radio" name="esrc" value="代訂" ${E.src==="代訂"?"checked":""}>代客下單（業務幫客人訂）</label><label><input type="radio" name="esrc" value="活動" ${E.src==="活動"?"checked":""}>活動訂單（線下活動紙本單）</label></div></div>`}
+  ${ed?"":`<div class="full"><div class="m" style="margin-bottom:6px">客人</div><div class="rad"><label><input type="radio" name="ekind" value="store" ${E.kind!=="cust"?"checked":""}>加盟經銷／員工</label><label><input type="radio" name="ekind" value="cust" ${E.kind==="cust"?"checked":""}>一般消費者</label></div></div>`}
   ${!ed&&E.kind==="cust"?eCustPick():`<label>分店<select class="in" id="est" ${ed?"disabled":""}><option value="">請選擇分店</option>${st.map(s=>`<option value="${esc(s.id)}" ${E.storeId===s.id?"selected":""}>${esc(s.name)}（${esc(s.tier)}）</option>`).join("")}</select></label>`}
-  ${!ed&&E.src==="代訂"?`<label>業務人員<select class="in" id="esales"><option value="">請選擇業務</option>${(S.sales||[]).map(x=>`<option value="${esc(x.id)}" ${E.sales===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>${(S.sales||[]).length?"":`<span class="m" style="color:var(--r)">還沒有業務名單，請先到「後台管理員」新增</span>`}</label>`:""}
+  ${!ed&&E.src==="代訂"&&SALESR()?`<label>業務人員<input class="in" value="${esc(S.me.name)}" disabled></label>`:""}${!ed&&E.src==="代訂"&&!SALESR()?`<label>業務人員<select class="in" id="esales"><option value="">請選擇業務</option>${(S.sales||[]).map(x=>`<option value="${esc(x.id)}" ${E.sales===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>${(S.sales||[]).length?"":`<span class="m" style="color:var(--r)">還沒有業務名單，請先到「後台管理員」新增</span>`}</label>`:""}
   ${ev?`<label>活動標籤<input class="in" id="etag" value="${esc(eTag())}" placeholder="例：泌妍買一送一｜12/20"></label>`:""}
   ${ed||E.src!=="活動"?"":`<label>訂單日期（活動當天）<input class="in" type="date" id="edate" value="${esc(E.date)}"></label>`}
   <label>出貨方式<select class="in" id="emth">${MTH.map(m=>`<option ${E.method===m?"selected":""}>${m}</option>`).join("")}</select></label>
@@ -446,10 +447,10 @@ function vEntry(){
   <label>${E.method==="自取"?"取貨人":"收件人"}<input class="in" id="ern" value="${esc(E.rn||"")}" placeholder="空白＝分店代表人"></label>
   <label>收件手機<input class="in" id="erp" value="${esc(E.rp||"")}" placeholder="空白＝代表人手機"></label>
   ${E.method==="大榮宅配"?`<label class="full">收件地址<input class="in" id="era" value="${esc(E.ra||"")}" placeholder="空白＝分店建檔地址"></label>`:""}
-  ${ed?"":`<div class="full"><div class="m" style="margin-bottom:6px">付款</div><div class="rad"><label><input type="radio" name="epaid" value="1" ${E.paid?"checked":""}>現場已付款</label><label><input type="radio" name="epaid" value="0" ${!E.paid?"checked":""}>待付款（店家之後匯款）</label></div><div class="hint">${E.paid?"送出後直接進「待出貨」。":"跟一般訂單一樣，店家要在系統裡匯款並上傳截圖，"+S.me.rule.days+" 天未匯款會自動取消。"}</div></div>`}
+  ${ed||SALESR()?"":`<div class="full"><div class="m" style="margin-bottom:6px">付款</div><div class="rad"><label><input type="radio" name="epaid" value="1" ${E.paid?"checked":""}>現場已付款</label><label><input type="radio" name="epaid" value="0" ${!E.paid?"checked":""}>待付款（店家之後匯款）</label></div><div class="hint">${E.paid?"送出後直接進「待出貨」。":"跟一般訂單一樣，店家要在系統裡匯款並上傳截圖，"+S.me.rule.days+" 天未匯款會自動取消。"}</div></div>`}
   </div></div>
   <div class="tools" style="margin-top:14px"><input class="in" id="eq" type="search" placeholder="搜尋品名或貨號" value="${esc(E.q||"")}"></div>
-  ${cs?"":`<div class="card" id="eextra" style="margin-bottom:12px">${eExtra()}</div>`}
+  ${cs||SALESR()?"":`<div class="card" id="eextra" style="margin-bottom:12px">${eExtra()}</div>`}
   <div class="card" id="elist">${eList()}</div>
   <div class="esum" id="esum">${eSum()}</div>`;
 }
@@ -588,10 +589,10 @@ function vBonus(){
 /* ---------- admins ---------- */
 function vAdm(){
   if(!S.admins)return `<div class="spin"></div>`;
-  return `<div class="ph"><div><h1>後台管理員</h1><p>同事各自用 LINE 登入，系統會記錄是誰按了確認收款、出貨。「出貨人員」只看得到訂單管理，可以確認收款和出貨，不能取消、修改訂單</p></div><button class="btn p" data-add="adm">＋ 新增管理員</button></div>
-  ${S.add==="adm"?`<div class="card" style="margin-bottom:14px"><form class="form" id="admf"><label>同事姓名<input class="in" name="name" required></label><label>權限<select class="in" name="role"><option value="管理員">管理員（全部功能）</option><option value="出貨人員">出貨人員（只有訂單：確認收款、出貨）</option></select></label><div class="act"><button class="btn p">產生管理員開通連結</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
+  return `<div class="ph"><div><h1>後台管理員</h1><p>同事各自用 LINE 登入，系統會記錄是誰按了確認收款、出貨。「出貨人員」只看得到訂單管理，可以確認收款和出貨，不能取消、修改訂單；「業務」只能代客下單、看自己代訂的單</p></div><button class="btn p" data-add="adm">＋ 新增管理員</button></div>
+  ${S.add==="adm"?`<div class="card" style="margin-bottom:14px"><form class="form" id="admf"><label>同事姓名<input class="in" name="name" required></label><label>權限<select class="in" name="role"><option value="管理員">管理員（全部功能）</option><option value="出貨人員">出貨人員（只有訂單：確認收款、出貨）</option><option value="業務">業務（只能代客下單、看自己代訂的單）</option></select></label><div class="act"><button class="btn p">產生管理員開通連結</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
   <div class="card"><table class="stack"><thead><tr><th>姓名</th><th>權限</th><th>LINE</th><th>狀態</th><th></th></tr></thead><tbody>
-  ${S.admins.map(a=>`<tr><td data-l="姓名"><b>${esc(a.name)}</b>${a.me?' <span class="tag">我</span>':""}</td><td data-l="權限">${a.me?esc(a.role||"管理員"):`<select class="in" style="min-height:34px;padding:4px 8px;width:auto" data-role="${esc(a.id)}"><option ${a.role!=="出貨人員"?"selected":""}>管理員</option><option ${a.role==="出貨人員"?"selected":""}>出貨人員</option></select>`}</td><td data-l="LINE">${esc(a.lineName||"—")}</td><td data-l="狀態">${a.bound?`<span class="st s-待出貨">可使用</span>`:a.link?`<span class="st s-待付款">等待開通</span><div class="link"><span style="flex:1">${esc(a.link)}</span><button class="btn o sm" data-cp="${esc(a.link)}">複製</button></div><div class="m">${esc(a.exp)} 前有效，請同事用手機 LINE 打開</div>`:"—"}</td>
+  ${S.admins.map(a=>`<tr><td data-l="姓名"><b>${esc(a.name)}</b>${a.me?' <span class="tag">我</span>':""}</td><td data-l="權限">${a.me?esc(a.role||"管理員"):`<select class="in" style="min-height:34px;padding:4px 8px;width:auto" data-role="${esc(a.id)}"><option ${a.role!=="出貨人員"?"selected":""}>管理員</option><option ${a.role==="出貨人員"?"selected":""}>出貨人員</option><option ${a.role==="業務"?"selected":""}>業務</option></select>`}</td><td data-l="LINE">${esc(a.lineName||"—")}</td><td data-l="狀態">${a.bound?`<span class="st s-待出貨">可使用</span>`:a.link?`<span class="st s-待付款">等待開通</span><div class="link"><span style="flex:1">${esc(a.link)}</span><button class="btn o sm" data-cp="${esc(a.link)}">複製</button></div><div class="m">${esc(a.exp)} 前有效，請同事用手機 LINE 打開</div>`:"—"}</td>
   <td class="r" data-l="">${a.me?"":`<button class="btn r sm ${S.sure===a.id?"sure":""}" data-rmadm="${esc(a.id)}">${S.sure===a.id?"確定移除？":"移除"}</button>`}</td></tr>`).join("")}</tbody></table></div>
   <p class="m" style="margin-top:10px">同事離職時按「移除」，他的 LINE 就無法再登入後台。</p>
   <div class="ph" style="margin-top:26px"><div><h1 style="font-size:20px">業務名單</h1><p>代客下單時選擇是哪位業務；業務不需要登入系統</p></div></div>
@@ -605,7 +606,7 @@ function render(){
   $("center").hidden=true;$("shell").hidden=false;
   $("me").innerHTML=`${esc(S.me.name)}<button data-logout="1">登出</button>`;
   const n=S.orders?S.orders.filter(todo).length:0;
-  $("side").innerHTML=NAV.filter(([k])=>!SHIP()||k==="orders").map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
+  $("side").innerHTML=NAV.filter(([k])=>!LIMITED()||k==="orders").map(([k,l])=>[k,SALESR()&&k==="orders"?"我的代訂單":l]).map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
   const keep=document.activeElement&&(document.activeElement.id==="q"||document.activeElement.id==="eq")?document.activeElement.id:null;
   $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,adm:vAdm,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
   if(keep){const q=$(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
@@ -615,7 +616,7 @@ function render(){
 const need={orders:["orders"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins","sales"],entry:["stores","products","promos","sales","camps"]};
 const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),sales:()=>api("adminSales"),infs:()=>api("adminInfs")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
-async function go(v,force){if(SHIP()&&v!=="orders")v="orders";S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
+async function go(v,force){if(SHIP()&&v!=="orders")v="orders";if(SALESR()&&v!=="orders"&&v!=="entry")v="orders";S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
 // 先更新畫面，背景送出；失敗時提示並重新載入
 function bg(fn,reload){fn().catch(async e=>{toast(e.message);try{await reload()}catch(_){}render()})}
 async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
@@ -657,7 +658,7 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if((x.id==="cftype"||x.id==="emode")&&S.cf){const d=readCf();const c=cfFromForm(d);if(x.id==="cftype")c.cfg=x.value==="B"?{scope:"all"}:x.value==="E"?{mode:"bogo"}:{};else c.cfg={mode:x.value};S.cf={...S.cf,...c};render()}
   if(D.pco){const o={...(S.pcOpt||{})};o[D.pco]=x.checked;run(async()=>{const r=await api("adminPcSet",{opt:o});S.pcOpt=r.opt;toast("同步設定已儲存")})}
   if(D.pcwh){const o={...(S.pcOpt||{})};run(async()=>{const r=await api("adminPcSet",{opt:o,wh:x.value});S.pcWh=r.wh;toast("庫存倉庫已儲存")})}
-  if(D.role){const id=D.role,v=x.value;run(async()=>{S.admins=await api("adminSetRole",{id,role:v});toast("權限已改為「"+v+"」，對方重新整理後生效")})}
+  if(D.role){const id=D.role,v=x.value;run(async()=>{S.admins=await api("adminSetRole",{id,role:v});S.sales=await api("adminSales");toast("權限已改為「"+v+"」，對方重新整理後生效")})}
   if(D.itog){const on=x.checked;run(async()=>{S.infs=await api("adminToggleInf",{id:D.itog,on});toast(on?"已恢復合作":"已暫停，連結與代號暫時失效")})}
   if(D.ctog){const on=x.checked;run(async()=>{S.camps=await api("adminToggleCamp",{id:D.ctog,on});toast(on?"活動已啟用":"活動已停用")})}
   if(x.id==="bm"){S.bm=x.value;S.bonus=null;render();load(["bonus"],true).then(render)}
@@ -684,7 +685,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=Obj
   if(f.id==="mbf")run(async()=>{const st=[...f.querySelectorAll("input[name=st]:checked")].map(i=>i.value),ed=S.edm;await api("adminSaveMember",{member:{id:ed||undefined,name:d.name,phone:d.phone,stores:st}});S.stores=await api("adminStores");S.add=null;S.edm=null;if(ed){toast("已儲存");return}toast("已建立，邀請連結已產生，請複製後私訊給店家")});
   if(f.id==="prf")run(async()=>{const file=f.pic.files[0];const im=file?await compress(file,900):undefined;S.products=await api("adminSaveProduct",{product:{code:d.code,name:d.name,cat:d.cat,price:parseInt(d.price.replace(/\D/g,""),10),unit:d.unit,image:im}});S.add=null;toast("商品已新增")});
   if(f.id==="pmf")run(async()=>{S.promos=await api("adminSavePromo",{promo:{id:d.pid||undefined,name:d.name,base:d.base,price:d.price,start:d.start,end:d.end,limit:d.limit,total:d.total,disc:!!d.disc,offline:!!d.offline}});S.add=null;S.pf=null;toast(d.pid?"特惠已更新":d.offline?"線下活動專屬特惠已建立（店家頁面看不到）":"特惠已建立，到開始日會自動上架")});
-  if(f.id==="admf")run(async()=>{S.admins=await api("adminAddAdmin",{name:d.name,role:d.role});S.add=null;toast("已產生管理員開通連結，複製後私訊給同事")});
+  if(f.id==="admf")run(async()=>{S.admins=await api("adminAddAdmin",{name:d.name,role:d.role});S.sales=await api("adminSales");S.add=null;toast("已產生管理員開通連結，複製後私訊給同事")});
 });
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-unzoom]")){$("toastv").innerHTML="";return}
@@ -734,7 +735,7 @@ document.addEventListener("click",e=>{
   if(D.pnew){S.pf=null;S.add=S.add==="promo"?null:"promo";render();return}
   if(D.pedit||D.pcopy){const p=S.promos.find(x=>x.id===(D.pedit||D.pcopy));S.pf=D.pedit?{...p}:{...p,id:"",used:0,copy:1,start:today(),end:"",name:p.name};S.add="promo";render();window.scrollTo(0,0);return}
   if(D.pdel){const k="d"+D.pdel;if(S.sure!==k){S.sure=k;render();return}run(async()=>{S.promos=await api("adminDeletePromo",{id:D.pdel});S.sure=null;toast("特惠已刪除")});return}
-  if(D.entry){S.ed={mode:"new",src:"代訂",kind:"store",sales:"",storeId:"",items:{},px:{},extra:[],method:"大榮宅配",cvs:"",tag:"",tagAuto:true,date:today(),paid:true,q:""};go("entry");window.scrollTo(0,0);return}
+  if(D.entry){S.ed={mode:"new",src:"代訂",kind:"store",sales:"",paidLock:SALESR(),storeId:"",items:{},px:{},extra:[],method:"大榮宅配",cvs:"",tag:"",tagAuto:true,date:today(),paid:!SALESR(),q:""};go("entry");window.scrollTo(0,0);return}
   if(D.eq){const E=S.ed;const v=Math.max(0,(E.items[D.eq]||0)+(+D.d));if(v)E.items[D.eq]=v;else delete E.items[D.eq];eParts();return}
   if(D.ecancel){const id=S.ed&&S.ed.mode==="edit"?S.ed.id:null;S.ed=null;go("orders").then(()=>{if(id){S.open=id;api("adminOrder",{orderId:id}).then(o=>{S.detail=o;render()})}});return}
   if(D.xadd){S.ed.extra=S.ed.extra||[];S.ed.extra.push({name:"",q:1,price:"",bonus:false});eParts(1);const ins=document.querySelectorAll("[data-xn]");if(ins.length)ins[ins.length-1].focus();return}
@@ -746,7 +747,7 @@ document.addEventListener("click",e=>{
   if(D.ecnew){const n=($("ecn").value||"").trim(),ph=($("ecp").value||"").replace(/[^\d]/g,"");S.ed.cname=n;S.ed.cphone=ph;if(!n){toast("請填寫客人姓名");return}if(!/^09\d{8}$/.test(ph)){toast("手機格式不正確（09 開頭 10 碼）");return}S.ed.cust={name:n,phone:ph,isNew:1};S.ed.storeId="NEW";S.ed.rn=n;S.ed.rp=ph;render();return}
   if(D.ecx){Object.assign(S.ed,{cust:null,storeId:"",cres:null,cnew:0});render();return}
   if(D.esave){const E=S.ed;
-    if(E.mode!=="edit"&&E.src==="代訂"&&!E.sales){toast("請選擇業務人員");return}
+    if(E.mode!=="edit"&&E.src==="代訂"&&!E.sales&&!SALESR()){toast("請選擇業務人員");return}
     if(!E.storeId){toast(E.kind==="cust"?"請選擇或建立客人":"請選擇分店");return}
     const ex=(E.extra||[]).filter(x=>(x.name||"").trim()||+x.q||+x.price);
     if(ex.some(x=>!(x.name||"").trim())){toast("自訂品項請填寫品名");return}
