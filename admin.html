@@ -116,6 +116,8 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7fbfb}
 .prt{display:flex;align-items:center;gap:12px;margin-top:10px}.prt label{display:flex;gap:6px;align-items:center;font-size:13px}
 .cpk{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.cpk2,.cnew{display:flex;gap:8px;flex-wrap:wrap}.cpk2 .in{flex:1;min-width:200px}.cnew .in{flex:1;min-width:140px}
 .cres{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;margin:6px 0;overflow:hidden}.cres button{display:flex;gap:12px;align-items:center;padding:9px 12px;background:#fff;border:0;border-bottom:1px solid var(--line);text-align:left;cursor:pointer;font:inherit}.cres button:hover{background:var(--soft)}
+.sbars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px}.sbars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.sbars i{display:block;width:70%;background:#cfe6e9;border-radius:4px 4px 0 0}.sbars i.cur{background:var(--t)}.sbars span{font-size:11px;color:var(--sub)}.sbars small{font-size:11.5px;color:var(--mute)}
+tr.on td{background:#eef7f8}
 .mact{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .pcbar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}.pcbar>div:first-child{display:flex;flex-direction:column;gap:2px}
 .cpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
@@ -176,9 +178,9 @@ async function api(action,data={}){
 const TIERS=["加盟","經銷","特約經銷","員工"],ZR={"加盟":"6折","經銷":"7折","特約經銷":"65折","員工":"65折"};
 const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',inf:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
+const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',inf:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',sperf:'<path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><circle cx="18" cy="8" r="1.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
 const SHIP=()=>S.me&&S.me.role==="出貨人員",SALESR=()=>S.me&&S.me.role==="業務",LIMITED=()=>SHIP()||SALESR();
-const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["camp","消費者行銷"],["inf","網紅分潤"],["rep","訂貨報表"],["bonus","達標獎金"],["adm","後台管理員"]];
+const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["camp","消費者行銷"],["inf","網紅分潤"],["rep","訂貨報表"],["sperf","業務業績"],["bonus","達標獎金"],["adm","後台管理員"]];
 const imgSrc=s=>esc(s||"assets/logo-white.webp");
 const stB=o=>`<span class="st s-${esc(o.status)}">${esc(o.status)}</span>`;
 function payHint(o,days){if(o.status!=="待付款")return"";const d=Math.floor((Date.now()-o.ts)/864e5);return d>=(days||3)-1?`<div class="warn">第 ${d+1} 天未匯款，即將自動取消</div>`:`<div class="m">下單第 ${d+1} 天</div>`}
@@ -192,8 +194,8 @@ function vOrders(){
   const pn={};(S.products||[]).forEach(p=>pn[p.code]=p.name);const kd=kw.replace(/[^\d]/g,"");
   const hit=o=>{const hay=[o.id,o.storeName,o.by,o.tag,o.sales,o.rName,o.rAddr,o.cvs,o.track,o.method,o.status,o.ref,o.camp,o.coupon,...Object.keys(o.items||{}),...Object.keys(o.items||{}).map(k=>pn[k]||"")].join(" ").toLowerCase();return hay.includes(kw)||(kd.length>=4&&String(o.rPhone||"").replace(/[^\d]/g,"").includes(kd))};
   const list=kw?S.orders.filter(hit):S.orders.filter(f[2]);
-  return `<div class="ph"><div><h1>訂單管理</h1><p>待對帳：核對轉帳截圖後確認收款｜待確認：取貨付款與自取訂單，確認後店家就不能再修改</p></div><div class="act"><button class="btn p" data-entry="new">${LIMITED()?"＋ 代客下單":"＋ 代客下單／活動訂單"}</button><button class="btn o" data-reload="1">重新整理</button></div></div>
-  <div class="chips">${FILT.map(([k,l,fn,hot])=>{const n=S.orders.filter(fn).length;return `<button class="chip ${S.f===k?"on":""} ${hot&&n?"hot":""}" data-f="${esc(k)}">${l}<b>${n}</b></button>`}).join("")}</div>
+  return `<div class="ph"><div><h1>${SALESR()?"我的代訂單":"訂單管理"}</h1><p>${SALESR()?"業績只算「已完成」的訂單，金額不含運費":"待對帳：核對轉帳截圖後確認收款｜待確認：取貨付款與自取訂單，確認後店家就不能再修改"}</p></div><div class="act"><button class="btn p" data-entry="new">${LIMITED()?"＋ 代客下單":"＋ 代客下單／活動訂單"}</button><button class="btn o" data-reload="1">重新整理</button></div></div>
+  ${SALESR()?salesSelf():""}<div class="chips">${FILT.map(([k,l,fn,hot])=>{const n=S.orders.filter(fn).length;return `<button class="chip ${S.f===k?"on":""} ${hot&&n?"hot":""}" data-f="${esc(k)}">${l}<b>${n}</b></button>`}).join("")}</div>
   <div class="tools"><input class="in" id="q" type="search" placeholder="搜尋單號、分店、收件人、手機、商品、業務、門市、物流單號…" value="${esc(S.q)}">${kw?`<span class="m" style="white-space:nowrap">搜尋全部狀態，找到 ${list.length} 筆</span>`:""}</div>
   <div class="card">${list.length?`<table class="stack"><thead><tr><th>單號</th><th>分店</th><th>出貨方式</th><th class="r">應付金額</th><th>狀態</th><th>下單時間</th></tr></thead><tbody>
   ${list.map(o=>`<tr class="click" data-open="${esc(o.id)}"><td data-l="單號"><b class="num">${esc(o.id)}</b>${o.src==="活動"?' <span class="tag ev">活動</span>':""}${o.tier==="消費者"?' <span class="tag cs">消費者</span>':""}${o.src==="代訂"?` <span class="tag ev">代訂・${esc(o.sales||"")}</span>`:""}${o.ref?` <span class="tag">網紅 ${esc(o.ref)}</span>`:""}${o.edited?' <span class="tag">已修改</span>':""}</td><td data-l="分店">${esc(o.storeName)}<div class="m">${esc(o.by)}｜${esc(o.tier)}</div></td><td data-l="出貨方式">${esc(o.method)}${o.merge?'<div class="m">合併 '+esc(o.merge)+'</div>':""}</td><td data-l="應付金額" class="r num">${nt(o.total)}</td><td data-l="狀態">${stB(o)}${payHint(o,S.me.rule.days)}</td><td data-l="下單時間" class="m">${esc(o.created.slice(5).replace("-","/"))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${kw?"找不到符合的訂單":"這個分類目前沒有訂單"}</div>`}</div>`;
@@ -463,6 +465,32 @@ function vEntry(){
 function eParts(x){const a=$("elist"),b=$("esum"),c=$("eextra");if(x&&c)c.innerHTML=eExtra();if(a)a.innerHTML=eList();if(b)b.innerHTML=eSum();const t=$("etag");if(t&&S.ed.tagAuto)t.value=eTag()}
 function openEdit(o){S.ed={mode:"edit",id:o.id,storeId:o.storeId,items:{...o.items},px:{...((o.cust||{}).px||{})},extra:((o.cust||{}).extra||[]).map(x=>({...x})),method:o.method,cvs:o.cvs,tag:o.tag,src:o.src,tagAuto:false,q:"",rn:o.rName||"",rp:o.rPhone||"",ra:o.rAddr||""};go("entry")}
 
+/* ---------- 業務業績（只算已完成的代訂單；業績＝商品實付金額，不含運費） ---------- */
+const perfAmt=o=>o.total-(o.ship||0);
+const perfOrders=name=>(S.orders||[]).filter(o=>o.src==="代訂"&&o.status==="已完成"&&(!name||o.sales===name));
+function vSperf(){
+  if(!S.orders||!S.sales)return `<div class="spin"></div>`;
+  const now=today(),months=[];for(let k=0;k<12;k++){const d=new Date(+now.slice(0,4),+now.slice(5,7)-1-k,1);months.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}
+  const per=S.sp||months[0],inP=o=>per.length===4?o.created.startsWith(per):o.created.startsWith(per);
+  const all=perfOrders().filter(inP),names=[...new Set([...(S.sales||[]).map(x=>x.name),...all.map(o=>o.sales)])];
+  const rows=names.map(n=>{const L=all.filter(o=>o.sales===n);return {n,c:L.length,amt:L.reduce((a,o)=>a+perfAmt(o),0),cs:L.filter(o=>o.tier==="消費者").length,st:L.filter(o=>o.tier!=="消費者").length,pend:(S.orders||[]).filter(o=>o.src==="代訂"&&o.sales===n&&!["已完成","已取消"].includes(o.status)).length}}).sort((a,b)=>b.amt-a.amt);
+  const tot=rows.reduce((a,r)=>a+r.amt,0),mx=Math.max(1,...rows.map(r=>r.amt));
+  // 近 6 個月趨勢
+  const m6=months.slice(0,6).reverse(),trend=m6.map(m=>perfOrders().filter(o=>o.created.startsWith(m)).reduce((a,o)=>a+perfAmt(o),0)),tm=Math.max(1,...trend);
+  S.tsv=["業務\t完成訂單\t加盟經銷\t消費者\t業績（不含運費）\t處理中",...rows.map(r=>`${r.n}\t${r.c}\t${r.st}\t${r.cs}\t${r.amt}\t${r.pend}`)].join("\n");
+  const lbl=per.length===4?per+" 全年":per.replace("-"," 年 ")+" 月";
+  const det=S.spd?perfOrders(S.spd).filter(inP).sort((a,b)=>b.ts-a.ts):null;
+  return `<div class="ph"><div><h1>業務業績</h1><p>${lbl}｜只算「已完成」的代客下單訂單，業績＝客人實付的商品金額（不含運費）</p></div><div class="act"><select class="in" id="sp">${months.map(m=>`<option value="${m}" ${per===m?"selected":""}>${m.replace("-"," 年 ")} 月</option>`).join("")}<option value="${now.slice(0,4)}" ${per===now.slice(0,4)?"selected":""}>${now.slice(0,4)} 全年</option></select><button class="btn o" data-cp="__tsv">複製到 Excel</button></div></div>
+  <div class="kpis"><div><span>業務總業績</span><b class="num">${nt(tot)}</b></div><div><span>完成代訂單</span><b class="num">${all.length}</b></div><div><span>有業績的業務</span><b class="num">${rows.filter(r=>r.c).length}</b><small>共 ${names.length} 位</small></div></div>
+  <div class="grid2"><div class="card"><h3>各業務業績</h3><table class="stack" style="margin-top:6px"><thead><tr><th>業務</th><th class="r">完成</th><th class="r">加盟／消費者</th><th class="r">業績</th><th style="width:26%"></th><th class="r">處理中</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr class="click ${S.spd===r.n?"on":""}" data-spd="${esc(r.n)}"><td data-l="業務"><b>${esc(r.n)}</b></td><td class="r num" data-l="完成">${r.c}</td><td class="r num" data-l="加盟／消費者">${r.st}／${r.cs}</td><td class="r num" data-l="業績"><b>${nt(r.amt)}</b></td><td data-l=""><div class="bar"><i style="width:${r.amt/mx*100}%"></i></div></td><td class="r num" data-l="處理中">${r.pend||"—"}</td></tr>`).join("")||`<tr><td class="empty">還沒有業務</td></tr>`}</tbody></table><div class="m" style="margin-top:8px">點業務可以看這段期間的訂單明細；「處理中」是還沒完成的代訂單，完成後才會算進業績</div></div>
+  <div class="card"><h3>近 6 個月業務總業績</h3><div class="sbars">${m6.map((m,k)=>`<div><span class="num">${trend[k]?(trend[k]>=10000?(trend[k]/10000).toFixed(1)+"萬":nt(trend[k]).replace("NT$","")):""}</span><i style="height:${Math.max(3,trend[k]/tm*120)}px" class="${m===months[0]?"cur":""}"></i><small>${+m.slice(5)}月</small></div>`).join("")}</div></div></div>
+  ${det?`<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(S.spd)}｜${lbl}完成的代訂單（${det.length} 筆）</h3><button class="lk" data-spd="">關閉</button></div><table class="stack"><thead><tr><th>單號</th><th>客人</th><th>下單日</th><th class="r">業績</th></tr></thead><tbody>${det.map(o=>`<tr class="click" data-open="${esc(o.id)}"><td data-l="單號"><b class="num">${esc(o.id)}</b></td><td data-l="客人">${esc(o.storeName)} <span class="m">${esc(o.tier)}</span></td><td data-l="下單日" class="num">${esc(o.created.slice(0,10))}</td><td class="r num" data-l="業績">${nt(perfAmt(o))}</td></tr>`).join("")||`<tr><td class="empty">沒有訂單</td></tr>`}</tbody></table></div>`:""}`;
+}
+function salesSelf(){
+  const n=S.me.name,ym=today().slice(0,7),D=perfOrders(n),M=D.filter(o=>o.created.startsWith(ym)),pend=(S.orders||[]).filter(o=>o.src==="代訂"&&o.sales===n&&!["已完成","已取消"].includes(o.status));
+  return `<div class="kpis"><div><span>${+ym.slice(5)} 月業績</span><b class="num" style="color:var(--g)">${nt(M.reduce((a,o)=>a+perfAmt(o),0))}</b><small>已完成 ${M.length} 筆</small></div><div><span>處理中</span><b class="num">${pend.length}</b><small>完成後才算業績</small></div><div><span>累計業績</span><b class="num">${nt(D.reduce((a,o)=>a+perfAmt(o),0))}</b><small>共 ${D.length} 筆</small></div></div>`;
+}
 /* ---------- report ---------- */
 function vRep(){
   if(!S.orders||!S.products)return `<div class="spin"></div>`;
@@ -479,8 +507,8 @@ function vRep(){
   return `<div class="ph"><div><h1>訂貨報表</h1><p>${lbl}（不含已取消訂單）</p></div><div class="act"><select class="in" id="rp"><option value="month" ${S.rp==="month"?"selected":""}>本月</option><option value="last" ${S.rp==="last"?"selected":""}>上個月</option><option value="year" ${S.rp==="year"?"selected":""}>今年</option></select><button class="btn o" data-cp="__tsv">複製表格（可貼到 Excel）</button></div></div>
   <div class="kpis"><div><span>訂貨總額</span><b class="num">${nt(tot)}</b></div><div><span>訂單數</span><b class="num">${L.length}</b></div><div><span>下單分店數</span><b class="num">${rows.length}</b>${S.stores?`<small>共 ${S.stores.stores.length} 家</small>`:""}</div><div><span>平均每張訂單</span><b class="num">${nt(L.length?Math.round(tot/L.length):0)}</b></div></div>
   <div class="grid2"><div class="card"><h3>各分店訂貨</h3><table class="stack" style="margin-top:6px"><thead><tr><th>分店</th><th class="r">訂單</th><th class="r">金額</th><th style="width:30%"></th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="分店"><b>${esc(r.name)}</b> <span class="tag">${esc(r.tier)}</span></td><td data-l="訂單" class="r num">${r.n}</td><td data-l="金額" class="r num">${nt(r.amt)}</td><td data-l=""><div class="bar"><i style="width:${r.amt/mx*100}%"></i></div></td></tr>`).join("")||`<tr><td class="empty" colspan="4">這段期間沒有訂單</td></tr>`}</tbody></table></div>
-  <div class="card"><h3>熱銷品項（數量）</h3><table style="margin-top:6px"><tbody>${top.map(([k,q])=>`<tr><td style="width:52px"><img class="pimg" src="${imgSrc((pm[k]||{}).img)}" alt=""></td><td><b>${esc((pm[k]||{}).name||k)}</b><div class="bar" style="margin-top:6px"><i style="width:${q/mq*100}%;background:var(--g)"></i></div></td><td class="r num">${q}</td></tr>`).join("")||`<tr><td class="empty">—</td></tr>`}</tbody></table></div></div>${(()=>{const sl={};L.filter(o=>o.src==="代訂").forEach(o=>{const k=o.sales||"（未填）";sl[k]=sl[k]||{n:0,amt:0,cs:0};sl[k].n++;sl[k].amt+=o.total;if(o.tier==="消費者")sl[k].cs++});const r=Object.entries(sl).sort((a,b)=>b[1].amt-a[1].amt);
-    return r.length?`<div class="card" style="margin-top:14px"><h3>業務代客下單</h3><table class="stack" style="margin-top:6px"><thead><tr><th>業務</th><th class="r">代訂單數</th><th class="r">其中消費者</th><th class="r">金額</th></tr></thead><tbody>${r.map(([k,v])=>`<tr><td data-l="業務"><b>${esc(k)}</b></td><td class="r num" data-l="代訂單數">${v.n}</td><td class="r num" data-l="其中消費者">${v.cs}</td><td class="r num" data-l="金額">${nt(v.amt)}</td></tr>`).join("")}</tbody></table></div>`:""})()}`;
+  <div class="card"><h3>熱銷品項（數量）</h3><table style="margin-top:6px"><tbody>${top.map(([k,q])=>`<tr><td style="width:52px"><img class="pimg" src="${imgSrc((pm[k]||{}).img)}" alt=""></td><td><b>${esc((pm[k]||{}).name||k)}</b><div class="bar" style="margin-top:6px"><i style="width:${q/mq*100}%;background:var(--g)"></i></div></td><td class="r num">${q}</td></tr>`).join("")||`<tr><td class="empty">—</td></tr>`}</tbody></table></div></div>${(()=>{const sl={};L.filter(o=>o.src==="代訂"&&o.status==="已完成").forEach(o=>{const k=o.sales||"（未填）";sl[k]=sl[k]||{n:0,amt:0,cs:0};sl[k].n++;sl[k].amt+=o.total;if(o.tier==="消費者")sl[k].cs++});const r=Object.entries(sl).sort((a,b)=>b[1].amt-a[1].amt);
+    return r.length?`<div class="card" style="margin-top:14px"><h3>業務代客下單（已完成）</h3><table class="stack" style="margin-top:6px"><thead><tr><th>業務</th><th class="r">代訂單數</th><th class="r">其中消費者</th><th class="r">金額</th></tr></thead><tbody>${r.map(([k,v])=>`<tr><td data-l="業務"><b>${esc(k)}</b></td><td class="r num" data-l="代訂單數">${v.n}</td><td class="r num" data-l="其中消費者">${v.cs}</td><td class="r num" data-l="金額">${nt(v.amt)}</td></tr>`).join("")}</tbody></table></div>`:""})()}`;
 }
 
 /* ---------- 消費者行銷活動 ---------- */
@@ -614,12 +642,12 @@ function render(){
   const n=S.orders?S.orders.filter(todo).length:0;
   $("side").innerHTML=NAV.filter(([k])=>!LIMITED()||k==="orders").map(([k,l])=>[k,SALESR()&&k==="orders"?"我的代訂單":l]).map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
   const keep=document.activeElement&&(document.activeElement.id==="q"||document.activeElement.id==="eq"||document.activeElement.id==="aq")?document.activeElement.id:null;
-  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,adm:vAdm,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
+  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,sperf:vSperf,adm:vAdm,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
   if(keep){const q=$(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
-  $("dwv").innerHTML=S.v==="orders"&&S.open?vDrawer():"";
-  document.body.style.overflow=S.open&&S.v==="orders"?"hidden":"";
+  $("dwv").innerHTML=(S.v==="orders"||S.v==="sperf")&&S.open?vDrawer():"";
+  document.body.style.overflow=S.open&&(S.v==="orders"||S.v==="sperf")?"hidden":"";
 }
-const need={orders:["orders","products"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins","sales"],entry:["stores","products","promos","sales","camps"]};
+const need={orders:["orders","products"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores"],sperf:["orders","sales"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins","sales"],entry:["stores","products","promos","sales","camps"]};
 const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),sales:()=>api("adminSales"),infs:()=>api("adminInfs")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
 async function go(v,force){if(LIMITED()&&v!=="orders"&&v!=="entry")v="orders";S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
@@ -661,6 +689,7 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if(D.tier){const s=S.stores.stores.find(y=>y.id===D.tier),old=s.tier;s.tier=x.value;toast(`${s.name} 身分改為 ${x.value}（${ZR[x.value]}），之後的新訂單套用`);bg(()=>api("adminSaveStore",{store:{...s}}),async()=>{s.tier=old;S.stores=await api("adminStores")})}
   if(D.addr){const s=S.stores.stores.find(y=>y.id===D.addr);s.addr=x.value;toast("收件地址已更新");bg(()=>api("adminSaveStore",{store:{...s}}),async()=>{S.stores=await api("adminStores")})}
   if(x.id==="rp"){S.rp=x.value;render()}
+  if(x.id==="sp"){S.sp=x.value;S.spd=null;render()}
   if((x.id==="cftype"||x.id==="emode")&&S.cf){const d=readCf();const c=cfFromForm(d);if(x.id==="cftype")c.cfg=x.value==="B"?{scope:"all"}:x.value==="E"?{mode:"bogo"}:{};else c.cfg={mode:x.value};S.cf={...S.cf,...c};render()}
   if(D.pco){const o={...(S.pcOpt||{})};o[D.pco]=x.checked;run(async()=>{const r=await api("adminPcSet",{opt:o});S.pcOpt=r.opt;toast("同步設定已儲存")})}
   if(D.pcwh){const o={...(S.pcOpt||{})};run(async()=>{const r=await api("adminPcSet",{opt:o,wh:x.value});S.pcWh=r.wh;toast("庫存倉庫已儲存")})}
@@ -695,7 +724,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=Obj
 });
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-unzoom]")){$("toastv").innerHTML="";return}
-  const b=e.target.closest("button,[data-open],[data-close]");if(!b||S.busy)return;const D=b.dataset;
+  const b=e.target.closest("button,[data-open],[data-close],[data-spd]");if(!b||S.busy)return;const D=b.dataset;
   if(b.id==="loginB"){liff.login({redirectUri:location.href});return}
   if(D.logout){ls.set("mdor-token",null);try{liff.logout()}catch(_){}location.reload();return}
   if(D.v){go(D.v);window.scrollTo(0,0);return}
@@ -714,6 +743,7 @@ document.addEventListener("click",e=>{
   if(D.pcsync){run(async()=>{const r=await api("adminPcSync");S.pcLast=r.last;S.products=await api("adminProducts");toast(`同步完成：對應 ${r.matched} 項、更新 ${r.changed} 項`+(r.missing.length?`；Pancake 找不到 ${r.missing.join("、")}`:""))});return}
   if(D.dels){const k="ds"+D.dels;if(S.sure!==k){S.sure=k;render();return}const id=D.dels,st=S.stores.stores.find(y=>y.id===id);S.sure=null;st.active=false;S.stores.members.forEach(m=>m.stores=m.stores.filter(z=>z!==id));render();toast("分店已刪除");bg(()=>api("adminDeleteStore",{storeId:id}),async()=>{S.stores=await api("adminStores")});return}
   if(D.delsl){const k="sl"+D.delsl;if(S.sure!==k){S.sure=k;render();return}run(async()=>{S.sales=await api("adminDelSales",{id:D.delsl});S.sure=null;toast("已移除業務")});return}
+  if(D.spd!==undefined){S.spd=D.spd||null;render();return}
   if(D.edm){S.edm=D.edm;S.add=null;render();window.scrollTo(0,0);return}
   if(D.delm){const k="dm"+D.delm;if(S.sure!==k){S.sure=k;render();return}const id=D.delm,m=S.stores.members.find(y=>y.id===id);S.sure=null;m.active=false;render();toast("已刪除，這位人員無法再登入");bg(()=>api("adminDeleteMember",{memberId:id}),async()=>{S.stores=await api("adminStores")});return}
   if(D.inew){S.inff={on:true};render();window.scrollTo(0,0);return}
