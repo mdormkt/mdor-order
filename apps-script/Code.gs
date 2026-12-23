@@ -22,6 +22,7 @@ const CONF = {
 
 const SCHEMA = {
   Settings: [['key', '項目'], ['value', '值'], ['note', '說明']],
+  Sales: [['id', '業務ID'], ['name', '姓名'], ['active', '啟用'], ['created', '建立時間']],
   Campaigns: [['id', '活動ID'], ['name', '活動名稱'], ['type', '類型'], ['on', '啟用'], ['start', '開始日'], ['end', '結束日'], ['cfg', '設定'], ['desc', '顯示說明'], ['updated', '更新時間']],
   Influencers: [['id', '網紅ID'], ['name', '名稱'], ['code', '代號'], ['rate', '分潤比例%'], ['kind', '優惠方式'], ['val', '優惠數值'], ['min', '最低消費'], ['codes', '可賣商品'], ['on', '啟用'], ['lineId', 'LINE_USER_ID'], ['lineName', 'LINE名稱'], ['invite', '邀請碼'], ['note', '備註'], ['created', '建立時間']],
   Payouts: [['id', '撥款ID'], ['infId', '網紅ID'], ['amt', '金額'], ['date', '撥款日'], ['note', '備註'], ['by', '登錄人'], ['created', '建立時間']],
@@ -32,7 +33,7 @@ const SCHEMA = {
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用'], ['role', '權限']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架'], ['pcStock', 'Pancake庫存'], ['pcAt', 'Pancake同步時間']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
-  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['byId', '下單人ID'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）'], ['ref', '網紅代號'], ['refRate', '分潤比例%'], ['refBase', '分潤計算金額']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['byId', '下單人ID'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）'], ['ref', '網紅代號'], ['refRate', '分潤比例%'], ['refBase', '分潤計算金額'], ['sales', '業務人員']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
@@ -77,7 +78,7 @@ function zfix_(k, v) {
 function table_(name) {
   if (TC[name]) return TC[name];
   let sh = ss_().getSheetByName(name);
-  if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns' || name === 'Influencers' || name === 'Payouts')) {
+  if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns' || name === 'Influencers' || name === 'Payouts' || name === 'Sales')) {
     sh = ss_().insertSheet(name);
     const h = SCHEMA[name].map(x => x[1]);
     sh.getRange(1, 1, sh.getMaxRows(), h.length).setNumberFormat('@');
@@ -712,7 +713,7 @@ API.placeOrder = function (req, ctx) {
     if (req.editId) {
       old = table_('Orders').rows.find(o => o.id === req.editId);
       if (!old || old.storeId !== store.id || !mine_(old, store)) fail_('找不到這張訂單');
-      if (old.src === '活動') fail_('活動訂單無法自行修改，如需調整請聯絡總部');
+      if (old.src === '活動' || old.src === '代訂') fail_('這張是總部登錄的訂單，無法自行修改，如需調整請聯絡總部');
       if (old.cust) fail_('這張訂單有總部設定的特殊價格，如需調整請聯絡總部');
       if ([S.PAY, S.CONFIRM].indexOf(old.status) < 0) fail_('這張訂單已匯款或已確認，無法修改，請聯絡總部');
     }
@@ -746,6 +747,7 @@ API.placeOrder = function (req, ctx) {
       if (method === M.HOME) p.addr = r.rAddr;
       if (cvs) Object.assign(p, { cvs, cvsId: cv.cvsId, cvsSub: cv.cvsSub });
       patch_('Customers', store._row, p);
+      mergeOffline_(store.id, r.rPhone);
     } else if (cvs && (cvs !== store.cvs || cv.cvsId !== store.cvsId)) { const st = table_('Stores').rows.find(s => s.id === store.id); patch_('Stores', st._row, { cvs, cvsId: cv.cvsId, cvsSub: cv.cvsSub }); }
     let order = null; try { const o = table_('Orders').rows.find(x => x.id === id); if (o) order = orderOut_(o, true); } catch (e) {}
     return { id, order };
@@ -762,7 +764,7 @@ function linesOf_(items) {
 function orderOut_(o, withLines) {
   const items = JSON.parse(o.items || '{}');
   const out = { id: o.id, storeId: o.storeId, storeName: o.storeName, tier: o.tier, by: o.by, created: o.created, method: o.method, cvs: o.cvs, items, A: num_(o.A), D: num_(o.D), Sp: num_(o.Sp), ship: num_(o.ship), total: num_(o.total), merge: o.merge, status: o.status, last5: o.last5, payAmt: o.payAmt ? num_(o.payAmt) : '', payDate: o.payDate, hasShot: !!o.shot, track: o.track, edited: yes_(o.edited), ts: num_(o.ts), src: o.src, tag: o.tag, paid: o.paid === '' ? '' : num_(o.paid), rName: o.rName, rPhone: o.rPhone, rAddr: o.rAddr, cvsId: o.cvsId, cvsSub: o.cvsSub, lgId: o.lgId, lgNo: o.lgNo, lgVal: o.lgVal, lgMsg: o.lgMsg, camp: o.camp, coupon: o.coupon, gifts: o.gifts ? JSON.parse(o.gifts) : [] };
-  const cu = custOf_(o); out.X = num_(o.X); out.cust = cu; out.ref = o.ref || '';
+  const cu = custOf_(o); out.X = num_(o.X); out.cust = cu; out.ref = o.ref || ''; out.sales = o.sales || '';
   if (withLines) {
     out.lines = linesOf_(items);
     out.lines.forEach(l => { if (cu.px[l.code] != null) { l.unit = cu.px[l.code]; l.amt = l.unit * l.q; l.manual = l.unit; } });
@@ -782,7 +784,7 @@ API.cancelOrder = function (req, ctx) {
     const o = table_('Orders').rows.find(x => x.id === req.orderId);
     if (!o) fail_('找不到這張訂單');
     if (!mine_(o, myStore_(ctx, o.storeId))) fail_('找不到這張訂單');
-    if (o.src === '活動') fail_('活動訂單無法自行取消，如需調整請聯絡總部');
+    if (o.src === '活動' || o.src === '代訂') fail_('這張是總部登錄的訂單，無法自行取消，如需調整請聯絡總部');
     if ([S.PAY, S.CONFIRM].indexOf(o.status) < 0) fail_('這張訂單已匯款或已確認，無法取消，請聯絡總部');
     patch_('Orders', o._row, { status: S.CANCEL, updated: now_() });
     adjustSold_(JSON.parse(o.items || '{}'), -1);
@@ -1199,7 +1201,7 @@ API.adminOrder = function (req, ctx) {
   const st = table_('Stores').rows.find(s => s.id === o.storeId) || {};
   out.store = { name: st.name || o.storeName, tier: st.tier || o.tier, tel: st.tel || '', addr: st.addr || '' };
   out.members = table_('Members').rows.filter(m => m.stores.split(/[,，、\s]+/).indexOf(o.storeId) >= 0 && (!PERSONAL[st.tier] || (o.byId ? m.id === o.byId : m.name === o.by))).map(m => ({ name: m.name, phone: m.phone }));
-  if (o.src === CONSUMER) { const c = table_('Customers').rows.find(x => x.id === o.storeId) || {}; out.store = { name: c.name || o.storeName, tier: CONSUMER, tel: c.phone || '', addr: o.rAddr || c.addr || '' }; out.members = [{ name: (c.name || c.lineName || '') + '（LINE：' + (c.lineName || '') + '）', phone: c.phone || '' }]; }
+  if (o.src === CONSUMER || o.tier === CONSUMER) { const c = table_('Customers').rows.find(x => x.id === o.storeId) || {}; out.store = { name: c.name || o.storeName, tier: CONSUMER, tel: c.phone || '', addr: o.rAddr || c.addr || '' }; out.members = [{ name: (c.name || c.lineName || '') + '（LINE：' + (c.lineName || '') + '）', phone: c.phone || '' }]; }
   out.logs = table_('Logs').rows.filter(l => l.orderId === o.id).map(l => ({ time: l.time, who: l.who, what: l.what })).reverse();
   if (o.shot) {
     try { const b = DriveApp.getFileById(o.shot).getBlob(); out.shotData = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) { out.shotData = ''; }
@@ -1256,26 +1258,30 @@ function checkMethod_(req) {
 }
 API.adminPlaceOrder = function (req, ctx) {
   const a = needAdmin_(ctx);
-  const store = storeRow_(req.storeId);
+  const src = req.src === '代訂' ? '代訂' : '活動';
+  const salesRow = req.sales ? table_('Sales').rows.find(x => x.id === req.sales && yes_(x.active)) : null;
+  if (src === '代訂' && !salesRow) fail_('請選擇業務人員');
+  const store = req.newCustomer ? offlineCustomer_(req.newCustomer) : storeRow_(req.storeId);
   const { method, cvs } = checkMethod_(req);
-  const tag = str_(req.tag); if (!tag) fail_('請填寫活動標籤');
+  const tag = str_(req.tag); if (src === '活動' && !tag) fail_('請填寫活動標籤');
   const date = /^\d{4}-\d{2}-\d{2}$/.test(req.date || '') ? req.date : today_();
   const paid = !!req.paid;
   if (paid && method === M.COD) fail_('現場已付款的訂單，請選「超商純取貨」而不是「超商取貨付款」');
   const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
   try {
-    const cust = custIn_(req);
-    const c = price_(store, req.items, method, '', true, '', cust);
+    const cust = store.consumer ? { px: {}, extra: [] } : custIn_(req);
+    const c = price_(store, req.items, method, '', true, store.consumer ? req.coupon : '', cust);
     const items = {}; c.lines.forEach(l => { if (!l.custom) items[l.code] = l.q; });
     const status = paid ? S.SHIP : (PREPAY(method) ? S.PAY : S.CONFIRM);
-    const id = nextOrderId_();
+    const id = nextOrderId_(store.consumer ? 'MC' : '');
     const r = rcv_(req, method, storeDefRcv_(store), true);
     const cv = cvsPick_(req, method);
-    const rec = { cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, id, storeId: store.id, storeName: store.name, tier: store.tier, by: tag, created: date + ' ' + now_().slice(11), ts: Date.now(), method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, src: '活動', tag, paid: paid ? c.total : '', updated: now_() };
+    const rec = { cvsId: cv.cvsId, cvsSub: cv.cvsSub, rName: r.rName, rPhone: r.rPhone, rAddr: r.rAddr, id, storeId: store.id, storeName: store.name, tier: store.tier, by: src === '代訂' ? salesRow.name : tag, created: date + ' ' + now_().slice(11), ts: Date.now(), method, cvs, itemsText: itemsText_(c.lines), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, src, tag, sales: salesRow ? salesRow.name : '', camp: c.camp ? c.camp.text : '', coupon: c.camp ? c.camp.coupon : '', gifts: c.camp && c.camp.gifts && c.camp.gifts.length ? JSON.stringify(c.camp.gifts) : '', paid: paid ? c.total : '', updated: now_() };
     rec.cust = (Object.keys(cust.px).length || cust.extra.length) ? JSON.stringify(cust) : ''; rec.X = c.X;
     insert_('Orders', rec);
     adjustSold_(items, 1);
-    log_(id, a.name, '登錄活動訂單「' + tag + '」：' + rec.itemsText + '，' + method + '，應付 NT$' + c.total + (paid ? '，現場已付款' : '，待付款'));
+    if (store.consumer) { const p = { name: r.rName || store.name, phone: r.rPhone || store.tel }; if (method === M.HOME && r.rAddr) p.addr = r.rAddr; if (cvs) Object.assign(p, { cvs, cvsId: cv.cvsId, cvsSub: cv.cvsSub }); patch_('Customers', store._row, p); }
+    log_(id, a.name, (src === '代訂' ? '代客下單（業務 ' + salesRow.name + '）：' : '登錄活動訂單「' + tag + '」：') + rec.itemsText + '，' + method + '，應付 NT$' + c.total + (paid ? '，現場已付款' : '，待付款'));
     return API.adminOrder({ orderId: id }, ctx);
   } finally { lock.releaseLock(); }
 };
@@ -1359,6 +1365,35 @@ API.adminInvite = function (req, ctx) {
   return { link: CONF.LIFF_URL + '?invite=' + code, exp: dayAdd_(CONF.INVITE_DAYS) };
 };
 
+function offlineCustomer_(nc) {
+  const name = str_(nc && nc.name).slice(0, 20), phone = String(nc && nc.phone || '').replace(/[^\d]/g, '').replace(/^886/, '0');
+  if (!name) fail_('請填寫客人姓名'); if (!/^09\d{8}$/.test(phone)) fail_('客人手機格式不正確（09 開頭 10 碼）');
+  const t = table_('Customers'), ex = t.rows.find(c => c.phone === phone);
+  if (ex) return custStore_(ex);
+  const id = 'C' + rid_(8); insert_('Customers', { id, lineId: '', lineName: '', name, phone, created: now_(), ref: '代訂' });
+  return custStore_(table_('Customers').rows.find(c => c.id === id));
+}
+function mergeOffline_(custId, phone) {
+  // 消費者用 LINE 下單時，若有業務先前用同一支手機代訂建立的顧客，把那些訂單併到這個 LINE 帳號
+  phone = String(phone || ''); if (!/^09\d{8}$/.test(phone)) return;
+  const t = table_('Customers'), off = t.rows.filter(c => !c.lineId && c.id !== custId && c.phone === phone);
+  off.forEach(c => {
+    table_('Orders').rows.filter(o => o.storeId === c.id).forEach(o => patch_('Orders', o._row, { storeId: custId }));
+    patch_('Customers', c._row, { phone: '', ref: 'merged:' + custId });
+  });
+}
+API.adminCustomers = function (req, ctx) {
+  needAdmin_(ctx); const q = str_(req.q).toLowerCase().replace(/[^\w\u4e00-\u9fff]/g, ''); if (q.length < 2) return [];
+  return table_('Customers').rows.filter(c => c.phone && ((c.name || '').toLowerCase().indexOf(q) >= 0 || (c.lineName || '').toLowerCase().indexOf(q) >= 0 || c.phone.indexOf(q) >= 0)).slice(0, 15)
+    .map(c => ({ id: c.id, name: c.name || c.lineName, lineName: c.lineName, phone: c.phone, addr: c.addr, cvs: c.cvs, line: !!c.lineId }));
+};
+API.adminSales = function (req, ctx) { needAdmin_(ctx); return table_('Sales').rows.filter(x => yes_(x.active)).map(x => ({ id: x.id, name: x.name })); };
+API.adminSaveSales = function (req, ctx) {
+  needAdmin_(ctx); const name = str_(req.name).slice(0, 20); if (!name) fail_('請填寫業務姓名');
+  if (table_('Sales').rows.some(x => yes_(x.active) && x.name === name)) fail_('已經有這位業務');
+  insert_('Sales', { id: 'S' + rid_(6), name, active: '是', created: now_() }); return API.adminSales(req, ctx);
+};
+API.adminDelSales = function (req, ctx) { needAdmin_(ctx); const x = table_('Sales').rows.find(y => y.id === req.id); if (!x) fail_('找不到業務'); patch_('Sales', x._row, { active: '否' }); return API.adminSales(req, ctx); };
 API.adminDeleteStore = function (req, ctx) {
   needAdmin_(ctx);
   const lock = LockService.getScriptLock(); lock.waitLock(20000); dirty_();
