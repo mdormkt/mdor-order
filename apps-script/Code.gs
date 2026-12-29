@@ -1276,7 +1276,8 @@ API.adminPlaceOrder = function (req, ctx) {
   const src = req.src === '代訂' ? '代訂' : '活動';
   const salesRow = req.sales ? table_('Sales').rows.find(x => x.id === req.sales && yes_(x.active)) : null;
   if (src === '代訂' && !salesRow) fail_('請選擇業務人員');
-  const store = req.newCustomer ? offlineCustomer_(req.newCustomer) : storeRow_(req.storeId);
+  let store = req.newCustomer ? offlineCustomer_(req.newCustomer) : storeRow_(req.storeId);
+  if (!store.consumer && RATE[req.tier] && req.tier !== store.tier) store = Object.assign({}, store, { tier: req.tier }); // 代訂可改用其他身分折扣
   const { method, cvs } = checkMethod_(req);
   const tag = str_(req.tag); if (src === '活動' && !tag) fail_('請填寫活動標籤');
   const date = /^\d{4}-\d{2}-\d{2}$/.test(req.date || '') ? req.date : today_();
@@ -1306,7 +1307,9 @@ API.adminEditOrder = function (req, ctx) {
   try {
     const o = table_('Orders').rows.find(x => x.id === req.orderId); if (!o) fail_('找不到這張訂單');
     if ([S.SHIPPED, S.READY, S.DONE, S.CANCEL].indexOf(o.status) >= 0) fail_('這張訂單已出貨或已結束，無法修改');
-    const store = storeRow_(o.storeId);
+    let store = storeRow_(o.storeId);
+    const tier = RATE[req.tier] ? req.tier : (RATE[o.tier] ? o.tier : store.tier);
+    if (!store.consumer && tier !== store.tier) store = Object.assign({}, store, { tier });
     const { method, cvs } = checkMethod_(req);
     const oldItems = JSON.parse(o.items || '{}');
     adjustSold_(oldItems, -1);
@@ -1317,6 +1320,7 @@ API.adminEditOrder = function (req, ctx) {
     let status = o.status;
     if (status === S.PAY || status === S.CONFIRM) status = PREPAY(method) ? S.PAY : S.CONFIRM;
     const rec = { camp: c.camp ? c.camp.text : (o.camp || ''), gifts: c.camp ? (c.camp.gifts.length ? JSON.stringify(c.camp.gifts) : '') : (o.gifts || ''), method, cvs, itemsText: itemsText_(c.lines, c.camp), items: JSON.stringify(items), A: c.A, D: c.D, Sp: c.Sp, ship: c.ship, total: c.total, merge: c.merge, status, edited: '是', updated: now_() };
+    if (!store.consumer) rec.tier = store.tier;
     if (o.src === '活動' && str_(req.tag)) { rec.tag = str_(req.tag); rec.by = rec.tag; }
     const dr = storeDefRcv_(store);
     const r = rcv_(req, method, { name: o.rName || dr.name, phone: o.rPhone || dr.phone, addr: o.rAddr || store.addr }, true); rec.rName = r.rName; rec.rPhone = r.rPhone; rec.rAddr = r.rAddr;
