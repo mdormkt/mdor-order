@@ -23,6 +23,7 @@ const CONF = {
 const SCHEMA = {
   Settings: [['key', '項目'], ['value', '值'], ['note', '說明']],
   Sales: [['id', '業務ID'], ['name', '姓名'], ['active', '啟用'], ['created', '建立時間']],
+  Events: [['id', '活動ID'], ['name', '活動標籤'], ['date', '活動日期'], ['active', '啟用'], ['created', '建立時間']],
   Campaigns: [['id', '活動ID'], ['name', '活動名稱'], ['type', '類型'], ['on', '啟用'], ['start', '開始日'], ['end', '結束日'], ['cfg', '設定'], ['desc', '顯示說明'], ['updated', '更新時間']],
   Influencers: [['id', '網紅ID'], ['name', '名稱'], ['code', '代號'], ['rate', '分潤比例%'], ['kind', '優惠方式'], ['val', '優惠數值'], ['min', '最低消費'], ['codes', '可賣商品'], ['on', '啟用'], ['lineId', 'LINE_USER_ID'], ['lineName', 'LINE名稱'], ['invite', '邀請碼'], ['note', '備註'], ['created', '建立時間']],
   Payouts: [['id', '撥款ID'], ['infId', '網紅ID'], ['amt', '金額'], ['date', '撥款日'], ['note', '備註'], ['by', '登錄人'], ['created', '建立時間']],
@@ -78,7 +79,7 @@ function zfix_(k, v) {
 function table_(name) {
   if (TC[name]) return TC[name];
   let sh = ss_().getSheetByName(name);
-  if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns' || name === 'Influencers' || name === 'Payouts' || name === 'Sales')) {
+  if (!sh && (name === 'History' || name === 'Customers' || name === 'Campaigns' || name === 'Influencers' || name === 'Payouts' || name === 'Sales' || name === 'Events')) {
     sh = ss_().insertSheet(name);
     const h = SCHEMA[name].map(x => x[1]);
     sh.getRange(1, 1, sh.getMaxRows(), h.length).setNumberFormat('@');
@@ -1174,14 +1175,14 @@ function needAdmin_(ctx) { if (!ctx.admin) fail_('沒有後台管理權限'); re
 const SHIPPER = '出貨人員', SALES = '業務';
 const ROLES = [SHIPPER, SALES];
 // 業務只能代客下單、看自己代訂的單
-const SALES_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminPlaceOrder: 1, adminStores: 1, adminProducts: 1, adminPromos: 1, adminSales: 1, adminCamps: 1, adminCustomers: 1 };
+const SALES_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminPlaceOrder: 1, adminStores: 1, adminProducts: 1, adminPromos: 1, adminSales: 1, adminCamps: 1, adminCustomers: 1, adminEvents: 1 };
 function salesOf_(admin) {
   const t = table_('Sales'); let x = t.rows.find(y => yes_(y.active) && y.name === admin.name);
   if (!x) { insert_('Sales', { id: 'S' + rid_(6), name: admin.name, active: '是', created: now_() }); x = table_('Sales').rows.find(y => yes_(y.active) && y.name === admin.name); }
   return x;
 }
 // 出貨人員只能使用這些後台功能
-const SHIPPER_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminAction: 1, adminShipCvs: 1, adminPrintCvs: 1, adminPlaceOrder: 1, adminStores: 1, adminProducts: 1, adminPromos: 1, adminSales: 1, adminCamps: 1, adminCustomers: 1 };
+const SHIPPER_OK = { adminBoot: 1, adminOrders: 1, adminOrder: 1, adminAction: 1, adminShipCvs: 1, adminPrintCvs: 1, adminPlaceOrder: 1, adminStores: 1, adminProducts: 1, adminPromos: 1, adminSales: 1, adminCamps: 1, adminCustomers: 1, adminEvents: 1 };
 const SHIPPER_ACTS = { paid: 1, reject: 1, settle: 1, confirm: 1, ship: 1, ready: 1, done: 1, note: 1, tag: 1 };
 function roleGuard_(action, req, ctx) {
   if (!/^admin/.test(action) || !ctx.admin) return;
@@ -1412,6 +1413,14 @@ API.adminSaveSales = function (req, ctx) {
   if (table_('Sales').rows.some(x => yes_(x.active) && x.name === name)) fail_('已經有這位業務');
   insert_('Sales', { id: 'S' + rid_(6), name, active: '是', created: now_() }); return API.adminSales(req, ctx);
 };
+API.adminEvents = function (req, ctx) { needAdmin_(ctx); return table_('Events').rows.filter(x => yes_(x.active)).map(x => ({ id: x.id, name: x.name, date: String(x.date || '').slice(0, 10) })).sort((a, b) => (b.date || '').localeCompare(a.date || '')); };
+API.adminSaveEvent = function (req, ctx) {
+  needAdmin_(ctx); const name = str_(req.name).slice(0, 40); if (!name) fail_('請填寫活動標籤名稱');
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(req.date || '') ? req.date : '';
+  if (table_('Events').rows.some(x => yes_(x.active) && x.name === name)) fail_('已經有同名的活動標籤');
+  insert_('Events', { id: 'E' + rid_(6), name, date, active: '是', created: now_() }); return API.adminEvents(req, ctx);
+};
+API.adminDelEvent = function (req, ctx) { needAdmin_(ctx); const x = table_('Events').rows.find(y => y.id === req.id); if (!x) fail_('找不到活動標籤'); patch_('Events', x._row, { active: '否' }); return API.adminEvents(req, ctx); };
 API.adminDelSales = function (req, ctx) { needAdmin_(ctx); const x = table_('Sales').rows.find(y => y.id === req.id); if (!x) fail_('找不到業務'); patch_('Sales', x._row, { active: '否' }); return API.adminSales(req, ctx); };
 API.adminDeleteStore = function (req, ctx) {
   needAdmin_(ctx);
