@@ -595,7 +595,7 @@ const POL={"zh": {"ret": ["退換貨政策", "<p>感謝您選購 MDOR 美迪兒�
 function polT(k){return (POL[S.lang]||POL.zh)[k]}
 function polLinks(){return `<button data-pol="ret">${polT("ret")[0]}</button>｜<button data-pol="priv">${polT("priv")[0]}</button>`}
 function openPol(k){const [h,b]=polT(k);const el=$("pol");el.innerHTML=`<div class="bx" role="dialog" aria-label="${h}"><h3>${h}</h3>${b}<p style="color:var(--sub);font-size:12px;margin-top:12px">${polT("upd")}</p><button class="btn p x" data-polx="1">${polT("close")}</button></div>`;el.hidden=false;document.body.style.overflow="hidden"}
-document.addEventListener("click",e=>{const a=e.target.closest("[data-pol]");if(a){e.stopPropagation();openPol(a.dataset.pol);return}if(e.target.closest("[data-polx]")||e.target.id==="pol"){e.stopPropagation();$("pol").hidden=true;document.body.style.overflow=""}},true);
+document.addEventListener("click",e=>{const a=e.target.closest("[data-pol]");if(a){e.stopPropagation();openPol(a.dataset.pol);return}if(e.target.closest("[data-polx]")||e.target.id==="pol"){e.stopPropagation();const ok=e.target.closest("[data-ntcok]");if(ok||($("pol").querySelector("[data-ntcok]"))){try{localStorage.setItem("mdor-ntc",($("pol").querySelector("[data-ntcok]")||{}).dataset.ntcok||"")}catch(_){}}$("pol").hidden=true;document.body.style.overflow=""}},true);
 function render(){
   document.documentElement.lang=S.lang==="zh"?"zh-Hant":"vi";
   $("fh").textContent=t("hours");$("fpol").innerHTML=SHOP?polLinks():"";$("lz").className=S.lang==="zh"?"on":"";$("lv").className=S.lang==="vi"?"on":"";
@@ -614,6 +614,7 @@ function render(){
   $("foot").style.setProperty("--pb",showBar?"116px":"58px");
   const focus=document.activeElement&&document.activeElement.id;
   const ntc=S.cat&&S.cat.notice&&S.cat.notice.text?`<div class="ntc">📢 ${esc(S.cat.notice.text)}</div>`:"";
+  if(ntc&&S.cat.notice.pop&&!S.ntcShown){S.ntcShown=1;let seen="";try{seen=localStorage.getItem("mdor-ntc")||""}catch(_){}if(seen!==S.cat.notice.v)setTimeout(()=>{const el=$("pol");if(!el||!el.hidden)return;el.innerHTML=`<div class="bx" role="dialog" style="text-align:center"><div style="font-size:40px;line-height:1">📢</div><h3 style="margin-top:8px">${S.lang==="vi"?"Thông báo":"公告"}</h3><p style="white-space:pre-line;font-size:15px;text-align:left">${esc(S.cat.notice.text)}</p><button class="btn p x" data-polx="1" data-ntcok="${esc(S.cat.notice.v)}">${S.lang==="vi"?"Tôi đã biết":"我知道了"}</button></div>`;el.hidden=false;document.body.style.overflow="hidden"},300)}
   app.innerHTML=ntc+(S.view==="inf"?vInf():S.view==="home"?vHome():S.view==="cart"?vCart():S.view==="orders"?vOrders():S.view==="detail"?vDetail():vShop());
   $("navHome").style.display=SHOP||!(S.cat&&S.cat.bonus)?"none":"";$("navInf").style.display=SHOP&&S.isInf?"":"none";document.body.classList.toggle("hmbg",S.view==="home"&&mode==="app");
   heroSync();

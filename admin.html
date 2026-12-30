@@ -509,6 +509,7 @@ function vSys(){const n=S.notice||{},b=S.bk||{},d=today();
   <p class="m" style="margin:4px 0 12px">例如過年暫停出貨。公告會顯示在訂貨頁與線上購物的最上方，結束日期過後自動隱藏。期間客人仍然可以下單。</p>
   <div class="form" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
   <label style="display:flex;gap:8px;align-items:center;grid-column:1/-1"><input type="checkbox" id="nton" ${n.on?"checked":""} style="width:20px;height:20px"> 開啟公告</label>
+  <label style="display:flex;gap:8px;align-items:center;grid-column:1/-1"><input type="checkbox" id="ntpop" ${n.pop?"checked":""} style="width:20px;height:20px"> 同時跳出提醒視窗<span class="m" style="font-weight:400">（每個人第一次打開時跳一次，按「我知道了」後不再出現；修改公告內容後會再跳一次）</span></label>
   <label>顯示給<select class="in" id="ntwho">${["全部","夥伴","消費者"].map(k=>`<option value="${k}" ${(n.who||"全部")===k?"selected":""}>${{全部:"全部（夥伴＋消費者）",夥伴:"只有加盟經銷／員工",消費者:"只有線上購物消費者"}[k]}</option>`).join("")}</select></label>
   <label>開始顯示（空白＝馬上）<input class="in" type="date" id="ntfrom" value="${esc(n.from||"")}"></label>
   <label>結束顯示（空白＝一直顯示）<input class="in" type="date" id="ntend" value="${esc(n.end||"")}"></label>
@@ -870,7 +871,7 @@ document.addEventListener("click",e=>{
   if(D.pcgo){const P=S.pci,rows=P.list.filter(c=>pcTierOf(c)&&!c.store&&P.sel[c.id]!==false&&(!(P.q||"").trim()||(c.name+c.phone+c.level+c.tags.join()).toLowerCase().includes(P.q.trim().toLowerCase()))).map(c=>({pcId:c.id,name:c.name,tier:pcTierOf(c),tel:c.phone,addr:c.addr}));
     run(async()=>{const r=await api("adminPcImport",{rows});S.stores=null;toast(`已匯入 ${r.ok} 位${r.skip.length?`，略過 ${r.skip.length} 位（已存在）`:""}`);await load(["stores"],true);rows.forEach(x=>{const c=P.list.find(y=>y.id===x.pcId);if(c)c.store=x.name})});return}
   if(D.nttpl){const t=$("nttxt");if(t){t.value="🧧 春節期間 2/5（五）～2/14（日）暫停出貨\n期間仍可下單，2/15（一）起依訂單順序出貨，祝大家新年快樂！";$("nton").checked=true;if(!$("ntend").value)$("ntend").value="2027-02-14"}toast("已套用範本，請確認日期後按「儲存公告」");return}
-  if(D.ntsave){const g=id=>$(id);run(async()=>{S.notice=await api("adminSaveNotice",{on:g("nton").checked,who:g("ntwho").value,from:g("ntfrom").value,end:g("ntend").value,text:g("nttxt").value.trim()});toast("公告已儲存")});return}
+  if(D.ntsave){const g=id=>$(id);run(async()=>{S.notice=await api("adminSaveNotice",{on:g("nton").checked,pop:g("ntpop").checked,who:g("ntwho").value,from:g("ntfrom").value,end:g("ntend").value,text:g("nttxt").value.trim()});toast("公告已儲存")});return}
   if(D.bknow){run(async()=>{toast("備份中，請稍候…");S.bk=await api("adminBackupNow");toast("備份完成")});return}
   if(D.evadd){const n=($("evn")||{}).value||"",dt=($("evd")||{}).value||"";if(!n.trim()){toast("請填寫活動名稱");return}run(async()=>{S.events=await api("adminSaveEvent",{name:n.trim(),date:dt});S.ed.tag=n.trim();toast("已建立活動標籤「"+n.trim()+"」")});return}
   if(D.delev){run(async()=>{S.events=await api("adminDelEvent",{id:D.delev});toast("已移除活動標籤（舊訂單不受影響）")});return}

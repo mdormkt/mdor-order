@@ -1571,13 +1571,13 @@ function notice_(consumer) {
   const n = noticeRaw_(); if (!n.on || !str_(n.text)) return null;
   const d = today_(); if (n.from && d < n.from) return null; if (n.end && d > n.end) return null;
   if (n.who === '夥伴' && consumer) return null; if (n.who === '消費者' && !consumer) return null;
-  return { text: str_(n.text) };
+  const t = str_(n.text); return { text: t, pop: !!n.pop, v: Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, t + (n.end || ''), Utilities.Charset.UTF_8)).slice(0, 10) };
 }
-API.adminNotice = function (req, ctx) { needAdmin_(ctx); const n = noticeRaw_(); return { on: !!n.on, text: n.text || '', from: n.from || '', end: n.end || '', who: n.who || '全部' }; };
+API.adminNotice = function (req, ctx) { needAdmin_(ctx); const n = noticeRaw_(); return { on: !!n.on, pop: !!n.pop, text: n.text || '', from: n.from || '', end: n.end || '', who: n.who || '全部' }; };
 API.adminSaveNotice = function (req, ctx) {
   needAdmin_(ctx);
   const dt = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
-  const n = { on: !!req.on, text: str_(req.text).slice(0, 300), from: dt(req.from), end: dt(req.end), who: ['夥伴', '消費者'].indexOf(req.who) >= 0 ? req.who : '全部' };
+  const n = { on: !!req.on, pop: !!req.pop, text: str_(req.text).slice(0, 300), from: dt(req.from), end: dt(req.end), who: ['夥伴', '消費者'].indexOf(req.who) >= 0 ? req.who : '全部' };
   if (n.on && !n.text) fail_('請填寫公告內容');
   setSetting_('出貨公告', JSON.stringify(n), '訂貨頁與線上購物最上方的公告（後台「公告與備份」設定）');
   return API.adminNotice(req, ctx);
