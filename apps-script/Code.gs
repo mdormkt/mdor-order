@@ -29,7 +29,7 @@ const SCHEMA = {
   Payouts: [['id', '撥款ID'], ['infId', '網紅ID'], ['amt', '金額'], ['date', '撥款日'], ['note', '備註'], ['by', '登錄人'], ['created', '建立時間']],
   Customers: [['id', '顧客ID'], ['lineId', 'LINE_USER_ID'], ['lineName', 'LINE名稱'], ['name', '姓名'], ['phone', '手機'], ['addr', '收件地址'], ['cvs', '超商門市'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型'], ['created', '加入時間'], ['ref', '來源代碼']],
   History: [['id', 'ID'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['month', '月份'], ['amt', '業績'], ['note', '備註'], ['by', '登錄人'], ['updated', '更新時間']],
-  Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型']],
+  Stores: [['id', '分店ID'], ['name', '分店名稱'], ['tier', '身分'], ['tel', '分店電話'], ['addr', '收件地址'], ['cvs', '超商門市'], ['active', '啟用'], ['cvsId', '超商門市代號'], ['cvsSub', '超商類型'], ['pcId', '鬆餅顧客ID']],
   Members: [['id', '人員ID'], ['name', '姓名'], ['phone', '手機'], ['stores', '分店ID'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用']],
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用'], ['role', '權限']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架'], ['pcStock', 'Pancake庫存'], ['pcAt', 'Pancake同步時間']],
@@ -1623,3 +1623,41 @@ API.adminBackupInfo = function (req, ctx) {
   return { last: setting_('最後備份時間') || '', url, n, keep: BACKUP_KEEP_DAYS, auto: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'dailyBackup') };
 };
 API.adminBackupNow = function (req, ctx) { needAdmin_(ctx); runBackup_(); return API.adminBackupInfo(req, ctx); };
+
+/* ---------- 從 Pancake（鬆餅）匯入加盟經銷 ---------- */
+function pcCustOut_(c) {
+  const arr = v => Array.isArray(v) ? v : (v ? [v] : []);
+  const nm = v => v == null ? '' : typeof v === 'object' ? str_(v.name || v.title || v.label || v.text || v.id || '') : str_(v);
+  const phone = str_(arr(c.phone_numbers)[0] || c.phone_number || c.phone || '').replace(/^\+?886/, '0').replace(/[^0-9]/g, '');
+  const ad = arr(c.shop_customer_addresses || c.addresses)[0] || {};
+  const addr = str_(c.address || ad.full_address || [ad.province_name, ad.district_name, ad.commune_name, ad.address].filter(Boolean).join(''));
+  const level = nm(c.level || c.customer_level || c.membership || c.member_level || c.level_name || c.rank);
+  const tags = arr(c.tags).map(nm).filter(Boolean);
+  const lv = c.level || c.customer_level || {};
+  const disc = [c.discount, c.discount_percent, lv && lv.discount, lv && lv.discount_percent, lv && lv.discount_value].find(v => v != null && v !== '');
+  return { id: String(c.id || c.customer_id || ''), name: str_(c.name || c.full_name || ''), phone, addr, level, tags, disc: disc == null ? '' : String(disc),
+    orders: num_(c.order_count || c.succeed_order_count || 0), spent: num_(c.purchased_amount || c.total_amount || 0), note: str_(c.note || '').slice(0, 120) };
+}
+API.adminPcCustomers = function (req, ctx) {
+  needAdmin_(ctx); const shop = pcShop_(), out = []; let page = 1, pages = 1, keys = [], lvRaw = null;
+  do {
+    const j = pcFetch_('/shops/' + shop + '/customers', { page_size: 100, page_number: page });
+    const L = j.data || j.customers || [];
+    if (page === 1 && L[0]) { keys = Object.keys(L[0]); const f = L.find(x => x.level || x.customer_level || x.tags && x.tags.length) || L[0]; lvRaw = JSON.stringify({ level: f.level || f.customer_level || null, tags: f.tags || null }).slice(0, 600); }
+    L.forEach(c => out.push(pcCustOut_(c))); pages = num_(j.total_pages) || (L.length === 100 ? page + 1 : page); page++;
+  } while (page <= pages && page <= 60);
+  const st = table_('Stores').rows.filter(x => yes_(x.active));
+  out.forEach(c => { const m = st.find(x => (c.id && x.pcId === c.id) || (c.phone && str_(x.tel).replace(/[^0-9]/g, '') === c.phone) || x.name === c.name); if (m) c.store = m.name; });
+  return { list: out, keys, sample: lvRaw };
+};
+API.adminPcImport = function (req, ctx) {
+  needAdmin_(ctx); const rows = (req.rows || []).slice(0, 500); let ok = 0; const skip = [];
+  rows.forEach(r => {
+    const name = str_(r.name); if (!name || !RATE[r.tier]) return;
+    const t = table_('Stores'); const ex = t.rows.find(x => yes_(x.active) && (x.name === name || (r.pcId && x.pcId === String(r.pcId))));
+    if (ex) { skip.push(name); return; }
+    insert_('Stores', { id: 'S' + rid_(5), name, tier: r.tier, tel: str_(r.tel), addr: str_(r.addr), active: '是', pcId: str_(r.pcId) });
+    ok++; delete TC.Stores;
+  });
+  return { ok, skip };
+};

@@ -278,7 +278,7 @@ function vAcc(){
   <div class="card" style="padding:16px"><p class="m" style="margin-top:0">欄位順序：<b>分店名稱｜代表人｜手機｜身分｜收件地址｜分店電話</b>（不要包含標題列；身分空白會當作「加盟」）。同一家店有兩位代表人就貼兩列；同一位代表人管理兩家店也貼兩列，系統會自動合併成同一個人。</p>
   <textarea class="in" id="imp" placeholder="土城海山店	李氏金竹	0975-878-935	加盟	新北市土城區…	02-22658258"></textarea>
   <div class="act" style="margin-top:12px"><button class="btn p" data-import="1">匯入</button><span class="m" id="impn"></span></div></div>`;
-  if(S.acc==="stores")return `<div class="ph"><div><h1>分店</h1><p>身分決定折數：加盟 6 折、經銷 7 折、特約經銷 65 折、員工 65 折（員工不計達標獎金）</p></div><button class="btn p" data-add="store">＋ 新增分店</button></div>${tabs}${asearch}
+  if(S.acc==="stores")return `<div class="ph"><div><h1>分店</h1><p>身分決定折數：加盟 6 折、經銷 7 折、特約經銷 65 折、員工 65 折（員工不計達標獎金）</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-pcimp="1">從鬆餅匯入</button><button class="btn p" data-add="store">＋ 新增分店</button></div></div>${tabs}${asearch}
   ${S.add==="store"?`<div class="card" style="margin-bottom:14px"><form class="form" id="stf"><label>分店名稱<input class="in" name="name" required></label><label>身分<select class="in" name="tier">${TIERS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>分店電話<input class="in" name="tel"></label><label class="full">收件地址<input class="in" name="addr"></label><div class="act full"><button class="btn p">建立</button><button type="button" class="btn o" data-add="">取消</button></div></form></div>`:""}
   <div class="card"><table class="stack"><thead><tr><th>分店</th><th>身分</th><th>收件地址</th><th>超商門市</th><th>代表人</th><th></th></tr></thead><tbody>
   ${stores.filter(sHit).map(s=>`<tr><td data-l="分店"><b>${esc(s.name)}</b>${s.tel?`<div class="m">${esc(s.tel)}</div>`:""}</td><td data-l="身分"><select class="in" style="min-height:34px;padding:4px 8px" data-tier="${esc(s.id)}">${TIERS.map(k=>`<option ${s.tier===k?"selected":""}>${k}</option>`).join("")}</select></td><td data-l="收件地址"><input class="in" style="width:100%" data-addr="${esc(s.id)}" value="${esc(s.addr)}"></td><td data-l="超商門市" class="m">${esc(s.cvs||"—")}</td><td data-l="代表人">${members.filter(m=>m.stores.includes(s.id)&&m.active).map(m=>`<span class="tag">${esc(m.name)}</span>`).join("")||'<span class="m">—</span>'}</td><td data-l="" class="r"><button class="btn r sm ${S.sure==="ds"+s.id?"sure":""}" data-dels="${esc(s.id)}">${S.sure==="ds"+s.id?"確定刪除？":"刪除"}</button></td></tr>`).join("")||`<tr><td class="empty">還沒有分店</td></tr>`}</tbody></table></div>`;
@@ -483,6 +483,24 @@ function openEdit(o){S.ed={mode:"edit",id:o.id,storeId:o.storeId,tier:o.tier==="
 /* ---------- 業務業績（只算已完成的代訂單；業績＝商品實付金額，不含運費） ---------- */
 const perfAmt=o=>o.total-(o.ship||0);
 const perfOrders=name=>(S.orders||[]).filter(o=>o.src==="代訂"&&o.status==="已完成"&&(!name||o.sales===name));
+function pcCats(c,by){return by==="tags"?(c.tags.length?c.tags:["（沒有標籤）"]):[c.level||"（未分級）"]}
+function pcTierOf(c){const P=S.pci;if(P.tierOf[c.id]!==undefined)return P.tierOf[c.id];for(const k of pcCats(c,P.by))if(P.map[k])return P.map[k];return ""}
+function vPcImp(){const P=S.pci;
+  if(!P||P.loading)return `<div class="ph"><div><h1>從鬆餅匯入加盟經銷</h1><p>正在從鬆餅讀取顧客資料，顧客多的話要等一下…</p></div></div><div class="card"><p class="m">讀取中…</p></div>`;
+  if(P.err)return `<div class="ph"><div><h1>從鬆餅匯入加盟經銷</h1></div><button class="btn" data-v="acc">← 返回</button></div><div class="card"><p style="color:var(--r)">${esc(P.err)}</p></div>`;
+  const cats={};P.list.forEach(c=>pcCats(c,P.by).forEach(k=>{const e=cats[k]=cats[k]||{n:0,d:{}};e.n++;if(c.disc)e.d[c.disc]=(e.d[c.disc]||0)+1}));
+  const CL=Object.entries(cats).sort((a,b)=>b[1].n-a[1].n);
+  const q=(P.q||"").trim().toLowerCase(),cand=P.list.filter(c=>pcTierOf(c)&&(!q||(c.name+c.phone+c.level+c.tags.join()).toLowerCase().includes(q)));
+  const pick=cand.filter(c=>!c.store&&P.sel[c.id]!==false);
+  return `<div class="ph"><div><h1>從鬆餅匯入加盟經銷</h1><p>共讀到 ${P.list.length} 位鬆餅顧客。先設定每個分類對應的身分，再勾選要建立成分店帳號的人。</p></div><button class="btn" data-v="acc">← 返回</button></div>
+  <div class="card" style="margin-bottom:14px"><h3>1. 鬆餅分類 → 訂貨身分</h3>
+  <label style="max-width:260px;display:block;margin:8px 0">分類依據<select class="in" id="pcby"><option value="level" ${P.by==="level"?"selected":""}>鬆餅會員等級</option><option value="tags" ${P.by==="tags"?"selected":""}>鬆餅顧客標籤</option></select></label>
+  <table class="stack"><thead><tr><th>鬆餅${P.by==="tags"?"標籤":"等級"}</th><th class="r">人數</th><th>鬆餅折扣</th><th>匯入成</th></tr></thead><tbody>${CL.map(([k,v])=>`<tr><td data-l="分類"><b>${esc(k)}</b></td><td data-l="人數" class="r num">${v.n}</td><td data-l="鬆餅折扣" class="m">${Object.keys(v.d).slice(0,3).map(esc).join("、")||"—"}</td><td data-l="匯入成"><select class="in" data-pcmap="${esc(k)}"><option value="">不匯入</option>${TIERS.filter(t=>t!=="消費者").map(t=>`<option value="${t}" ${P.map[k]===t?"selected":""}>${t} ${ZR[t]}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
+  <details style="margin-top:10px"><summary class="m" style="cursor:pointer">找不到分類？看鬆餅原始欄位</summary><p class="m" style="font-size:12px;word-break:break-all">欄位：${esc((P.keys||[]).join(", "))}</p><p class="m" style="font-size:12px;word-break:break-all">等級／標籤範例：${esc(P.sample||"")}</p></details></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>2. 確認要匯入的人（${pick.length} 位）</h3><input class="in" id="pcq" style="max-width:240px" placeholder="搜尋姓名、手機" value="${esc(P.q||"")}"></div>
+  <p class="m" style="margin:4px 0 8px">已經有帳號的（同名、同手機或之前匯入過）會自動略過。每個人的身分都可以單獨改。匯入後到「加盟經銷帳號 → 人員」產生綁定連結給對方。</p>
+  ${cand.length?`<table class="stack"><thead><tr><th></th><th>姓名</th><th>手機</th><th>鬆餅分類</th><th>身分</th></tr></thead><tbody>${cand.slice(0,400).map(c=>`<tr><td data-l="匯入">${c.store?`<span class="tag">已有：${esc(c.store)}</span>`:`<input type="checkbox" data-pcsel="${esc(c.id)}" ${P.sel[c.id]!==false?"checked":""} style="width:20px;height:20px">`}</td><td data-l="姓名"><b>${esc(c.name)}</b>${c.addr?`<div class="m" style="font-size:11px">${esc(c.addr)}</div>`:""}</td><td data-l="手機" class="num">${esc(c.phone||"—")}</td><td data-l="鬆餅分類" class="m">${esc(pcCats(c,P.by).join("、"))}${c.disc?`（${esc(c.disc)}）`:""}</td><td data-l="身分"><select class="in" data-pctier="${esc(c.id)}">${TIERS.filter(t=>t!=="消費者").map(t=>`<option value="${t}" ${pcTierOf(c)===t?"selected":""}>${t} ${ZR[t]}</option>`).join("")}<option value="">不匯入</option></select></td></tr>`).join("")}</tbody></table>`:`<p class="m" style="padding:14px 0">先在上面把分類設定成要匯入的身分，這裡就會列出名單。</p>`}
+  <div style="margin-top:12px"><button class="btn p" data-pcgo="1" ${pick.length?"":"disabled"}>匯入勾選的 ${pick.length} 位</button></div></div>`}
 function vSys(){const n=S.notice||{},b=S.bk||{},d=today();
   const live=n.on&&n.text&&(!n.from||n.from<=d)&&(!n.end||d<=n.end);
   const st=!n.on?"關閉中":!n.text?"未填內容":n.end&&d>n.end?"已過期（自動隱藏）":n.from&&d<n.from?`${md(n.from)} 起顯示`:"顯示中";
@@ -689,7 +707,7 @@ function render(){
   const n=S.orders?S.orders.filter(todo).length:0;
   $("side").innerHTML=NAV.filter(([k])=>!LIMITED()||k==="orders").map(([k,l])=>[k,SALESR()&&k==="orders"?"我的代訂單":l]).map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
   const keep=document.activeElement&&(document.activeElement.id==="q"||document.activeElement.id==="eq"||document.activeElement.id==="aq")?document.activeElement.id:null;
-  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,sperf:vSperf,adm:vAdm,sys:vSys,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
+  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,sperf:vSperf,adm:vAdm,sys:vSys,pcimp:vPcImp,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
   if(keep){const q=$(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
   $("dwv").innerHTML=(S.v==="orders"||S.v==="sperf")&&S.open?vDrawer():"";
   document.body.style.overflow=S.open&&(S.v==="orders"||S.v==="sperf")?"hidden":"";
@@ -744,7 +762,7 @@ async function boot(){
   }
 }
 
-document.addEventListener("input",e=>{const x=e.target;if(x.id==="q"&&!e.isComposing){S.q=x.value;render()}if(x.id==="aq"&&!e.isComposing){S.aq=x.value;render()}
+document.addEventListener("input",e=>{const x=e.target;if(x.id==="q"&&!e.isComposing){S.q=x.value;render()}if(x.id==="pcq"&&!e.isComposing&&S.pci){S.pci.q=x.value;render();const el=$("pcq");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}if(x.id==="aq"&&!e.isComposing){S.aq=x.value;render()}
   if(!S.ed)return;
   if(x.id==="eq"&&!e.isComposing){S.ed.q=x.value;eParts()}
   if(x.id==="etagsel"){S.ed.tag=x.value;S.ed.tagAuto=false;render();return}
@@ -768,6 +786,10 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if(D.ctog){const on=x.checked;run(async()=>{S.camps=await api("adminToggleCamp",{id:D.ctog,on});toast(on?"活動已啟用":"活動已停用")})}
   if(x.id==="bm"){S.bm=x.value;S.bonus=null;render();load(["bonus"],true).then(render)}
   if(S.ed){const E=S.ed;
+    if(x.id==="pcby"){S.pci.by=x.value;S.pci.tierOf={};S.pci.list.forEach(c=>pcCats(c,x.value).forEach(k=>{if(S.pci.map[k]===undefined)S.pci.map[k]=""}));render();return}
+    if(D.pcmap!==undefined){S.pci.map[D.pcmap]=x.value;render();return}
+    if(D.pctier!==undefined){S.pci.tierOf[D.pctier]=x.value;render();return}
+    if(D.pcsel!==undefined){S.pci.sel[D.pcsel]=x.checked;render();return}
     if(x.id==="etier"){E.tier=x.value;render();return}
     if(x.id==="est"){E.storeId=x.value;E.tier="";const st=eStore();if(st&&st.cvs&&!E.cvs){E.cvs=st.cvs;E.cvsId=st.cvsId||"";E.cvsSub=st.cvsSub||""}render()}
     if(x.id==="edate"){E.date=x.value||today();eParts()}
@@ -843,6 +865,10 @@ document.addEventListener("click",e=>{
   if(D.pnew){S.pf=null;S.add=S.add==="promo"?null:"promo";render();return}
   if(D.pedit||D.pcopy){const p=S.promos.find(x=>x.id===(D.pedit||D.pcopy));S.pf=D.pedit?{...p}:{...p,id:"",used:0,copy:1,start:today(),end:"",name:p.name};S.add="promo";render();window.scrollTo(0,0);return}
   if(D.pdel){const k="d"+D.pdel;if(S.sure!==k){S.sure=k;render();return}run(async()=>{S.promos=await api("adminDeletePromo",{id:D.pdel});S.sure=null;toast("特惠已刪除")});return}
+  if(D.pcimp){S.v="pcimp";S.pci={loading:true};render();api("adminPcCustomers").then(d=>{const map={};S.pci={list:d.list||[],keys:d.keys,sample:d.sample,by:(d.list||[]).some(c=>c.level)?"level":"tags",map,sel:{},tierOf:{},q:""};
+    const g=k=>/特約/.test(k)?"特約經銷":/經銷|代理|đại lý/i.test(k)?"經銷":/加盟|nhượng/i.test(k)?"加盟":/員工|nhân viên/i.test(k)?"員工":"";S.pci.list.forEach(c=>pcCats(c,S.pci.by).forEach(k=>{if(map[k]===undefined)map[k]=g(k)}));render()}).catch(e=>{S.pci={err:e.message};render()});return}
+  if(D.pcgo){const P=S.pci,rows=P.list.filter(c=>pcTierOf(c)&&!c.store&&P.sel[c.id]!==false&&(!(P.q||"").trim()||(c.name+c.phone+c.level+c.tags.join()).toLowerCase().includes(P.q.trim().toLowerCase()))).map(c=>({pcId:c.id,name:c.name,tier:pcTierOf(c),tel:c.phone,addr:c.addr}));
+    run(async()=>{const r=await api("adminPcImport",{rows});S.stores=null;toast(`已匯入 ${r.ok} 位${r.skip.length?`，略過 ${r.skip.length} 位（已存在）`:""}`);await load(["stores"],true);rows.forEach(x=>{const c=P.list.find(y=>y.id===x.pcId);if(c)c.store=x.name})});return}
   if(D.nttpl){const t=$("nttxt");if(t){t.value="🧧 春節期間 2/5（五）～2/14（日）暫停出貨\n期間仍可下單，2/15（一）起依訂單順序出貨，祝大家新年快樂！";$("nton").checked=true;if(!$("ntend").value)$("ntend").value="2027-02-14"}toast("已套用範本，請確認日期後按「儲存公告」");return}
   if(D.ntsave){const g=id=>$(id);run(async()=>{S.notice=await api("adminSaveNotice",{on:g("nton").checked,who:g("ntwho").value,from:g("ntfrom").value,end:g("ntend").value,text:g("nttxt").value.trim()});toast("公告已儲存")});return}
   if(D.bknow){run(async()=>{toast("備份中，請稍候…");S.bk=await api("adminBackupNow");toast("備份完成")});return}
