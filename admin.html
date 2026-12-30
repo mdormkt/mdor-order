@@ -180,9 +180,9 @@ async function api(action,data={}){
 const TIERS=["加盟","經銷","特約經銷","員工"],ZR={"加盟":"6折","經銷":"7折","特約經銷":"65折","員工":"65折"};
 const prepay=m=>m==="大榮宅配"||m==="超商純取貨";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',inf:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',sperf:'<path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><circle cx="18" cy="8" r="1.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>'};
+const ico={orders:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',acc:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',prod:'<path d="M9 3h6v4H9zM7 7h10v14H7z"/>',promo:'<path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/>',bonus:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',camp:'<path d="M4 10v4l10 5V5L4 10z"/><path d="M14 8.5a4 4 0 0 1 0 7"/><path d="M6 14l1 5h3l-1-4.5"/>',inf:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',sperf:'<path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><circle cx="18" cy="8" r="1.5"/>',rep:'<path d="M5 20V10M12 20V4M19 20v-7"/>',adm:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',sys:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 010 6"/>'};
 const SHIP=()=>S.me&&S.me.role==="出貨人員",SALESR=()=>S.me&&S.me.role==="業務",LIMITED=()=>SHIP()||SALESR();
-const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["camp","消費者行銷"],["inf","網紅分潤"],["rep","訂貨報表"],["sperf","業務業績"],["bonus","達標獎金"],["adm","後台管理員"]];
+const NAV=[["orders","訂單管理"],["acc","加盟經銷帳號"],["prod","商品管理"],["promo","特惠活動"],["camp","消費者行銷"],["inf","網紅分潤"],["rep","訂貨報表"],["sperf","業務業績"],["bonus","達標獎金"],["adm","後台管理員"],["sys","公告與備份"]];
 const imgSrc=s=>esc(s||"assets/logo-white.webp");
 const stB=o=>`<span class="st s-${esc(o.status)}">${esc(o.status)}</span>`;
 function payHint(o,days){if(o.status!=="待付款")return"";const d=Math.floor((Date.now()-o.ts)/864e5);return d>=(days||3)-1?`<div class="warn">第 ${d+1} 天未匯款，即將自動取消</div>`:`<div class="m">下單第 ${d+1} 天</div>`}
@@ -483,6 +483,26 @@ function openEdit(o){S.ed={mode:"edit",id:o.id,storeId:o.storeId,tier:o.tier==="
 /* ---------- 業務業績（只算已完成的代訂單；業績＝商品實付金額，不含運費） ---------- */
 const perfAmt=o=>o.total-(o.ship||0);
 const perfOrders=name=>(S.orders||[]).filter(o=>o.src==="代訂"&&o.status==="已完成"&&(!name||o.sales===name));
+function vSys(){const n=S.notice||{},b=S.bk||{},d=today();
+  const live=n.on&&n.text&&(!n.from||n.from<=d)&&(!n.end||d<=n.end);
+  const st=!n.on?"關閉中":!n.text?"未填內容":n.end&&d>n.end?"已過期（自動隱藏）":n.from&&d<n.from?`${md(n.from)} 起顯示`:"顯示中";
+  return `<div class="ph"><div><h1>公告與備份</h1><p>訂貨頁／線上購物最上方的公告，以及資料自動備份</p></div></div>
+  <div class="card" style="margin-bottom:14px"><h3>出貨公告 <span class="tag ${live?"ev":""}">${st}</span></h3>
+  <p class="m" style="margin:4px 0 12px">例如過年暫停出貨。公告會顯示在訂貨頁與線上購物的最上方，結束日期過後自動隱藏。期間客人仍然可以下單。</p>
+  <div class="form" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+  <label style="display:flex;gap:8px;align-items:center;grid-column:1/-1"><input type="checkbox" id="nton" ${n.on?"checked":""} style="width:20px;height:20px"> 開啟公告</label>
+  <label>顯示給<select class="in" id="ntwho">${["全部","夥伴","消費者"].map(k=>`<option value="${k}" ${(n.who||"全部")===k?"selected":""}>${{全部:"全部（夥伴＋消費者）",夥伴:"只有加盟經銷／員工",消費者:"只有線上購物消費者"}[k]}</option>`).join("")}</select></label>
+  <label>開始顯示（空白＝馬上）<input class="in" type="date" id="ntfrom" value="${esc(n.from||"")}"></label>
+  <label>結束顯示（空白＝一直顯示）<input class="in" type="date" id="ntend" value="${esc(n.end||"")}"></label>
+  <label style="grid-column:1/-1">公告內容<textarea class="in" id="nttxt" rows="3" placeholder="例：春節 2/5～2/14 暫停出貨，期間仍可下單，2/15 起依序出貨。">${esc(n.text||"")}</textarea></label>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" type="button" data-nttpl="1">套用春節範本</button><button class="btn p" type="button" data-ntsave="1">儲存公告</button></div>
+  ${n.text?`<p class="m" style="margin:14px 0 4px">預覽：</p><div style="background:#fff6dd;border:1px solid #f1d27a;color:#6b4e00;border-radius:10px;padding:10px 14px;white-space:pre-line">📢 ${esc(n.text)}</div>`:""}</div>
+  <div class="card"><h3>資料每日自動備份</h3>
+  <p class="m" style="margin:4px 0 12px">每天凌晨 3 點自動把整份訂貨系統試算表匯出成 Excel 檔，存到 Google 雲端硬碟「訂貨系統－每日備份」資料夾，保留最近 ${b.keep||30} 天。萬一資料被誤刪或改壞，可以從備份找回。備份失敗會寄 Email 通知。</p>
+  <div class="kpis" style="margin-bottom:12px"><div><span>自動備份</span><b>${b.auto?"已開啟":"尚未開啟"}</b></div><div><span>最後備份</span><b class="num" style="font-size:18px">${esc(b.last||"尚未備份")}</b></div><div><span>備份檔數量</span><b class="num">${b.n||0}</b></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" type="button" data-bknow="1">立即備份一次</button>${b.url?`<a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">打開備份資料夾</a>`:""}</div>
+  <p class="m" style="margin-top:10px;font-size:12px">還原方式：打開備份資料夾，找到要的日期，用 Google 試算表開啟，再把需要的資料複製回原本的試算表。不確定怎麼做時先找 Carol，不要直接覆蓋。</p></div>`}
 function vSperf(){
   if(!S.orders||!S.sales)return `<div class="spin"></div>`;
   const now=today(),months=[];for(let k=0;k<12;k++){const d=new Date(+now.slice(0,4),+now.slice(5,7)-1-k,1);months.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}
@@ -669,13 +689,13 @@ function render(){
   const n=S.orders?S.orders.filter(todo).length:0;
   $("side").innerHTML=NAV.filter(([k])=>!LIMITED()||k==="orders").map(([k,l])=>[k,SALESR()&&k==="orders"?"我的代訂單":l]).map(([k,l])=>`<button class="${S.v===k||(S.v==="entry"&&k==="orders")?"on":""}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico[k]}</svg>${l}${k==="orders"&&n?`<span class="c">${n}</span>`:""}</button>`).join("");
   const keep=document.activeElement&&(document.activeElement.id==="q"||document.activeElement.id==="eq"||document.activeElement.id==="aq")?document.activeElement.id:null;
-  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,sperf:vSperf,adm:vAdm,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
+  $("main").innerHTML={orders:vOrders,acc:vAcc,prod:vProd,promo:vPromo,rep:vRep,sperf:vSperf,adm:vAdm,sys:vSys,entry:vEntry,bonus:vBonus,camp:vCamp,inf:vInf}[S.v]();
   if(keep){const q=$(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
   $("dwv").innerHTML=(S.v==="orders"||S.v==="sperf")&&S.open?vDrawer():"";
   document.body.style.overflow=S.open&&(S.v==="orders"||S.v==="sperf")?"hidden":"";
 }
-const need={orders:["orders","products"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores","events"],sperf:["orders","sales"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins","sales"],entry:["stores","products","promos","sales","camps","events"]};
-const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),sales:()=>api("adminSales"),events:()=>api("adminEvents"),infs:()=>api("adminInfs")};
+const need={orders:["orders","products"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores","events"],sperf:["orders","sales"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins","sales"],sys:["notice","bk"],entry:["stores","products","promos","sales","camps","events"]};
+const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),sales:()=>api("adminSales"),events:()=>api("adminEvents"),notice:()=>api("adminNotice"),bk:()=>api("adminBackupInfo"),infs:()=>api("adminInfs")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
 async function go(v,force){if(LIMITED()&&v!=="orders"&&v!=="entry")v="orders";S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
 // 先更新畫面，背景送出；失敗時提示並重新載入
@@ -823,6 +843,9 @@ document.addEventListener("click",e=>{
   if(D.pnew){S.pf=null;S.add=S.add==="promo"?null:"promo";render();return}
   if(D.pedit||D.pcopy){const p=S.promos.find(x=>x.id===(D.pedit||D.pcopy));S.pf=D.pedit?{...p}:{...p,id:"",used:0,copy:1,start:today(),end:"",name:p.name};S.add="promo";render();window.scrollTo(0,0);return}
   if(D.pdel){const k="d"+D.pdel;if(S.sure!==k){S.sure=k;render();return}run(async()=>{S.promos=await api("adminDeletePromo",{id:D.pdel});S.sure=null;toast("特惠已刪除")});return}
+  if(D.nttpl){const t=$("nttxt");if(t){t.value="🧧 春節期間 2/5（五）～2/14（日）暫停出貨\n期間仍可下單，2/15（一）起依訂單順序出貨，祝大家新年快樂！";$("nton").checked=true;if(!$("ntend").value)$("ntend").value="2027-02-14"}toast("已套用範本，請確認日期後按「儲存公告」");return}
+  if(D.ntsave){const g=id=>$(id);run(async()=>{S.notice=await api("adminSaveNotice",{on:g("nton").checked,who:g("ntwho").value,from:g("ntfrom").value,end:g("ntend").value,text:g("nttxt").value.trim()});toast("公告已儲存")});return}
+  if(D.bknow){run(async()=>{toast("備份中，請稍候…");S.bk=await api("adminBackupNow");toast("備份完成")});return}
   if(D.evadd){const n=($("evn")||{}).value||"",dt=($("evd")||{}).value||"";if(!n.trim()){toast("請填寫活動名稱");return}run(async()=>{S.events=await api("adminSaveEvent",{name:n.trim(),date:dt});S.ed.tag=n.trim();toast("已建立活動標籤「"+n.trim()+"」")});return}
   if(D.delev){run(async()=>{S.events=await api("adminDelEvent",{id:D.delev});toast("已移除活動標籤（舊訂單不受影響）")});return}
   if(D.rtag!==undefined){S.rtag=D.rtag;render();window.scrollTo(0,0);return}

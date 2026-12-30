@@ -225,6 +225,14 @@ body.shop .nav button.on{color:var(--g)}body.shop .pr{color:#a37c0a}
 .editbar button{min-height:36px;padding:0 12px;font-size:13px;text-decoration:underline;color:#7a5c08}
 .acts{display:flex;gap:10px;align-items:center;margin:6px 0 4px;flex-wrap:wrap}.acts .btn{margin:0;min-height:44px;font-size:15px}
 
+.fpol button,.agree button{background:none;border:0;padding:0 2px;color:#1f7f8c;text-decoration:underline;font:inherit;cursor:pointer}
+.agree{font-size:12px;color:var(--sub);text-align:center;margin-top:8px;line-height:1.7}
+.pol{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.pol[hidden]{display:none}
+.pol .bx{font-weight:400;color:#333;background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));font-size:14px;line-height:1.8}
+@media(min-width:700px){.pol{align-items:center}.pol .bx{border-radius:16px}}
+.pol h3{margin:0 0 10px;font-size:19px}.pol h4{margin:14px 0 2px;font-size:15px}.pol p{margin:4px 0}.pol .x{display:block;width:100%;margin-top:16px}
+.ntc{background:#fff6dd;border:1px solid #f1d27a;color:#6b4e00;border-radius:10px;padding:10px 14px;margin:12px 0 4px;font-size:14px;line-height:1.7;font-weight:500;white-space:pre-line}
 .foot{background:var(--soft);margin-top:48px;padding:0 0 calc(var(--pb,0px) + env(safe-area-inset-bottom));text-align:center;font-size:12px;line-height:1.9;color:var(--sub);font-weight:500}
 .foot .in{max-width:560px;margin:0 auto;padding:22px 16px 18px}
 .fband{background:var(--t);line-height:0;padding:14px 0}
@@ -253,7 +261,9 @@ body.shop .nav button.on{color:var(--g)}body.shop .pr{color:#a37c0a}
   <div>統編：83117097｜服務電話：02-2265-8258</div>
   <div>新北市土城區中華路一段36號9樓</div>
   <div id="fh"></div>
+  <div id="fpol" class="fpol"></div>
 </div><div class="fband"><img src="assets/banner-white.webp" alt="Mdor SKINCARE 美迪兒肌膚生技有限公司 Mdor Biotech CO., LTD."></div></footer>
+<div id="pol" class="pol" hidden></div>
 <div class="dock" id="dock" hidden>
   <div class="cbar" id="cbar" hidden><div class="in"><span id="cbt"></span><button data-v="cart" id="cbb"></button></div></div>
   <nav class="nav"><div class="in">
@@ -426,7 +436,7 @@ function vCart(){
   <div class="meta">${isCvs(m)?`<b style="color:var(--td)">${t("cvsIdHint")}</b><br>`:""}${t("rcvHint")}</div></section>`:""}
   ${S.cat.consumer?`<section class="blk"><h3>${t("cpnT")}</h3>${S.coupon?`<div class="cpn on"><span>🎟 ${t("cpnOk",{c:S.coupon.code})}${S.coupon.desc?`<small>${esc(S.coupon.desc)}</small>`:""}</span><button data-cpndel="1">${t("cpnDel")}</button></div>`+(c.r&&!(c.r.order&&c.r.order.coupon)?`<div style="margin-top:8px;font-size:12.5px;font-weight:500;color:#8a8f93">${t("cpnNo")}</div>`:""):`<div class="cpn"><input id="cpn" placeholder="${t("cpnPh")}" autocapitalize="characters" value="${esc(S.cpnIn||"")}"><button class="btn o" data-cpn="1">${t("cpnApply")}</button></div><div class="err" id="cpnerr"></div>`}</section>`:""}
   ${S.cat.consumer&&S.ref&&!S.edit?`<div class="refb">🤝 ${t("refBy",{n:esc(S.ref.name)})}${S.ref.desc?`<span>${t("refDisc",{d:esc(S.ref.desc)})}</span>`:""}</div>`:""}
-  <section class="blk">${summary(c,1,m)}<div class="err" id="cerr"></div><button class="btn p" id="sub" style="margin-top:8px">${t(S.edit?"saveEdit":"submit")}　${nt(c.total)}</button></section>`;
+  <section class="blk">${summary(c,1,m)}<div class="err" id="cerr"></div><button class="btn p" id="sub" style="margin-top:8px">${t(S.edit?"saveEdit":"submit")}　${nt(c.total)}</button>${SHOP?`<div class="agree">${polT("agree")} <button data-pol="ret">${polT("ret")[0]}</button>${polT("and")}<button data-pol="priv">${polT("priv")[0]}</button></div>`:""}</section>`;
 }
 const isCvs=m=>m==="超商純取貨"||m==="超商取貨付款";
 const overCvs=c=>S.cat&&S.cat.cvsMax&&c.total>S.cat.cvsMax;
@@ -579,9 +589,16 @@ function vDetail(){
 
 /* ---------- render ---------- */
 let mode="loading",modeArgs=[];
+
+/* ---------- 退換貨／隱私權政策 ---------- */
+const POL={"zh": {"ret": ["退換貨政策", "<p>感謝您選購 MDOR 美迪兒商品。為保障您的權益，請於下單前詳閱以下說明。</p>\n<h4>一、七天解除權（猶豫期）</h4>\n<p>依消費者保護法第 19 條，您於收到商品後 7 天內（含例假日），可以不說明理由申請退貨。7 天是猶豫期，不是試用期：退回的商品須為全新狀態，包含完整外盒、封膜、贈品、配件及包裝。</p>\n<h4>二、已拆封的保養品</h4>\n<p>保養品是直接接觸皮膚的個人衛生用品。依「通訊交易解除權合理例外情事適用準則」第 2 條第 6 款，<b>已拆封的個人衛生用品不適用七天解除權</b>。外盒封膜、瓶口封口拆開或已使用的商品，除下方第三點的情形外，恕無法退貨。</p>\n<h4>三、商品瑕疵或寄錯</h4>\n<p>收到的商品如有破損、瑕疵，或與訂單內容不符，請於收貨後 7 天內聯繫客服並提供照片，我們會為您更換或退款，不受拆封限制，運費由本公司負擔。</p>\n<h4>四、使用後肌膚不適</h4>\n<p>如使用後感到不適，請立即停止使用，並聯繫客服，我們會協助了解狀況並提供建議。</p>\n<h4>五、如何申請</h4>\n<p>請透過 LINE 官方帳號或客服電話 02-2265-8258（週一～週五 9:00–18:00）告知訂單編號與退貨原因。客服確認後會告訴您寄回方式，請勿直接寄回。</p>\n<h4>六、退款方式</h4>\n<p>收到退回商品並確認無誤後，我們會在 7 個工作天內退款：信用卡付款將辦理刷退（實際入帳時間依發卡銀行）；轉帳、超商取貨付款將退至您提供的銀行帳戶。已開立發票者，需配合辦理發票作廢或折讓。</p>"], "priv": ["隱私權政策", "<p>美迪兒肌膚生技有限公司（以下稱本公司）重視您的個人資料保護，依個人資料保護法說明如下：</p>\n<h4>一、蒐集目的</h4>\n<p>訂單處理、付款確認、出貨與配送、客戶服務、會員管理，以及寄送訂單與出貨相關通知。</p>\n<h4>二、蒐集項目</h4>\n<p>LINE 顯示名稱與使用者識別碼、姓名、手機號碼、收件地址或取貨門市、訂單與付款紀錄（如匯款帳號末五碼、轉帳截圖）。</p>\n<h4>三、利用期間、地區、對象及方式</h4>\n<p>於本公司營運期間及法令規定的保存期限內，在中華民國境內，由本公司及為完成交易所必要的合作廠商（綠界科技金流物流服務、超商、宅配業者）於必要範圍內使用。本公司不會出售或任意提供您的個人資料給第三方，法令另有規定者除外。</p>\n<h4>四、您的權利</h4>\n<p>您可以向本公司請求查詢、閱覽、製給複本、補充或更正、停止蒐集處理利用，或刪除您的個人資料。請聯繫客服 02-2265-8258（週一～週五 9:00–18:00）。</p>\n<h4>五、不提供的影響</h4>\n<p>如您不提供必要資料，本公司將無法為您完成訂單或出貨。</p>\n<h4>六、本機儲存</h4>\n<p>本網站會在您的瀏覽器中暫存購物車、語言設定與推薦碼，僅用於提供購物功能。</p>\n<h4>七、政策修訂</h4>\n<p>本政策如有修改，將公告於本頁。</p>"], "agree": "送出訂單即表示您已閱讀並同意", "and": "與", "close": "關閉", "upd": "最後更新：2026-12-30"}, "vi": {"ret": ["Chính sách đổi trả", "<p>Cảm ơn bạn đã mua sản phẩm MDOR. Vui lòng đọc kỹ các điều sau trước khi đặt hàng.</p>\n<h4>1. Quyền hủy hợp đồng trong 7 ngày</h4>\n<p>Theo Điều 19 Luật Bảo vệ Người tiêu dùng Đài Loan, trong vòng 7 ngày (kể cả ngày nghỉ) kể từ khi nhận hàng, bạn có thể yêu cầu trả hàng mà không cần nêu lý do. 7 ngày là thời gian cân nhắc, không phải thời gian dùng thử: sản phẩm trả lại phải còn mới, đầy đủ hộp, màng bọc, quà tặng, phụ kiện và bao bì.</p>\n<h4>2. Sản phẩm dưỡng da đã mở niêm phong</h4>\n<p>Sản phẩm dưỡng da là đồ dùng vệ sinh cá nhân tiếp xúc trực tiếp với da. Theo khoản 6 Điều 2 của \"Quy tắc áp dụng các trường hợp ngoại lệ hợp lý về quyền hủy giao dịch từ xa\", <b>đồ dùng vệ sinh cá nhân đã mở niêm phong không áp dụng quyền hủy 7 ngày</b>. Sản phẩm đã mở màng bọc, mở nắp niêm phong hoặc đã sử dụng sẽ không được trả lại, trừ trường hợp ở mục 3.</p>\n<h4>3. Sản phẩm lỗi hoặc giao nhầm</h4>\n<p>Nếu sản phẩm bị hư hỏng, lỗi hoặc không đúng với đơn hàng, vui lòng liên hệ CSKH trong vòng 7 ngày kể từ khi nhận hàng và gửi kèm ảnh. Chúng tôi sẽ đổi hàng hoặc hoàn tiền, không giới hạn việc đã mở niêm phong; phí vận chuyển do công ty chịu.</p>\n<h4>4. Da khó chịu sau khi sử dụng</h4>\n<p>Nếu da có cảm giác khó chịu, vui lòng ngừng sử dụng ngay và liên hệ CSKH để được hỗ trợ.</p>\n<h4>5. Cách yêu cầu</h4>\n<p>Vui lòng liên hệ qua LINE chính thức hoặc gọi 02-2265-8258 (thứ Hai–thứ Sáu 9:00–18:00), cho biết mã đơn và lý do trả hàng. Sau khi CSKH xác nhận sẽ hướng dẫn cách gửi trả; vui lòng không tự gửi trả.</p>\n<h4>6. Hoàn tiền</h4>\n<p>Sau khi nhận và kiểm tra hàng trả lại, chúng tôi sẽ hoàn tiền trong 7 ngày làm việc: thanh toán thẻ tín dụng sẽ được hoàn vào thẻ (thời gian tùy ngân hàng); chuyển khoản hoặc thanh toán khi nhận hàng sẽ hoàn vào tài khoản ngân hàng bạn cung cấp. Nếu đã xuất hóa đơn, cần phối hợp hủy hoặc điều chỉnh hóa đơn.</p>"], "priv": ["Chính sách bảo mật", "<p>Công ty TNHH Sinh học Da Mdor (sau đây gọi là Công ty) coi trọng việc bảo vệ dữ liệu cá nhân của bạn theo Luật Bảo vệ Dữ liệu Cá nhân Đài Loan:</p>\n<h4>1. Mục đích thu thập</h4>\n<p>Xử lý đơn hàng, xác nhận thanh toán, giao hàng, chăm sóc khách hàng, quản lý hội viên và gửi thông báo liên quan đến đơn hàng.</p>\n<h4>2. Thông tin thu thập</h4>\n<p>Tên hiển thị và mã người dùng LINE, họ tên, số điện thoại, địa chỉ nhận hàng hoặc cửa hàng nhận, lịch sử đơn hàng và thanh toán (như 5 số cuối tài khoản, ảnh chuyển khoản).</p>\n<h4>3. Thời gian, khu vực, đối tượng và cách sử dụng</h4>\n<p>Trong thời gian Công ty hoạt động và thời hạn lưu trữ theo luật, tại Đài Loan, do Công ty và các đối tác cần thiết để hoàn tất giao dịch (dịch vụ thanh toán và vận chuyển ECPay, cửa hàng tiện lợi, đơn vị giao hàng) sử dụng trong phạm vi cần thiết. Công ty không bán hoặc tùy ý cung cấp dữ liệu của bạn cho bên thứ ba, trừ khi pháp luật quy định khác.</p>\n<h4>4. Quyền của bạn</h4>\n<p>Bạn có thể yêu cầu tra cứu, xem, sao chép, bổ sung hoặc sửa, ngừng thu thập, xử lý, sử dụng hoặc xóa dữ liệu cá nhân. Vui lòng liên hệ CSKH 02-2265-8258 (thứ Hai–thứ Sáu 9:00–18:00).</p>\n<h4>5. Nếu không cung cấp</h4>\n<p>Nếu không cung cấp thông tin cần thiết, Công ty sẽ không thể hoàn tất đơn hàng hoặc giao hàng.</p>\n<h4>6. Lưu trữ trên trình duyệt</h4>\n<p>Trang web lưu tạm giỏ hàng, ngôn ngữ và mã giới thiệu trên trình duyệt của bạn, chỉ để phục vụ việc mua hàng.</p>\n<h4>7. Sửa đổi chính sách</h4>\n<p>Mọi thay đổi sẽ được công bố tại trang này.</p>"], "agree": "Khi gửi đơn hàng, bạn xác nhận đã đọc và đồng ý", "and": "và", "close": "Đóng", "upd": "Cập nhật lần cuối: 2026-12-30"}};
+function polT(k){return (POL[S.lang]||POL.zh)[k]}
+function polLinks(){return `<button data-pol="ret">${polT("ret")[0]}</button>｜<button data-pol="priv">${polT("priv")[0]}</button>`}
+function openPol(k){const [h,b]=polT(k);const el=$("pol");el.innerHTML=`<div class="bx" role="dialog" aria-label="${h}"><h3>${h}</h3>${b}<p style="color:var(--sub);font-size:12px;margin-top:12px">${polT("upd")}</p><button class="btn p x" data-polx="1">${polT("close")}</button></div>`;el.hidden=false;document.body.style.overflow="hidden"}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-pol]");if(a){e.stopPropagation();openPol(a.dataset.pol);return}if(e.target.closest("[data-polx]")||e.target.id==="pol"){e.stopPropagation();$("pol").hidden=true;document.body.style.overflow=""}},true);
 function render(){
   document.documentElement.lang=S.lang==="zh"?"zh-Hant":"vi";
-  $("fh").textContent=t("hours");$("lz").className=S.lang==="zh"?"on":"";$("lv").className=S.lang==="vi"?"on":"";
+  $("fh").textContent=t("hours");$("fpol").innerHTML=SHOP?polLinks():"";$("lz").className=S.lang==="zh"?"on":"";$("lv").className=S.lang==="vi"?"on":"";
   document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
   const inApp=mode==="app"&&S.cat;
   $("dock").hidden=!inApp;$("storebar").hidden=SHOP||S.view==="home"&&mode==="app"||!(mode==="app"||mode==="picker")||!S.me;
@@ -596,7 +613,8 @@ function render(){
   if(showBar){$("cbt").innerHTML=`<small>${esc(t("cbar",{n}))}</small><b class="num">${nt(S.cat.consumer?calc(S.cart,"自取").base:cartOrig())}</b>`;$("cbb").textContent=t("toCart")+" →"}
   $("foot").style.setProperty("--pb",showBar?"116px":"58px");
   const focus=document.activeElement&&document.activeElement.id;
-  app.innerHTML=S.view==="inf"?vInf():S.view==="home"?vHome():S.view==="cart"?vCart():S.view==="orders"?vOrders():S.view==="detail"?vDetail():vShop();
+  const ntc=S.cat&&S.cat.notice&&S.cat.notice.text?`<div class="ntc">📢 ${esc(S.cat.notice.text)}</div>`:"";
+  app.innerHTML=ntc+(S.view==="inf"?vInf():S.view==="home"?vHome():S.view==="cart"?vCart():S.view==="orders"?vOrders():S.view==="detail"?vDetail():vShop());
   $("navHome").style.display=SHOP||!(S.cat&&S.cat.bonus)?"none":"";$("navInf").style.display=SHOP&&S.isInf?"":"none";document.body.classList.toggle("hmbg",S.view==="home"&&mode==="app");
   heroSync();
   if(focus==="sq"){const i=$("sq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}

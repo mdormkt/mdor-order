@@ -1564,3 +1564,62 @@ API.adminRemoveAdmin = function (req, ctx) {
   patch_('Admins', a._row, { active: '否', lineId: '', invite: '' });
   return API.adminAdmins(req, ctx);
 };
+
+/* ---------- 出貨公告（例如過年暫停出貨） ---------- */
+function noticeRaw_() { try { return JSON.parse(setting_('出貨公告') || '{}') || {}; } catch (e) { return {}; } }
+function notice_(consumer) {
+  const n = noticeRaw_(); if (!n.on || !str_(n.text)) return null;
+  const d = today_(); if (n.from && d < n.from) return null; if (n.end && d > n.end) return null;
+  if (n.who === '夥伴' && consumer) return null; if (n.who === '消費者' && !consumer) return null;
+  return { text: str_(n.text) };
+}
+API.adminNotice = function (req, ctx) { needAdmin_(ctx); const n = noticeRaw_(); return { on: !!n.on, text: n.text || '', from: n.from || '', end: n.end || '', who: n.who || '全部' }; };
+API.adminSaveNotice = function (req, ctx) {
+  needAdmin_(ctx);
+  const dt = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
+  const n = { on: !!req.on, text: str_(req.text).slice(0, 300), from: dt(req.from), end: dt(req.end), who: ['夥伴', '消費者'].indexOf(req.who) >= 0 ? req.who : '全部' };
+  if (n.on && !n.text) fail_('請填寫公告內容');
+  setSetting_('出貨公告', JSON.stringify(n), '訂貨頁與線上購物最上方的公告（後台「公告與備份」設定）');
+  return API.adminNotice(req, ctx);
+};
+const catalogBase_ = API.catalog;
+API.catalog = function (req, ctx) { const r = catalogBase_(req, ctx); if (r && typeof r === 'object') r.notice = notice_(!!r.consumer); return r; };
+
+/* ---------- 每日自動備份（匯出成 Excel 檔，保留 30 天） ---------- */
+const BACKUP_KEEP_DAYS = 30;
+function backupFolder_() {
+  let id = setting_('備份資料夾ID'), f = null;
+  if (id) try { f = DriveApp.getFolderById(id); if (f.isTrashed()) f = null; } catch (e) { f = null; }
+  if (!f) {
+    const file = DriveApp.getFileById(ss_().getId());
+    const root = file.getParents().hasNext() ? file.getParents().next() : DriveApp.getRootFolder();
+    f = root.createFolder('訂貨系統－每日備份');
+    setSetting_('備份資料夾ID', f.getId(), '自動建立，請勿刪除');
+  }
+  return f;
+}
+function runBackup_() {
+  const ss = ss_(), f = backupFolder_();
+  const url = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx';
+  const res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('備份匯出失敗（' + res.getResponseCode() + '）');
+  const name = '訂貨系統備份 ' + Utilities.formatDate(new Date(), CONF.TZ, 'yyyy-MM-dd HHmm') + '.xlsx';
+  f.createFile(res.getBlob().setName(name));
+  const cut = Date.now() - BACKUP_KEEP_DAYS * 864e5, it = f.getFiles();
+  while (it.hasNext()) { const x = it.next(); if (/^訂貨系統備份 /.test(x.getName()) && x.getDateCreated().getTime() < cut) x.setTrashed(true); }
+  setSetting_('最後備份時間', now_(), '每日自動備份的最後一次時間');
+  return name;
+}
+function dailyBackup() { try { runBackup_(); } catch (e) { console.error(e); sendMail_('訂貨系統備份失敗', '<p>今天的自動備份沒有成功：' + String(e.message || e) + '</p><p>請到後台「公告與備份」按「立即備份」再試一次。</p>'); } }
+function backupTrigger_() {
+  const c = CacheService.getScriptCache(); if (c.get('bk_trig')) return;
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'dailyBackup')) ScriptApp.newTrigger('dailyBackup').timeBased().everyDays(1).atHour(3).inTimezone(CONF.TZ).create();
+  c.put('bk_trig', '1', 21600);
+}
+API.adminBackupInfo = function (req, ctx) {
+  needAdmin_(ctx); try { backupTrigger_(); } catch (e) { console.warn('backup trigger', e); }
+  let url = '', n = 0; const id = setting_('備份資料夾ID');
+  if (id) try { const f = DriveApp.getFolderById(id); url = f.getUrl(); const it = f.getFiles(); while (it.hasNext()) { if (/^訂貨系統備份 /.test(it.next().getName())) n++; } } catch (e) { }
+  return { last: setting_('最後備份時間') || '', url, n, keep: BACKUP_KEEP_DAYS, auto: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'dailyBackup') };
+};
+API.adminBackupNow = function (req, ctx) { needAdmin_(ctx); runBackup_(); return API.adminBackupInfo(req, ctx); };
