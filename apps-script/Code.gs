@@ -34,7 +34,7 @@ const SCHEMA = {
   Admins: [['id', '管理員ID'], ['name', '姓名'], ['lineName', 'LINE名稱'], ['lineId', 'LINE_USER_ID'], ['invite', '邀請碼'], ['inviteExp', '邀請到期'], ['active', '啟用'], ['role', '權限']],
   Products: [['code', '貨號'], ['name', '品名'], ['cat', '類別'], ['price', '原價'], ['unit', '單位'], ['out', '缺貨'], ['img', '圖片'], ['sort', '排序'], ['on', '上架'], ['pcStock', 'Pancake庫存'], ['pcAt', 'Pancake同步時間']],
   Promos: [['id', '特惠ID'], ['code', '特惠代碼'], ['name', '活動名稱'], ['base', '商品貨號'], ['price', '特惠價'], ['disc', '套用身分折扣'], ['start', '開始日'], ['end', '結束日'], ['limit', '每家限購'], ['total', '總數量'], ['sold', '已售'], ['on', '啟用'], ['offline', '線下活動專屬']],
-  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['byId', '下單人ID'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）'], ['ref', '網紅代號'], ['refRate', '分潤比例%'], ['refBase', '分潤計算金額'], ['sales', '業務人員']],
+  Orders: [['id', '單號'], ['storeId', '分店ID'], ['storeName', '分店名稱'], ['tier', '下單身分'], ['by', '下單人'], ['byId', '下單人ID'], ['created', '下單時間'], ['ts', '時間戳'], ['method', '出貨方式'], ['cvs', '取貨門市'], ['itemsText', '品項'], ['items', '明細JSON'], ['A', '原價合計'], ['D', '身分折扣'], ['Sp', '特惠金額'], ['ship', '運費'], ['total', '應付金額'], ['merge', '合併出貨'], ['status', '狀態'], ['last5', '末五碼'], ['payAmt', '回報金額'], ['payDate', '匯款日期'], ['shot', '截圖檔案ID'], ['track', '物流單號'], ['note', '內部備註'], ['edited', '已修改'], ['updated', '更新時間'], ['src', '來源'], ['tag', '活動標籤'], ['paid', '已收金額'], ['rName', '收件人'], ['rPhone', '收件電話'], ['rAddr', '收件地址'], ['cvsId', '門市代號'], ['cvsSub', '超商類型'], ['lgId', '綠界物流編號'], ['lgNo', '寄件代碼'], ['lgVal', '寄件驗證碼'], ['lgMsg', '物流狀態'], ['camp', '套用活動'], ['coupon', '優惠碼'], ['gifts', '贈品'], ['cust', '自訂價格與品項'], ['X', '自訂品項金額（不計業績）'], ['ref', '網紅代號'], ['refRate', '分潤比例%'], ['refBase', '分潤計算金額'], ['sales', '業務人員'], ['remind', '匯款提醒']],
   Logs: [['time', '時間'], ['orderId', '單號'], ['who', '人員'], ['what', '動作']],
   Sessions: [['token', 'token'], ['lineId', 'LINE_USER_ID'], ['exp', '到期']]
 };
@@ -151,6 +151,7 @@ function setup() {
   ensure('免運門檻', '2000', '實付金額（打折後）達到此金額免運');
   ensure('運費', '100', '未達免運門檻的運費');
   ensure('未匯款自動取消天數', '3', '需匯款的訂單，下單後超過幾天未回報匯款就自動取消');
+  ensure('未匯款提醒時數', '24', '下單後幾小時還沒回報匯款，就用 LINE 提醒一次（0＝不提醒）');
   ensure('匯款戶名', '美迪兒肌膚生技有限公司', '');
   ensure('匯款銀行', '台北富邦銀行 012（土城分行）', '');
   ensure('匯款帳號', '82120000006631', '');
@@ -826,6 +827,7 @@ function autoCancel() {
       adjustSold_(JSON.parse(o.items || '{}'), -1);
       log_(o.id, '系統', days + ' 天未匯款，自動取消');
     });
+    remindUnpaid_(days);
     const t = table_('Sessions'); const d = today_();
     t.rows.filter(s => s.exp < d).reverse().forEach(s => t.sh.deleteRow(s._row)); dirty_();
   } finally { lock.releaseLock(); }
@@ -1660,4 +1662,39 @@ API.adminPcImport = function (req, ctx) {
     ok++; delete TC.Stores;
   });
   return { ok, skip };
+};
+
+/* ---------- 未匯款提醒（每小時檢查，每張訂單只提醒一次） ---------- */
+function remindUnpaid_(days) {
+  const v = setting_('未匯款提醒時數'), hrs = v === '' || v == null ? 24 : num_(v); if (!hrs) return;
+  const now = Date.now(), lim = now - hrs * 36e5, cut = now - days * 864e5;
+  table_('Orders').rows.filter(o => o.status === S.PAY && !o.remind && num_(o.ts) && num_(o.ts) < lim && num_(o.ts) >= cut && !num_(o.payAmt)).slice(0, 40).forEach(o => {
+    const dl = Utilities.formatDate(new Date(num_(o.ts) + days * 864e5), CONF.TZ, 'M/d HH:mm');
+    const shop = String(o.storeId).charAt(0) === 'C';
+    const url = CONF.LIFF_URL + (shop ? '/shop.html' : '');
+    try {
+      pushStore_(o.storeId, '【MDOR 夥伴專屬 - 訂單通知】提醒您：訂單 ' + o.id + ' 還沒有收到匯款回報\n應付金額：NT$' + num_(o.total).toLocaleString() + '\n請於 ' + dl + ' 前完成匯款並回報，逾期訂單會自動取消。\n回報匯款：' + url +
+        '\n\nNhắc nhở: đơn hàng ' + o.id + ' chưa có báo chuyển khoản. Số tiền: NT$' + num_(o.total).toLocaleString() + '. Vui lòng chuyển khoản và báo trước ' + dl + ', quá hạn đơn sẽ tự hủy.');
+      patch_('Orders', o._row, { remind: now_() }); log_(o.id, '系統', '已用 LINE 提醒匯款');
+    } catch (e) { console.warn('remind', e); }
+  });
+}
+
+/* ---------- 清除測試資料 ---------- */
+API.adminPurge = function (req, ctx) {
+  needAdmin_(ctx);
+  const ids = (req.storeIds || []).map(String).filter(Boolean); if (!ids.length) fail_('請選擇要清除的對象');
+  let bk = ''; try { bk = runBackup_(); } catch (e) { fail_('清除前的自動備份失敗，為了安全先不刪除：' + (e.message || e)); }
+  const lock = LockService.getScriptLock(); lock.waitLock(30000); dirty_();
+  let n = 0;
+  try {
+    const t = table_('Orders'), del = t.rows.filter(o => ids.indexOf(String(o.storeId)) >= 0), oid = {};
+    del.forEach(o => { oid[o.id] = 1; if (o.status !== S.CANCEL) try { adjustSold_(JSON.parse(o.items || '{}'), -1); } catch (e) { } });
+    del.map(o => o._row).sort((a, b) => b - a).forEach(r => t.sh.deleteRow(r)); n = del.length; dirty_();
+    const L = table_('Logs'); L.rows.filter(x => oid[x.orderId]).map(x => x._row).sort((a, b) => b - a).forEach(r => L.sh.deleteRow(r)); dirty_();
+    if (req.delStore) {
+      const st = table_('Stores'); st.rows.filter(x => ids.indexOf(x.id) >= 0).forEach(x => patch_('Stores', x._row, { active: '否' }));
+    }
+  } finally { lock.releaseLock(); }
+  return { orders: n, backup: bk };
 };

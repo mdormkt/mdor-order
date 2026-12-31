@@ -521,7 +521,13 @@ function vSys(){const n=S.notice||{},b=S.bk||{},d=today();
   <p class="m" style="margin:4px 0 12px">每天凌晨 3 點自動把整份訂貨系統試算表匯出成 Excel 檔，存到 Google 雲端硬碟「訂貨系統－每日備份」資料夾，保留最近 ${b.keep||30} 天。萬一資料被誤刪或改壞，可以從備份找回。備份失敗會寄 Email 通知。</p>
   <div class="kpis" style="margin-bottom:12px"><div><span>自動備份</span><b>${b.auto?"已開啟":"尚未開啟"}</b></div><div><span>最後備份</span><b class="num" style="font-size:18px">${esc(b.last||"尚未備份")}</b></div><div><span>備份檔數量</span><b class="num">${b.n||0}</b></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" type="button" data-bknow="1">立即備份一次</button>${b.url?`<a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">打開備份資料夾</a>`:""}</div>
-  <p class="m" style="margin-top:10px;font-size:12px">還原方式：打開備份資料夾，找到要的日期，用 Google 試算表開啟，再把需要的資料複製回原本的試算表。不確定怎麼做時先找 Carol，不要直接覆蓋。</p></div>`}
+  <p class="m" style="margin-top:10px;font-size:12px">還原方式：打開備份資料夾，找到要的日期，用 Google 試算表開啟，再把需要的資料複製回原本的試算表。不確定怎麼做時先找 Carol，不要直接覆蓋。</p></div>${vPurge()}`}
+function vPurge(){const G={};(S.orders||[]).forEach(o=>{const g=G[o.storeId]=G[o.storeId]||{name:o.storeName,tier:o.tier,n:0,amt:0};g.n++;if(o.status!=="已取消")g.amt+=o.total});((S.stores||{}).stores||[]).forEach(x=>{if(!G[x.id])G[x.id]={name:x.name,tier:x.tier,n:0,amt:0}});
+  const L=Object.entries(G).sort((a,b)=>(/測試|test/i.test(b[1].name)-/測試|test/i.test(a[1].name))||b[1].n-a[1].n),sel=S.pg||{},ids=Object.keys(sel).filter(k=>sel[k]),cnt=ids.reduce((a,k)=>a+(G[k]?G[k].n:0),0);
+  return `<div class="card" style="margin-top:14px;border-color:#f3c4c4"><h3>清除測試資料</h3><p class="m" style="margin:4px 0 10px">正式上線前，把測試用的分店或客人和他們的<b>所有訂單</b>永久刪除，報表、業績和獎金才會準確。刪除前系統會<b>自動備份一次</b>；刪除後無法在後台復原，只能從備份找回。</p>
+  <div style="max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="stack"><thead><tr><th></th><th>分店／客人</th><th class="r">訂單數</th><th class="r">金額（不含已取消）</th></tr></thead><tbody>${L.map(([k,g])=>`<tr><td data-l="選取"><input type="checkbox" data-pg="${esc(k)}" ${sel[k]?"checked":""} style="width:20px;height:20px"></td><td data-l="分店"><b>${esc(g.name)}</b> <span class="tag">${esc(g.tier||"")}</span></td><td data-l="訂單數" class="r num">${g.n}</td><td data-l="金額" class="r num">${nt(g.amt)}</td></tr>`).join("")}</tbody></table></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="pgdel" ${S.pgdel?"checked":""} style="width:20px;height:20px"> 同時刪除這些分店帳號（客人帳號不受影響）</label>
+  <button class="btn r ${S.pgsure?"sure":""}" data-pgo="1" ${ids.length?"":"disabled"}>${S.pgsure?`確定永久刪除 ${cnt} 張訂單？再按一次`:`刪除勾選的 ${ids.length} 個對象（${cnt} 張訂單）`}</button></div>`}
 function vSperf(){
   if(!S.orders||!S.sales)return `<div class="spin"></div>`;
   const now=today(),months=[];for(let k=0;k<12;k++){const d=new Date(+now.slice(0,4),+now.slice(5,7)-1-k,1);months.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}
@@ -713,10 +719,10 @@ function render(){
   $("dwv").innerHTML=(S.v==="orders"||S.v==="sperf")&&S.open?vDrawer():"";
   document.body.style.overflow=S.open&&(S.v==="orders"||S.v==="sperf")?"hidden":"";
 }
-const need={orders:["orders","products"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores","events"],sperf:["orders","sales"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins","sales"],sys:["notice","bk"],entry:["stores","products","promos","sales","camps","events"]};
+const need={orders:["orders","products"],acc:["stores"],prod:["products"],promo:["promos","products"],rep:["orders","products","promos","stores","events"],sperf:["orders","sales"],bonus:["bonus"],camp:["camps","products"],inf:["infs","products"],adm:["admins","sales"],sys:["notice","bk","stores","orders"],entry:["stores","products","promos","sales","camps","events"]};
 const loaders={orders:()=>api("adminOrders"),stores:()=>api("adminStores"),products:()=>api("adminProducts"),promos:()=>api("adminPromos"),admins:()=>api("adminAdmins"),bonus:()=>api("adminBonus",{month:S.bm}),hist:()=>api("adminHistory"),camps:()=>api("adminCamps"),sales:()=>api("adminSales"),events:()=>api("adminEvents"),notice:()=>api("adminNotice"),bk:()=>api("adminBackupInfo"),infs:()=>api("adminInfs")};
 async function load(keys,force){await Promise.all(keys.filter(k=>force||!S[k]).map(async k=>{S[k]=await loaders[k]()}))}
-async function go(v,force){if(LIMITED()&&v!=="orders"&&v!=="entry")v="orders";S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
+async function go(v,force){if(LIMITED()&&v!=="orders"&&v!=="entry")v="orders";S.v=v;S.open=null;S.sure=null;S.add=null;if(v!=="entry")S.ed=null;if(v==="bonus")S.bonus=null;if(v==="sys"){S.orders=null;S.pg={};S.pgsure=false}if(v==="inf")S.infs=null;if(v==="prod")api("adminPcLast").then(x=>{S.pcLast=x.last||(x.on?"":"尚未設定 Pancake API Key");S.pcOpt=x.opt;S.pcWh=x.wh;if(S.v==="prod")render()}).catch(()=>{});render();try{await load(need[v],force);render()}catch(e){toast(e.message)}}
 // 先更新畫面，背景送出；失敗時提示並重新載入
 function bg(fn,reload){fn().catch(async e=>{toast(e.message);try{await reload()}catch(_){}render()})}
 async function run(fn){if(S.busy)return;busy(true);try{await fn()}catch(e){toast(e.message)}finally{busy(false);render()}}
@@ -786,11 +792,13 @@ document.addEventListener("change",e=>{const x=e.target,D=x.dataset;
   if(D.itog){const on=x.checked;run(async()=>{S.infs=await api("adminToggleInf",{id:D.itog,on});toast(on?"已恢復合作":"已暫停，連結與代號暫時失效")})}
   if(D.ctog){const on=x.checked;run(async()=>{S.camps=await api("adminToggleCamp",{id:D.ctog,on});toast(on?"活動已啟用":"活動已停用")})}
   if(x.id==="bm"){S.bm=x.value;S.bonus=null;render();load(["bonus"],true).then(render)}
+  if(x.id==="pcby"){S.pci.by=x.value;S.pci.tierOf={};S.pci.list.forEach(c=>pcCats(c,x.value).forEach(k=>{if(S.pci.map[k]===undefined)S.pci.map[k]=""}));render();return}
+  if(D.pg!==undefined){S.pg=S.pg||{};S.pg[D.pg]=x.checked;S.pgsure=false;render();return}
+  if(x.id==="pgdel"){S.pgdel=x.checked;S.pgsure=false;return}
+  if(D.pcmap!==undefined){S.pci.map[D.pcmap]=x.value;render();return}
+  if(D.pctier!==undefined){S.pci.tierOf[D.pctier]=x.value;render();return}
+  if(D.pcsel!==undefined){S.pci.sel[D.pcsel]=x.checked;render();return}
   if(S.ed){const E=S.ed;
-    if(x.id==="pcby"){S.pci.by=x.value;S.pci.tierOf={};S.pci.list.forEach(c=>pcCats(c,x.value).forEach(k=>{if(S.pci.map[k]===undefined)S.pci.map[k]=""}));render();return}
-    if(D.pcmap!==undefined){S.pci.map[D.pcmap]=x.value;render();return}
-    if(D.pctier!==undefined){S.pci.tierOf[D.pctier]=x.value;render();return}
-    if(D.pcsel!==undefined){S.pci.sel[D.pcsel]=x.checked;render();return}
     if(x.id==="etier"){E.tier=x.value;render();return}
     if(x.id==="est"){E.storeId=x.value;E.tier="";const st=eStore();if(st&&st.cvs&&!E.cvs){E.cvs=st.cvs;E.cvsId=st.cvsId||"";E.cvsSub=st.cvsSub||""}render()}
     if(x.id==="edate"){E.date=x.value||today();eParts()}
@@ -870,6 +878,7 @@ document.addEventListener("click",e=>{
     const g=k=>/特約/.test(k)?"特約經銷":/經銷|代理|đại lý/i.test(k)?"經銷":/加盟|nhượng/i.test(k)?"加盟":/員工|nhân viên/i.test(k)?"員工":"";S.pci.list.forEach(c=>pcCats(c,S.pci.by).forEach(k=>{if(map[k]===undefined)map[k]=g(k)}));render()}).catch(e=>{S.pci={err:e.message};render()});return}
   if(D.pcgo){const P=S.pci,rows=P.list.filter(c=>pcTierOf(c)&&!c.store&&P.sel[c.id]!==false&&(!(P.q||"").trim()||(c.name+c.phone+c.level+c.tags.join()).toLowerCase().includes(P.q.trim().toLowerCase()))).map(c=>({pcId:c.id,name:c.name,tier:pcTierOf(c),tel:c.phone,addr:c.addr}));
     run(async()=>{const r=await api("adminPcImport",{rows});S.stores=null;toast(`已匯入 ${r.ok} 位${r.skip.length?`，略過 ${r.skip.length} 位（已存在）`:""}`);await load(["stores"],true);rows.forEach(x=>{const c=P.list.find(y=>y.id===x.pcId);if(c)c.store=x.name})});return}
+  if(D.pgo){if(!S.pgsure){S.pgsure=true;render();return}const ids=Object.keys(S.pg||{}).filter(k=>S.pg[k]);run(async()=>{toast("備份並清除中，請稍候…");const r=await api("adminPurge",{storeIds:ids,delStore:!!S.pgdel});S.pg={};S.pgsure=false;S.orders=null;S.stores=null;await load(["orders","stores","bk"],true);toast(`已刪除 ${r.orders} 張訂單（刪除前已備份）`)});return}
   if(D.nttpl){const t=$("nttxt");if(t){t.value="🧧 春節期間 2/5（五）～2/14（日）暫停出貨\n期間仍可下單，2/15（一）起依訂單順序出貨，祝大家新年快樂！";$("nton").checked=true;if(!$("ntend").value)$("ntend").value="2027-02-14"}toast("已套用範本，請確認日期後按「儲存公告」");return}
   if(D.ntsave){const g=id=>$(id);run(async()=>{S.notice=await api("adminSaveNotice",{on:g("nton").checked,pop:g("ntpop").checked,who:g("ntwho").value,from:g("ntfrom").value,end:g("ntend").value,text:g("nttxt").value.trim()});toast("公告已儲存")});return}
   if(D.bknow){run(async()=>{toast("備份中，請稍候…");S.bk=await api("adminBackupNow");toast("備份完成")});return}
